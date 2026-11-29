@@ -15,7 +15,8 @@
 //                            time, fitted to its note's text
 //
 // See "Titles and previews" in dev/docs/storage.md, "Text as a heading" in
-// dev/docs/results.md and "A sticky window's first size" in dev/docs/window-ui.md.
+// dev/docs/results.md and "A sticky window's first size" in
+// dev/docs/window-ui.md.
 //
 // Lengths count what a reader sees as one character (an emoji with modifiers,
 // a letter with combining accents, a flag) as one.
@@ -49,12 +50,13 @@ const PUNCTUATION_BREAK_MIN_LENGTH = 40;
 // told not to.
 const ABBREVIATIONS = ["Mr", "Mrs", "Ms", "Mx", "Dr", "Prof", "St", "Jr", "Sr", "No", "vs", "etc", "approx", "e.g", "i.e", "cf"];
 
-// A sticky window opening for the first time whose note's text doesn't fit
-// its usual size opens bigger (fittedNoteSize). Long text widens the window until it's no
-// more than NOTE_SHAPE times as tall as it's wide (1 is square, more allows
-// taller, less keeps it wider), then makes it taller. The window is never
-// wider than NOTE_MAX_WIDTH_FRACTION of the screen or NOTE_MAX_WIDTH points,
-// or taller than NOTE_MAX_HEIGHT_FRACTION of the screen; longer text scrolls.
+// A sticky window opening for the first time whose note's text doesn't fit its
+// usual size opens bigger (fittedNoteSize). Long text widens the window until
+// it's no more than NOTE_SHAPE times as tall as it's wide (1 is square, more
+// allows taller, less keeps it wider), then makes it taller. The window is
+// never wider than NOTE_MAX_WIDTH_FRACTION of the screen or NOTE_MAX_WIDTH
+// points, or taller than NOTE_MAX_HEIGHT_FRACTION of the screen; longer text
+// scrolls.
 const NOTE_SHAPE = 1.3;
 // A note with a big font of its own is usually short, a sign or a reminder,
 // which suits a wider window: from NOTE_SHAPE at 20 pt (the largest default
@@ -160,29 +162,18 @@ function splitTitleLine(line) {
   return sentenceSplit;
 }
 
-// The size, { width, height } in points, of a sticky window's content, for
-// a window opening for the first time with its note's text `text`: `minimum`, the window's usual size,
-// if the text fits it, or bigger, to show the text without scrolling where
-// the caps allow, shaped as NOTE_SHAPE says. `font` is the editor's
-// monospaced font, { column, line, wide, emoji }: a character's width, a
-// line's height, and the widths of a wide (CJK) character and an emoji,
-// which, if left out, are two columns. `insets` ({ top, right, bottom, left }) is the space between the
-// window's edges and the text. `screen` ({ width, height }) is the screen it
-// opens on (its visible frame), and `scroller` the width a scroll bar takes
-// from the text when it scrolls (0 for overlay scroll bars). `preview` is
-// true for a note that opens in Preview, and `fontSize` the font size in
-// points, which sets the shape (NOTE_SHAPE_LARGE).
-//
-// The text is measured as the editor lays it out, closely enough: wrapped
-// at spaces and after hyphens, with a word too long for a line broken
-// anywhere, wide characters and emoji at their own widths, and a tab
-// TAB_STOP wide. Lines in a fenced code block or a table aren't meant to wrap, so the
-// window is at least as wide as the longest of them, within the cap.
-// Otherwise it only widens while that makes it shorter, so a list of short
-// lines just gets taller. In Preview, table rows and headings are measured
-// as Preview draws them (PREVIEW_TABLE_ROW, PREVIEW_HEADING_SCALE);
-// everything else is still measured as the editor shows it, which in Preview
-// is usually a little more than it takes.
+// The size, { width, height } in points, of a sticky window's content when it
+// opens for the first time with its note's `text`: `minimum`, the window's
+// usual size, if the text fits, or bigger, shaped as NOTE_SHAPE says, within
+// the caps. `font` is the editor's monospaced font, { column, line, wide, emoji
+// }: a character's width, a line's height, and the widths of a wide (CJK)
+// character and an emoji (two columns if left out). `insets` ({ top, right,
+// bottom, left }) is the space between the window's edges and the text,
+// `screen` ({ width, height }) the visible frame of the screen it opens on, and
+// `scroller` the width a scroll bar takes when the text scrolls (0 for overlay
+// scroll bars). `preview` is true for a note that opens in Preview, and
+// `fontSize` the font size in points, which sets the shape. See "A sticky
+// window's first size" in dev/docs/window-ui.md.
 function fittedNoteSize(text, { font, insets, minimum, screen, scroller = 0, preview = false, fontSize = null }) {
   const shape = noteShape(fontSize);
   const across = insets.left + insets.right;

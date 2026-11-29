@@ -4,10 +4,6 @@
 // script, while its top-level const and let stay private to this file. Don't
 // add "use strict", which would keep the functions private too.
 //
-// Storage: the notes folder, note IDs, saving, metadata sidecars, titles and
-// previews, deleting empty notes, moving notes to the Trash, and the example
-// notes.
-//
 // Regular expressions avoid lookbehind, which macOS 12's JavaScriptCore can't
 // parse: one would stop the whole file loading.
 
@@ -49,12 +45,10 @@ function cachedVariables(readVariable = workflowVariable) {
   };
 }
 
-// The notes folder: `notes_folder` from User Configuration if set; otherwise
-// `notes/` in the workflow's data folder, created if it's missing. A
-// configured folder must already exist and is never created, so a folder on
-// an unmounted volume isn't recreated on the startup disk: if it's missing,
-// the error thrown has `missingFolder` set to its path. `variable` reads a
-// workflow variable, and is replaceable for tests.
+// The notes folder: `notes_folder` from User Configuration if set, otherwise
+// `notes/` in the workflow's data folder, created if it's missing. A configured
+// folder is never created; if it's missing, the error thrown has
+// `missingFolder` set to its path. `variable` is replaceable for tests.
 function notesFolder(variable = workflowVariable) {
   const folder = configuredNotesFolder(variable);
   if (!variable("notes_folder").trim()) {
@@ -114,15 +108,7 @@ function ensureFolder(folder, createParents) {
 // ---------------------------------------------------------------------------
 // Note IDs
 //
-// Notes the workflow creates have IDs from their creation time in local time,
-// YYYYMMDD-HHMMSS, with -2, -3… when that's taken, and are named
-// `<ID> <title>.md`, or `<ID>.md` while they have no title (noteFileName).
-// The title part follows the note's title, so notes can be told apart in
-// Finder, while the ID, and everything keyed on it (the sidecar, the window
-// bundles and state), stays the same. Such a name is "prefixed": its ID is
-// the timestamp before the first space. Any other file in the notes folder,
-// added by hand, has its whole name without `.md` as its ID, and is never
-// renamed.
+// See "Note IDs and filenames" in dev/docs/storage.md.
 
 const PREFIXED_NOTE_ID = /^\d{8}-\d{6}(-\d+)?$/;
 const PREFIXED_NOTE_STEM = /^(\d{8}-\d{6}(?:-\d+)?)(?: [\s\S]*)?$/;
@@ -163,11 +149,8 @@ function isPrefixedNoteId(id) {
 }
 
 // The filename a note with a prefixed ID has for its text: `<id> <title>.md`,
-// or `<id>.md` if the text has no title. The title is the one the results
-// list shows (noteSummary), shorter, made safe for a filename: `/` (which a
-// filename can't have) and `:` (which Finder shows as `/`) become `-`, and
-// control characters go. It's cut further if the name would be too long for
-// the volume.
+// or `<id>.md` if the text has no title, with the title made safe and cut to
+// fit (see "Note IDs and filenames" in dev/docs/storage.md).
 function noteFileName(id, text) {
   const fullTitle = noteSummaryOrUntitled(text).title;
   const title =
@@ -199,20 +182,10 @@ function noteFileName(id, text) {
 //
 //   { id, path, fileName, text, meta, modified, created, title, preview }
 //
-// `text` is the whole file. `meta` is the sidecar's object. `modified` is the
-// file's modification time; `created` is the sidecar's `created`, or the
-// file's birth time if the sidecar has none. Both are Dates. Every note in the
-// folder is a note, with or without a sidecar: one without is given one when
-// it's first read or listed (recordNewNote).
-//
-// Metadata lives in a hidden sidecar per note, `.scratchnstick/<id>.json` in the
-// notes folder, so the note itself stays plain Markdown and changing its colour
-// doesn't change its modification time. Sidecars are named by ID, so renaming
-// a note to follow its title leaves its sidecar alone.
-//
-// Saving, renaming and deleting hold the save lock (see "Locks"), so two
-// processes saving one note can't leave two files for it. `lockFile` is the
-// lock's path; by default `locks/save` in the workflow's cache folder.
+// `text` is the whole file and `meta` the sidecar's object. `modified` is the
+// file's modification time; `created` is the sidecar's `created`, or the file's
+// birth time if it has none. Both are Dates. `lockFile` is the save lock's
+// path, `locks/save` in the cache folder by default. See dev/docs/storage.md.
 
 const SAVE_LOCK_TIMEOUT = 2000;
 
@@ -229,11 +202,9 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     return entries.isNil() ? [] : ObjC.deepUnwrap(entries);
   }
 
-  // Runs `fn` holding the save lock, or without it if another process holds
-  // it for longer than SAVE_LOCK_TIMEOUT or it can't be taken: a save made
-  // without it can at worst leave a second file for the note, which stays in
-  // the folder (see ownerName), where a save that gave up would lose the
-  // text.
+  // Runs `fn` holding the save lock, or without it if it can't be taken within
+  // SAVE_LOCK_TIMEOUT: at worst that leaves a second file for the note, where
+  // giving up would lose the text.
   function withSaveLock(fn) {
     let path = lockFile;
     if (path === null) {
@@ -264,15 +235,9 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     return names.length === 1 ? names[0] : ownerName(id, names);
   }
 
-  // Which of several files with one ID is the note's file: Finder's
-  // Duplicate, a sync app's conflicted copy, or a save that went ahead
-  // without the lock can each leave a second file with a prefixed ID. It's
-  // the one named as the workflow names the note (noteFileName for its
-  // text, or `<id>.md` for a note named by hand), then the one with the
-  // shortest name, as copies are named by adding to the original's ("…
-  // copy", "… 2", "… (conflicted copy …)"), then the first by name. The
-  // other files are left as they are, and aren't notes to the workflow
-  // until they're given names of their own.
+  // Which of several files with one ID is the note's file: the one named as the
+  // workflow names the note, then the shortest name, then the first by name
+  // (see Copies in "Note IDs and filenames" in dev/docs/storage.md).
   function ownerName(id, names) {
     const own = (name) => {
       if (!isPrefixedNoteId(id)) return name === `${id}${NOTE_EXTENSION}`;
@@ -291,11 +256,10 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     return a.normalize("NFC") === b.normalize("NFC");
   }
 
-  // Renames a prefixed note's file to the name for its text (noteFileName),
-  // if it has another, and returns the file's name. A note named by hand
-  // keeps its name. Never replaces another file: if the name is taken, the
-  // note keeps the name it has. Renaming changes neither the note's
-  // modification time nor its birth time. Call with the save lock held.
+  // Renames a prefixed note's file to the name for its text (noteFileName), if
+  // it has another, and returns the file's name. Never replaces another file:
+  // if the name is taken, the note keeps the name it has. Keeps the
+  // modification and birth times. Call with the save lock held.
   function matchFileName(id, name, text) {
     if (!isPrefixedNoteId(id)) return name;
     const wanted = noteFileName(id, text);
@@ -393,12 +357,8 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
   }
 
   // Every note in the folder, or, given `ids`, the notes with those IDs that
-  // exist, last edited first.
-  //
-  // Listing renames nothing: a prefixed note whose name doesn't follow its
-  // title (one edited in another app, or renamed by hand) is listed under the
-  // name it has, which its next save changes (see save). Of several files
-  // with one prefixed ID, only the note's own is listed (see ownerName).
+  // exist, last edited first. Renames nothing, and lists only the note's own
+  // file of several with one prefixed ID (see ownerName).
   function list({ ids = null } = {}) {
     const notes = [];
     if (ids) {
@@ -432,25 +392,12 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     return groups.values();
   }
 
-  // Saves `text` as the note's whole content, atomically. Returns what it did:
-  //   "created"   a new note was written
-  //   "saved"     an existing note was changed
-  //   "unchanged" the file already had this text, so it wasn't rewritten and
-  //               its modification time stays
-  //   "blank"     a new note with blank text, which isn't written
-  // Blank text over an existing note is saved: an empty note is only deleted
-  // when its window closes (deleteIfEmpty), so deleting everything and typing
-  // again keeps the note's file and sidecar.
-  // The sidecar gets `created` the first time a note is saved, if it hasn't
-  // one yet: now for a new note, the file's birth time for one added by hand
-  // that hasn't been read yet.
-  //
-  // A prefixed note's file is named for its text (noteFileName): a new note
-  // is written with that name, and an existing note is renamed after it's
-  // written if its name doesn't follow its title. A save that changes
-  // nothing renames nothing, so only writing a note renames it. All of it
-  // holds the save lock, so a racing save can't write to the name this one
-  // renames away from.
+  // Saves `text` as the note's whole content, atomically, holding the save
+  // lock, and names a prefixed note's file for its title. Returns what it did:
+  // "created"   a new note was written "saved"     an existing note was changed
+  // "unchanged" the file already had this text, and wasn't rewritten "blank"
+  // a new note with blank text, which isn't written The sidecar gets `created`
+  // on the first save. See "Saving" in dev/docs/storage.md.
   function save(id, text) {
     checkId(id);
     return withSaveLock(() => {
@@ -525,19 +472,12 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     });
   }
 
-  // Moves the note to the Trash through Finder, so Finder's "Put Back" works,
-  // and returns the path it has in the Trash ("" if Finder doesn't say), or
-  // null if the note doesn't exist. Its sidecar stays, so a note that's put
-  // back keeps its metadata, and records when it was trashed (`trashed`),
-  // which a sweep deletes it SIDECAR_KEEP_DAYS after (see sweepSidecars). A
-  // sidecar that can't be read is left alone, and one that can't be written
-  // is dated by the next sweep instead. Needs permission to control Finder:
-  // macOS asks the first time, and once it's refused, the error says where to
-  // allow it.
-  //
-  // Finder runs without the save lock, as the first time it can wait on
-  // macOS's permission prompt. So a save may rename the note meanwhile: if
-  // Finder fails and the note has another name, it's tried again with that.
+  // Moves the note to the Trash through Finder, so Put Back works, and returns
+  // its path in the Trash ("" if Finder doesn't say), or null if the note
+  // doesn't exist. Its sidecar stays, with `trashed` set (see "The Trash" in
+  // dev/docs/storage.md). Finder runs without the save lock, as the first time
+  // it can wait on macOS's permission prompt, so a note renamed meanwhile is
+  // tried again by its new name.
   function trash(id) {
     let path = notePath(id);
     if (!fm.fileExistsAtPath(path)) return null;
@@ -579,14 +519,10 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     }
   }
 
-  // Deletes the sidecars of notes that have been gone SIDECAR_KEEP_DAYS, and
-  // returns { stamped, deleted }. A note that's gone (trashed, or deleted some
-  // other way) leaves its sidecar, for Put Back, dated by its `trashed`: a
-  // sidecar without one is given `now`, and so is kept SIDECAR_KEEP_DAYS from
-  // the first sweep that finds it. Left alone: the sidecars of notes `isInUse`
-  // says are open but not saved yet (a colour picked before typing), and
-  // sidecars that can't be read as a JSON object, as everywhere else. A file
-  // that can't be changed is skipped, for the next sweep to try again.
+  // Deletes the sidecars of notes gone SIDECAR_KEEP_DAYS, dating any without a
+  // `trashed` as `now`, and returns { stamped, deleted }. Leaves alone the
+  // sidecars of notes `isInUse` says are open but not saved yet. See "Sweeping
+  // sidecars" in dev/docs/storage.md.
   function sweepSidecars({ now = new Date(), isInUse = (id) => isNoteIdInUse(id) } = {}) {
     const result = { stamped: 0, deleted: 0 };
     const sidecars = folderNames(metaFolder);
@@ -623,18 +559,11 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     return result;
   }
 
-  // Adds the example notes from `source` that aren't in this folder, and
-  // returns their IDs. `source` is laid out as a notes folder: the notes
-  // (see exampleNoteIds), each with its sidecar in `.scratchnstick/`. An
-  // example whose note is here already is left alone, sidecar and all, as it
-  // may be in use. One that isn't gets the shipped sidecar in place of any
-  // sidecar left there (a trashed example's, kept for Put Back), with
-  // `created` added. Each is dated as made at `now`, a second apart with the
-  // first example newest, so the list, last edited first, shows them in
-  // their numbered order. The files the examples show (exampleFileNames) are
-  // copied beside them, each unless something here already has its name, so
-  // a file the user has kept or replaced is left alone. Throws if a note or
-  // file can't be added, after adding the ones before it.
+  // Adds the example notes from `source`, laid out as a notes folder, that
+  // aren't in this folder, with the files they show, and returns their IDs.
+  // Each is dated as made at `now`, a second apart, the first newest. Throws if
+  // a note or file can't be added, after adding the ones before it. See
+  // "Example notes" in dev/docs/storage.md.
   function installExamples(source, { now = new Date() } = {}) {
     const newest = Math.floor(now.getTime() / 1000) * 1000;
     const installed = [];
@@ -675,12 +604,10 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
   };
 }
 
-// Sweeps the notes folder's sidecars (sweepSidecars in noteStore), then the
-// sticky window bundles and saved frames of notes long gone
-// (sweepStickyBundles), once a day: when the last sweep, recorded in the
-// workflow's state, was on another local date. Returns the sweeps' results
-// together, or null if there was no sweep. The results list calls it after
-// followNotesFolder, so `store` is the folder the state records. `defaults` is sweepStickyBundles'.
+// Sweeps the sidecars (sweepSidecars), then the sticky bundles and saved frames
+// (sweepStickyBundles), if the last sweep in the workflow's state was on
+// another local date. Returns their results together, or null if there was no
+// sweep. Call after followNotesFolder.
 function sweepSidecarsDaily(store, { now = new Date(), variable = workflowVariable, defaults } = {}) {
   const last = parseDate(readWorkflowState(variable).lastSidecarSweep);
   const day = (date) => formatNoteId(date).slice(0, 8);
@@ -718,13 +645,9 @@ function exampleFileNames(folder) {
     .sort();
 }
 
-// Adds the example notes in the workflow's `examples/` folder to `store`
-// (installExamples in noteStore) and records in the workflow's state that it
-// has, unless the state already says so. Returns the IDs added, or null if
-// it didn't try. The record is kept per Mac, so with the data folder gone
-// (or on another Mac sharing the notes folder), the examples that aren't in
-// the notes folder are added again, beside the user's notes. If one can't be
-// added, nothing is recorded, so the next run tries again.
+// Adds the example notes (installExamples) unless the workflow's state says it
+// has, and records it. Returns the IDs added, or null if it didn't try. If one
+// can't be added, nothing is recorded, so the next run tries again.
 function installExamplesOnce(store, workflowFolder, { now = new Date(), variable = workflowVariable } = {}) {
   if (readWorkflowState(variable).examplesInstalled) return null;
   const installed = store.installExamples(`${workflowFolder}/examples`, { now });
@@ -735,26 +658,15 @@ function installExamplesOnce(store, workflowFolder, { now = new Date(), variable
 // ---------------------------------------------------------------------------
 // A change of notes folder
 //
-// The notes are the user's to move: when the `notes_folder` setting changes,
-// the workflow reads the folder it names, and leaves the notes where they
-// are (see "Changing the notes folder" in dev/docs/storage.md). Alfred runs
-// nothing when a setting changes, so the scripts that read the setting
-// (list.js, new.js, open.js) call followNotesFolder first, which compares the
-// folder the notes were last in, recorded per Mac in the data folder, with
-// the folder the setting gives.
+// See "Changing the notes folder" in dev/docs/storage.md.
 
 // The prefix of the hidden name a copy has until it's complete (copyFileTo).
 const MOVE_TEMP_PREFIX = ".scratchnstick-move-";
 
 // Notices a change of notes folder, and returns whether there was one. On a
-// change it closes the sticky windows (`quit`, replaceable for tests), which
-// save their notes into the old folder as they close, so none keeps saving
-// there; takes the old folder's sidecars along (moveSidecars); and records
-// the new folder, last, so a run stopped part way (Alfred stops a Script
-// Filter's run on the next keystroke) is done again by the next. With no
-// record yet, the folder is only recorded. A configured folder that's
-// missing (an unmounted volume, say) changes nothing: the record stays until
-// the folder is there.
+// change it closes the sticky windows (`quit`, replaceable for tests), takes
+// the sidecars along (moveSidecars), and records the new folder last, so a run
+// stopped part way is done again by the next.
 function followNotesFolder(variable = workflowVariable, { quit = () => quitStickyNoteWindows({ variable }) } = {}) {
   const to = configuredNotesFolder(variable);
   if (!variable("notes_folder").trim()) ensureFolder(to, true);
@@ -777,15 +689,9 @@ function followNotesFolder(variable = workflowVariable, { quit = () => quitStick
   return from !== null;
 }
 
-// Moves the sidecars folder of the notes folder `from` into `to`, if `to`
-// has none, and returns whether it did. Finder hides the folder, so someone
-// moving their notes by hand leaves it behind, and with it each note's
-// colour, icon, font size and whether it's sticky. Sidecars that arrive
-// before their notes wait for them, for as long as a trashed note's are kept
-// (see sweepSidecars). With a sidecars folder in both, `to`'s is taken to be
-// the right one, and `from`'s stays as it is. The copy has its name only once
-// it's complete (copyFileTo), and the old folder is deleted after that, so a
-// run stopped part way loses nothing.
+// Moves the sidecars folder of `from` into `to`, if `to` has none, and returns
+// whether it did. The copy gets its name only once complete, and the old folder
+// is deleted after that, so a run stopped part way loses nothing.
 function moveSidecars(from, to) {
   const source = `${from}/${META_FOLDER}`;
   const dest = `${to}/${META_FOLDER}`;
@@ -829,28 +735,21 @@ function notesFolderErrorItem(error) {
   return { title: "Can't open the notes folder", subtitle: error.message, valid: false };
 }
 
-// Posts a notification from the workflow, through its "notify" External
-// Trigger and Post Notification object, so it comes from Alfred with the
-// workflow's icon, as the Trash's does: for scripts outside Alfred's flow of
-// objects (open.js, and a window's Move to Trash). The AppleScript call runs in a process of its own, and the text is
-// passed as an argument, never pasted into the script. Nothing waits for it
-// unless `wait` is set, so a script running inside Alfred (a Script Filter,
-// or a quick view's) never waits on Alfred while Alfred waits on it. A sticky
-// window's script sets `wait` when its window is about to close: macOS checks
-// an Apple event against the app responsible for the process sending it, the
-// window's helper, and refuses it (-1743, "Not authorised to send Apple
-// events") once that app has quit. Does nothing outside Alfred (no
-// alfred_workflow_bundleid), so the tests post nothing.
+// Posts a notification through the workflow's "notify" External Trigger, so it
+// comes from Alfred with the workflow's icon, for scripts outside Alfred's flow
+// (open.js, a window's Move to Trash). Waits for Alfred only with `wait`: a
+// script inside Alfred mustn't, and a sticky window about to close must (see
+// "Processes and launching" in dev/docs/alfred-ui.md). Does nothing outside
+// Alfred, so the tests post nothing.
 function postNotesNotification(text, variable = workflowVariable, { wait = false } = {}) {
   runWorkflowTrigger("notify", text, variable, { wait });
 }
 
-// Asks Alfred to run the workflow's External Trigger `trigger` with
-// `argument`, as postNotesNotification describes: in a process of its own,
-// with the argument passed as one, and waiting for Alfred to take it only
-// with `wait`, for up to 10 s. Only while Alfred is running, so a window
-// closing as the session ends never starts Alfred again. Does nothing outside
-// Alfred (no alfred_workflow_bundleid). Returns whether it asked.
+// Asks Alfred to run the External Trigger `trigger` with `argument`, in a
+// process of its own with the argument passed as one, waiting up to 10 s for
+// Alfred to take it only with `wait`. Only while Alfred is running, so a window
+// closing as the session ends never starts it. Does nothing outside Alfred.
+// Returns whether it asked.
 function runWorkflowTrigger(trigger, argument, variable = workflowVariable, { wait = false } = {}) {
   const bundleId = variable("alfred_workflow_bundleid");
   if (!bundleId) return false;
@@ -941,14 +840,9 @@ function workflowCacheFolder(variable) {
   return expandPath(cache);
 }
 
-// The workflow's state on this Mac, kept in `state.json` in the data folder,
-// which is local to each Mac: `lastNotesFolder`, the folder the notes were
-// last in, and `leftoverNotesShown`, whether the user has been shown the
-// notes left in the default folder (see followNotesFolder and
-// leftoverNotesFolder), `lastSidecarSweep`, when sidecars were
-// last swept (see sweepSidecarsDaily), and `examplesInstalled`, when the
-// example notes were added (see installExamplesOnce). {} if it's missing or
-// can't be read.
+// The workflow's state on this Mac, `state.json` in the data folder, or {} if
+// it's missing or can't be read. Its keys are listed in "Changing the notes
+// folder" in dev/docs/storage.md.
 function readWorkflowState(variable = workflowVariable) {
   return readJsonObject(`${workflowDataFolder(variable)}/state.json`) || {};
 }
@@ -994,14 +888,12 @@ function isProcessAlive(pid) {
   return $.kill(pid, 0) === 0;
 }
 
-// Asks the sticky windows of the notes with `ids` (by default, every sticky
-// window) to quit, as a window's close button does, so its `quit` event saves
-// its note, and waits for each one's process to exit, which it does once the
-// note is saved. One still running after `timeout` ms is force-quit. A note
-// with no sticky window is skipped. Quitting another app goes through Apple
-// events, so this runs as Alfred (in a process Alfred started).
-// `isTerminated` doesn't change while a script runs, as nothing runs the run
-// loop that updates it, so the wait checks the processes themselves.
+// Asks the sticky windows of the notes with `ids` (by default, all of them) to
+// quit, as their close buttons do, so each saves its note, and waits for each
+// process to exit; one still running after `timeout` ms is force-quit. Quitting
+// another app takes Apple events, so this must run as Alfred. `isTerminated`
+// doesn't change while a script runs (nothing runs the run loop), so the wait
+// checks the processes themselves.
 function quitStickyNoteWindows({ ids = null, variable = workflowVariable, timeout = 5000 } = {}) {
   const windows = [...(ids || stickyNoteIds(variable))]
     .map((id) => ({ id, pid: stickyNotePid(id, variable) }))
@@ -1085,48 +977,12 @@ function isRegularFile(path) {
 // ---------------------------------------------------------------------------
 // Note windows
 //
-// A note opens in a window built from the templates in the workflow's ui/
-// folder, written as its own bundle: <cache>/quick/<id>.alfredui for a quick
-// view, <cache>/windows/<id>.alfredui for a sticky window, so each sticky note
-// keeps its own saved position (AppKit saves a window's frame under a hash of
-// its bundle's path). The window is in one of two forms, "quick" (inside
-// Alfred's window) or "sticky" (its own window on the desktop), and one of two
-// modes, "edit" (a textarea) or "view" (the note rendered in a web view).
-//
-// Both modes have the same layout, a stack filling the window: the web view,
-// the textarea over it, the icon picker over them (a box under the icon
-// button, hidden until it's opened; see scripts/picker.sh), and the top row's
-// two groups of buttons, over the top-left corner (after a sticky window's
-// traffic lights) and the top-right corner.
-// The web view stays in the window for its whole life (a new one takes
-// 100–250 ms to show anything): Edit fades it out and shows the textarea, and
-// View hides the textarea and reloads the web view's page with the note (see
-// writeNotePage).
-//
-// The templates are ui.json as Alfred UI reads it, with directives that
-// resolveNoteTemplate resolves and removes:
-//   "@form": "quick" | "sticky"   on an array element: kept in that form only
-//   "@mode": "edit" | "view"      on an array element: kept in that mode only
-//   "@needs": "icons"             on an array element: kept only in a window
-//                                 that can show note icons (macOS 13 or
-//                                 later; see noteIconsSupported)
-//   "@quick", "@sticky", "@edit", "@view": { … }
-//                                 properties merged into the object in that
-//                                 form or mode
-//   "@collapsed": { … }           properties merged into the object in a
-//                                 collapsed sticky window (see "Collapsing"
-//                                 in window.js)
-//   "@note", "@text", …           a whole string that's a token is replaced by
-//                                 its value (see noteWindowTokens); an array
-//                                 element whose token's value is an array is
-//                                 replaced by its elements
-//   "src": "scripts/…"            an action's script, made absolute, since the
-//                                 bundle isn't in the workflow folder
-//
-// Alfred UI expands {var:…} and {const:…} placeholders in every string it's
-// given (in ui.json and in update and replace actions), and {value:…} and
-// {data:…} in action arguments, so text from a note is escaped before it goes
-// in (escapeForAlfredUi) and unescaped when it comes back.
+// A note opens in a window built from the templates in ui/ into a bundle of its
+// own, one per form, "quick" (inside Alfred's window) or "sticky" (its own
+// window on the desktop), in one of two modes, "edit" or "view"
+// (resolveNoteTemplate resolves the templates' directives). Text from a note is
+// escaped for Alfred UI's placeholders (escapeForAlfredUi). See "Bundles" and
+// "Templates" in dev/docs/windows.md, and dev/docs/window-ui.md.
 
 const FONT_SIZE = { min: 11, max: 20, default: 14 };
 // A sticky window's corner radius, in points (the `sticky_corner_radius`
@@ -1138,21 +994,11 @@ const FONT_SIZE = { min: 11, max: 20, default: 14 };
 const STICKY_CORNER_RADIUS = { min: 0, max: 16, default: 10 };
 const WORD_JOINER = "⁠";
 
-// The palette: six colours, in slots 1 to 6, in the colour picker's order,
-// which is also ⌘1 to ⌘6. Each colour is { slot, label, tint, control }: a
-// pale `tint` for a sticky note's background (always with dark text), and a
-// stronger `control` colour, for the window's colour swatches. A note's
-// result icon is drawn from both: its badge or dot is the tint, ringed in the
-// control colour (see noteBadgeFile and noteDotFile). A note stores its
-// colour's slot, so a slot's colours can change without rewriting notes.
-//
-// The slots are User Configuration's colour_1 to colour_6. Each is a name and
-// one or two hex colours, in any order (parseNotePaletteSlot): the tint, then
-// the control colour, worked out from the tint if it's left out
-// (noteControlColour). A slot without a name is "Colour <slot>"; an empty one
-// takes its default. These defaults are Stickies' colours, from its asset
-// catalogue, and are the fields' defaults in info.plist too (dev/test-list.sh
-// checks they agree).
+// The palette: six colours, in slots 1 to 6, each { slot, label, tint, control
+// } (see "The palette" in dev/docs/colours-and-icons.md). A note stores its
+// colour's slot, so a slot's colours can change without rewriting notes. These
+// defaults are Stickies' colours, and the fields' defaults in info.plist too
+// (dev/test-list.sh checks they agree).
 const NOTE_PALETTE_DEFAULTS = [
   { label: "Yellow", tint: "#FEF49C", control: "#DBC503" },
   { label: "Blue", tint: "#ADF4FF", control: "#24D0E9" },
@@ -1326,16 +1172,10 @@ function noteDefaultColour(palette, variable = workflowVariable) {
   return notePaletteColour(palette, variable("default_colour")) || notePaletteColour(palette, DEFAULT_COLOUR);
 }
 
-// The icons a note can have, from Lucide (its sources are in dev/lucide/), in
-// the picker's order, in rows of themes (the grid's rows, after None), each
-// with the label of its tooltip. A note stores its
-// icon's name in its sidecar (`icon`); a note without one has no icon, and
-// there's no default. Each is shipped as a button icon in each appearance, in
-// icons/lucide/ (drawn by dev/make-icons.js), for the window, and made
-// into a badge in a note's colour when one is needed (noteBadgeFile), for its
-// result. Adding one adds a button to the
-// icon picker's grid (NOTE_WINDOW_LAYOUT.iconPicker), whose shadow
-// dev/make-icons.js then redraws.
+// The icons a note can have, from Lucide (dev/lucide/), in the picker's order,
+// in rows of themes, each with its tooltip. Adding one adds a button to the
+// icon picker's grid, so run dev/make-icons.js, which draws its button icons
+// and redraws the picker's shadow.
 const NOTE_ICONS = [
   // Notes and work, after None
   { name: "sticky-note", label: "Note" },
@@ -1388,18 +1228,10 @@ const NOTE_ICONS = [
   { name: "flag", label: "Flag" },
 ];
 
-// The other Lucide icons in a note's window, shipped as button icons, so
-// every icon in the top row and the picker is drawn the same way (in the
-// buttons' colour for the window's appearance): the Edit / View switch's
-// (`eye` to switch to View, `pencil` to Edit), Stick to the desktop's
-// (`sticky-note-plus`), the icon button's for a note without an icon
-// (`square-dashed-plus`), the picker's None (`square-dashed`, an empty slot),
-// and the Font size button's (`text-size`, the workflow's own, in Lucide's style; see
-// dev/make-icons.js), a sticky window's close button's (`close`, the
-// workflow's own too: a filled circle with an X cut out of it), and the
-// actions menu button's (`ellipsis`). Each has an
-// SF Symbol for windows that can't show the button icons (macOS 12; see
-// noteIconsSupported), which follows the appearance by itself.
+// The window's other button icons, so every icon in the top row and the picker
+// is drawn the same way, each with the SF Symbol used in its place on macOS 12
+// (see noteIconsSupported). `text-size` and `close` are the workflow's own, in
+// Lucide's style (dev/icons/).
 const NOTE_WINDOW_BUTTON_ICONS = {
   eye: "eye",
   pencil: "pencil",
@@ -1442,14 +1274,9 @@ function noteIcon(meta, variable = workflowVariable) {
   return noteIconByName(meta && meta.icon);
 }
 
-// Whether the Mac can show note icons: macOS 13 or later. The button icons
-// and badges are SVGs, which macOS 12 can't read, and an image Alfred UI can't
-// read makes it reject the whole window there (see "macOS 12" in
-// dev/docs/colours-and-icons.md). So on macOS 12 a window has no icon
-// button, icon picker or ⌘I, its actions are SF Symbols, and results show
-// dots. The variable
-// `scratchnstick_macos_version` overrides the version, for tests, and to see
-// macOS 12's window on a newer Mac.
+// Whether the Mac can show note icons: macOS 13 or later, as macOS 12 can't
+// read SVG (see "macOS 12" in dev/docs/colours-and-icons.md). The variable
+// `scratchnstick_macos_version` overrides the version, for tests.
 function noteIconsSupported(variable = workflowVariable) {
   const override = parseInt(variable("scratchnstick_macos_version"), 10);
   return (isNaN(override) ? macosMajorVersion() : override) >= 13;
@@ -1473,17 +1300,12 @@ function noteButtonIconFile(name, appearance) {
 // ---------------------------------------------------------------------------
 // Result icons: badges and dots
 //
-// A note's result shows its badge (its icon on its colour) if it has an icon,
-// or else its dot (a circle of its colour). Both depend on the palette, so
-// they're made when they're needed, into <cache>/icons/, rather than shipped.
-// Each file's name says everything it's made from: its kind, its icon, the
-// colours it uses, for a badge the Lucide release, and a hash of the code that
-// draws it, so a change to any of them gets new files rather than stale ones:
-//   badge-<icon>-<tint>-<control>-<Lucide release>-<code>.svg
-//   dot-<tint>-<control>-<code>.png
-// A process that makes a file then deletes the badges and dots whose names
-// aren't current (sweepNoteResultIcons). Nothing a window opens names one,
-// and results name theirs afresh on every run.
+// A note's result shows its badge (its icon on its colour), or else its dot.
+// They depend on the palette, so they're made when needed into <cache>/icons/,
+// with names that say everything they're made from:
+// badge-<icon>-<tint>-<control>-<Lucide release>-<code>.svg
+// dot-<tint>-<control>-<code>.png See "What ships and what's made on demand" in
+// dev/docs/colours-and-icons.md.
 
 // The badge's look, at its size in pixels.
 const NOTE_BADGE_STYLE = { size: 128, text: "#1D1D1F", square: { inset: 6, radius: 26, ring: 4 }, icon: { inset: 30 } };
@@ -1685,25 +1507,18 @@ function pngData(rep) {
   return rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $());
 }
 
-// The buttons' colour, secondaryLabelColor, in `appearance` ("light" or
-// "dark"), as a colour and an opacity (macOS 27): the button icons are drawn
-// in it (dev/make-icons.js), and a quick view's key hints are shown in it.
-// The hints don't use the system colour by name, which follows the
-// appearance by itself: inside Alfred's window, one label took the light
-// appearance's and the label beside it the dark's.
+// The buttons' colour, secondaryLabelColor in `appearance` ("light" or "dark"),
+// as a colour and an opacity (macOS 27), for the button icons and the key
+// hints, which can't name it (see "Key hints" in dev/docs/window-ui.md).
 function noteButtonColour(appearance) {
   return appearance === "dark" ? { colour: "#FFFFFF", opacity: 0.549 } : { colour: "#000000", opacity: 0.498 };
 }
 
 // The appearance, "light" or "dark", that Alfred gives its window, and so a
-// quick view, with its current theme. A file image in Alfred UI keeps its own
-// colours (it can't be tinted, or follow the appearance), so the quick view's
-// button icons are drawn for one or the other. A theme can set it: its
-// theme.json's appearanceMode (in its top-level object), taken as 2 for dark
-// and 1 for light. Otherwise it comes from the theme's background colour
-// ($alfred_theme_background): dark when its luminance is below half. Without a
-// theme (a script run by hand), "light". Both come from the variables Alfred
-// gives a Script Filter.
+// quick view, with its current theme: the theme's appearanceMode if it has one,
+// otherwise dark when its background's luminance is below half; "light" with no
+// theme (a script run by hand). See "The images" in
+// dev/docs/colours-and-icons.md.
 function noteQuickAppearance(variable = workflowVariable) {
   const mode = noteThemeAppearanceMode(variable);
   if (mode === 2) return "dark";
@@ -1789,11 +1604,8 @@ function steppedNoteFontSize(size, step) {
   return next === undefined ? size : next;
 }
 
-// The folder of a form's window bundles in the workflow's cache folder:
-// quick/ for quick views (kept up to date by list.js, see quickWindows) and
-// windows/ for sticky windows. Separate folders keep list.js from ever
-// rewriting an open sticky window's bundle, and each sticky window's saved
-// position is keyed on its own bundle's path.
+// The folder of a form's window bundles in the cache: quick/ for quick views,
+// windows/ for sticky windows (see "Bundles" in dev/docs/windows.md).
 function noteWindowsFolder(form, variable = workflowVariable) {
   const cache = variable("alfred_workflow_cache");
   if (!cache) throw new Error("alfred_workflow_cache isn't set");
@@ -2210,12 +2022,10 @@ function noteIconPickerButtons({ workflowFolder, note, form, icon, appearance })
   }));
 }
 
-// The colour picker's buttons: `palette`, in order, each as its swatch (the
-// circle.fill symbol in its control colour), with its name and ⌘1 to ⌘6 in
-// its tooltip. Each is in a view of its own size, `colourmark-<slot>`, which for the
-// note's colour has a rounded background, so it looks like the icon picker's
-// bezel: a bordered button would draw its symbol in the label colour rather
-// than the swatch's. Each runs the colour's action (noteColourAction), as its
+// The colour picker's buttons: `palette`, in order, each as its swatch, with
+// its name and ⌘1 to ⌘6 in its tooltip, in a view of its own,
+// `colourmark-<slot>`, which has a rounded background for the note's colour (a
+// bordered button wouldn't tint its symbol). Each runs noteColourAction, as its
 // shortcut does.
 function noteColourPickerButtons({ workflowFolder, note, form, palette, colour }) {
   const { image, button: size, mark } = NOTE_WINDOW_LAYOUT.colourPicker;
@@ -2286,15 +2096,10 @@ function noteFontSizeAction({ workflowFolder, note, form, choice }) {
   return { type: "script", src: `${workflowFolder}/scripts/window.js`, args: ["fontsize", note, form, choice] };
 }
 
-// The actions menu (…, or ⌘K) of a window in `form` and `mode`, `collapsed`
-// or not, whose note is `blank` or not: Collapse or Expand in a sticky window,
-// or Stick to Desktop in a quick view, then Edit or View, Close (and in a
-// sticky window Close and Unstick, which closes it and unsticks the note, so
-// it's no longer listed as sticky), Move to Trash,
-// Share… (the note's .md file), Copy as Rich Text and Copy as Markdown Text,
-// each with its shortcut in brackets where it has one. An item that does nothing is
-// greyed out (an item without an action): Edit / View in a collapsed window,
-// and sharing and copying a blank note. `note` is the escaped ID.
+// The actions menu (…, or ⌘K) of a window in `form` and `mode`, `collapsed` or
+// not, whose note is `blank` or not (see "The actions menu" in
+// dev/docs/window-ui.md). An item that does nothing has no action, so it's
+// greyed out. `note` is the escaped ID.
 function noteActionsMenu({ workflowFolder, note, form, mode, collapsed, blank }) {
   const script = (command) => ({
     type: "script",
@@ -2368,16 +2173,9 @@ function resolveNoteTemplate(template, { form, mode, icons = true, collapsed = f
   return resolve(template, false);
 }
 
-// The templates that window.json's root view takes as placeholders, by id
-// ({ "id": "content" } is filled with content.json): the note (the web view,
-// the editor and the icon picker), the top row's two groups of buttons, the
-// note's own look (its colour, icon and font size) at the left and the
-// actions (Edit / View and Stick) at the right, in a quick view the key hints
-// at the bottom right, the strip along the window's top (under the top row's
-// buttons) that drags the window, and that a double-click collapses or
-// expands a sticky window from, and, in a sticky window, the note's title,
-// shown while it's collapsed, and the window's own buttons (its close button)
-// at the top left; and the actions menu's button (…) at the top right.
+// The templates that window.json's root view takes as placeholders, by id ({
+// "id": "content" } is filled with content.json). Each is a part the window's
+// scripts can replace whole (noteWindowPart).
 const NOTE_WINDOW_PARTS = [
   "content",
   "keyhints",
@@ -2441,18 +2239,13 @@ function noteWindowMode(requestedMode, note, text) {
 
 // Writes the window bundle of a note in `store` for a form ("quick" or
 // "sticky") and returns its path. `note` is the note as the store read it, or
-// null for a note with no file yet, whose look then comes from its sidecar,
-// if it has one (a colour picked in a quick view before typing, then Stick);
-// `text` is the text the window opens with. `mode`
-// ("edit" or "view"), if given, is the mode to open in, as when a quick view
-// is sticky and its window carries on in the same mode; otherwise it's
-// noteOpenMode's. A blank note opens in Edit either way. `appearance`, if
-// given, is the appearance a quick view's button icons are drawn for
-// (quickWindows works it out once for all its bundles); otherwise it's
-// noteQuickAppearance's. A sticky window opens collapsed if its note was
-// collapsed when its window last closed (see noteCollapsedHeight). `size`, if
-// given, is the size a sticky window opens at in place of window.json's
-// (see fittedStickyWindowSize); a window with a saved frame opens at that.
+// null for a note with no file yet, whose look then comes from its sidecar (a
+// colour picked in a quick view before Stick); `text` is the text the window
+// opens with. `mode`, if given, is the mode to open in (a quick view being
+// stuck), otherwise noteOpenMode's; a blank note opens in Edit either way.
+// `appearance`, if given, saves working it out per bundle (quickWindows).
+// `size`, if given, replaces window.json's (fittedStickyWindowSize); a saved
+// frame wins over either.
 function writeNoteWindow(
   { store, workflowFolder, id, form, note, text, mode: requestedMode, appearance: quickAppearance, size = null },
   variable = workflowVariable,
@@ -2507,14 +2300,11 @@ function writeNoteWindow(
   return writeNoteBundle(id, form, { ui, context, page, script }, variable);
 }
 
-// The size a sticky window with no saved frame opens at, as window.json's
-// `size`, for its note's text `text`: window.json's own size if the text
-// fits, or bigger (fittedNoteSize in text-rules.js). It's measured in the
-// editor's font (the system's monospaced font) at `fontSize`, the note's own
-// font size, or with none the `font_size` setting's size, within the editor's
-// insets in a sticky window, on the main screen, where AppKit centres a
-// window with no saved frame. `preview` is true for a window opening in
-// Preview, whose tables are measured as Preview draws them.
+// The size a sticky window with no saved frame opens at, for its note's `text`:
+// window.json's own size if the text fits, or bigger (fittedNoteSize in
+// text-rules.js), measured at `fontSize` (or the `font_size` setting's), and as
+// Preview draws it with `preview`. See "A sticky window's first size" in
+// dev/docs/window-ui.md.
 function fittedStickyWindowSize(workflowFolder, text, { fontSize = null, preview = false } = {}, variable = workflowVariable) {
   ObjC.import("AppKit");
   const { shortfall, textInset } = NOTE_WINDOW_LAYOUT.stickySize;
@@ -2586,27 +2376,12 @@ function noteContextColour(context) {
   return notePaletteColour(palette, context.colour) || notePaletteColour(palette, DEFAULT_COLOUR);
 }
 
-// Writes a note's window bundle and returns its path. Its files:
-//   ui.json        the window (`ui`)
-//   context.json   what the window's scripts need that Alfred doesn't give
-//                  them (the UI's scripts only get the alfred_* variables, not
-//                  User Configuration): { folder, ownFontSize,
-//                  defaultFontSize, palette, colour, icon, appearance, icons,
-//                  collapsed, textHash }, the notes folder, the window's look
-//                  (the note's own font size or null, the `font_size`
-//                  setting's, the palette from User Configuration, the slot
-//                  of the note's colour, its icon's name, the
-//                  appearance its button icons are drawn for, whether it can
-//                  show note icons, see noteWindowTokens, and, for a
-//                  collapsed sticky window, the height it expands to, or
-//                  null) and a hash of the note's text
-//                  as the window last had it (see textHash): the text it
-//                  opened with, and then the text its page was last given
-//                  (writeNotePage), so the window can tell when the note has
-//                  changed since
-//   view.html      the page (`page`, from notePageHtml)
-//   note.js        the note for the page (`script`, from notePageScript)
-// ui.json is written last, as it's the file Alfred opens.
+// Writes a note's window bundle and returns its path. Its files: ui.json
+// the window (`ui`) context.json   what the window's scripts need that Alfred
+// doesn't give them (`context`; see "Bundles" in dev/docs/windows.md) view.html
+// the page (`page`, from notePageHtml) note.js        the note for the page
+// (`script`, from notePageScript) ui.json is written last, as it's the file
+// Alfred opens.
 function writeNoteBundle(id, form, { ui, context, page, script }, variable = workflowVariable) {
   const bundle = noteBundlePath(id, form, variable);
   ensureFolder(bundle, true);
@@ -2634,13 +2409,10 @@ function updateNoteContext(id, form, changes, variable = workflowVariable) {
   );
 }
 
-// Deletes a note's window bundles, quick and sticky, if it has them: for a
-// note that's gone (deleted on close, or moved to the Trash). With `only`
-// ("quick" or "sticky"), deletes just that form's bundle: a quick view closing
-// on an empty note leaves the sticky bundle, as Stick may be opening a sticky
-// window from it at that moment (see quit in window.js). Its sticky window's
-// saved frame stays in Alfred UI's defaults until the next daily sweep
-// (sweepStickyBundles).
+// Deletes a note's window bundles, quick and sticky, if it has them, or with
+// `only` ("quick" or "sticky") just that form's: a quick view closing on an
+// empty note leaves the sticky bundle, which Stick may be opening at that
+// moment. The sticky window's saved frame stays until the next daily sweep.
 function removeNoteBundle(id, only = null, variable = workflowVariable) {
   for (const form of only ? [only] : ["quick", "sticky"]) {
     const bundle = noteBundlePath(id, form, variable);
@@ -2667,27 +2439,15 @@ const NOTE_WINDOW_SOURCES = [
   "scripts/text-rules.js",
 ];
 
-// Quick views' bundles, for list.js. ↩ on a result opens its bundle straight
-// from the Script Filter, with nothing in between: a Run Script or Conditional
-// there makes Alfred hide its window and fade the view in (see "Seamless quick
-// views" in dev/docs/windows.md). So each note's quick bundle has to be ready
-// before the results are shown.
-//
-// A bundle's fingerprint is a hash of everything it's built from: the note's
-// text, its mode, colour, icon and font size (from its sidecar and the
-// settings), the `font_size` setting (the menu's Default), the palette, the appearance of the quick view's button icons (from Alfred's theme;
-// see noteQuickAppearance), whether the Mac can show note icons
-// (noteIconsSupported), the notes and workflow folders, and the modification
-// times of NOTE_WINDOW_SOURCES. The fingerprints are kept in quick/.index.json,
-// read once per run, so a bundle is only rebuilt when its fingerprint changes:
-// usually none, one after a note is edited, every one after a setting or the
-// workflow changes.
+// Quick views' bundles, for list.js, which must exist before the results are
+// shown, each rebuilt only when its fingerprint changes (see "Seamless quick
+// views" in dev/docs/windows.md). The fingerprints are in quick/.index.json.
 //
 //   bundleFor(note)     the quick bundle of a note from store.list(), rebuilt
 //                       if it's out of date
 //   bundleForNew(seed)  a quick bundle for a new note starting with `seed`
-//                       (as newNoteText in text-rules.js makes it), with a new
-//                       ID, a different one on each call in a run
+//                       (as newNoteText makes it), with a new ID, a
+//                       different one on each call in a run
 //   finish(notes)       removes the bundles and fingerprints of notes that
 //                       are gone, given every note in the folder, keeping any
 //                       that's open (has a window state), and saves the index
@@ -2778,23 +2538,12 @@ function quickWindows(store, workflowFolder, readVariable = workflowVariable) {
   return { bundleFor, bundleForNew, finish };
 }
 
-// A Script Filter result that creates a note starting with `text` (list.js's
-// New note, and new.js's results), as newNoteText in text-rules.js makes it from
-// `text`. Its arg is `bundle`, the quick view of the new note (quickWindows'
-// bundleForNew), which ↩ opens inside Alfred. ⌘'s arg is the text itself, with
-// the variable `new`, so open.js knows it isn't a note's ID, and sticks the
-// new note. ⌥ and ⌃ do nothing: in the results list their actions take a
-// note's ID or path.
-//
-// With `sticky` (the new sticky note keyword's results), ↩ and ⌘ swap: ↩
-// sticks the new note, its Script Filter's ↩ being connected to the stick
-// route, and ⌘↩ opens the quick view, ⌘ being connected to the quick view's
-// Alfred UI object. ⌘ clears `new`, which would otherwise carry on from the
-// result into the quick view.
-//
-// The icon shows what the key creates: the slate (icons/slate.png) for a note
-// in Alfred, the yellow sticky note (icons/note.png) for a sticky note, so
-// holding ⌘ swaps them.
+// A Script Filter result that creates a note starting with `text` (as
+// newNoteText makes it), for list.js's New note and new.js's results. ↩ opens
+// `bundle`, its quick view, and ⌘↩ sticks it, with the text as ⌘'s arg and the
+// variable `new` set; with `sticky` the two swap, and ⌘ clears `new` so it
+// doesn't carry into the quick view. ⌥ and ⌃ do nothing. See "The results list"
+// in dev/docs/results.md.
 function newNoteResult(title, subtitle, text, bundle, { sticky = false } = {}) {
   const slate = { icon: { path: "icons/slate.png" } };
   const stick = { arg: text, variables: { new: "1" }, icon: { path: "icons/note.png" } };
@@ -2838,19 +2587,8 @@ function textHash(text) {
 // The note's page
 //
 // View mode is a web view of the bundle's view.html, built from ui/view.html
-// with ui/view.js inlined, which renders the note with the vendored
-// markdown-it. The note's text comes from note.js beside it, as a script,
-// since the page can't read files (XMLHttpRequest and fetch fail), and the
-// page loads it as note.js?v=<version>, since WebKit keeps a script it has
-// loaded under the same URL. The note's text never passes through ui.json, so
-// it isn't escaped for Alfred UI's placeholders.
-//
-// The page reports that it has drawn, and clicks on task boxes, by changing
-// its URL's fragment, which the web view's `changed` event passes to
-// scripts/changed.sh (see ui/view.js).
-//
-// A quick view's page takes its colour and opacity from Alfred's theme, through
-// the theme stylesheet that list.js writes (see noteThemeStylesheet).
+// with ui/view.js inlined, with the note from note.js beside it. See "The page"
+// in dev/docs/view-mode.md.
 
 const MARKDOWN_IT = "vendor/markdown-it/markdown-it.umd.min.js";
 
@@ -3024,22 +2762,12 @@ const THEME_MIN_OPACITY = 0.8;
 const THEME_TEXT_ALPHA = 0.85;
 
 // The theme stylesheet for Alfred's theme background, `background`
-// ($alfred_theme_background, "rgba(r,g,b,a)", which Alfred gives a Script
-// Filter). It sets the page's custom properties (see ui/view.html):
-//   --panel     the page's background
-//   --opacity   the web view's opacity, which the page reports once it has
-//               drawn (see ui/view.js)
-//   --text, --text-done, --link   stronger colours, below full opacity
-//
-// A web view can't be see-through (WebKit paints an opaque fill under the
-// page), so a translucent theme is imitated: the panel is the theme's colour
-// over the appearance's base (#1E1E1E in dark appearance, white in light) at
-// the theme's alpha, and the web view is shown at that alpha, but no lower
-// than THEME_MIN_OPACITY. The text fades with the view, so below full opacity
-// it's drawn at THEME_TEXT_ALPHA ÷ opacity (at most 1), and links brighter, to
-// land at its normal strength. A solid theme gets its exact colour at full
-// opacity, with the system's colours. Without a theme colour, the page keeps
-// its own colours at full opacity.
+// ($alfred_theme_background, "rgba(r,g,b,a)"). It sets the page's custom
+// properties (see ui/view.html): --panel     the page's background --opacity
+// the web view's opacity, which the page reports once drawn --text,
+// --text-done, --link   stronger colours, below full opacity A translucent
+// theme can only be imitated (see "The look" in dev/docs/view-mode.md). Without
+// a theme colour, the page keeps its own colours at full opacity.
 function noteThemeStylesheet(background) {
   const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/.exec(background || "");
   if (!match) return "/* No theme colour: the page's own colours, at full opacity. */\n";
@@ -3090,47 +2818,15 @@ function escapeHtml(text) {
 // Window state
 //
 // Each open window's state is in <cache>/state/<id>.json, { form, pid,
-// launched, mode, collapsed }: its form ("quick" or "sticky"), the process it
-// runs in (its Alfred UI helper's when sticky, Alfred's own when quick), when
-// that process started (sticky only, so a process ID reused by a later helper
-// doesn't count as the window's), its mode ("edit" or "view") and whether
-// it's collapsed (a sticky window only; see "Collapsing" in window.js). The
-// window's `launched` event writes it, the Edit / View toggle updates the
-// mode, and collapsing and expanding update `collapsed`. A quick view's `quit`
-// removes it. A sticky window's `quit` keeps it, adding `closed` (see
-// "Reopening sticky notes" below). A window whose process is killed
-// leaves its state as it was, so a sticky note counts as open only while its
-// process is alive (stickyNotePid).
-//
-// Beside it, <id>.picker holds the name of the window's open drop-down ("icon"
-// or "colour"), and exists only while one is open: it's written by
-// scripts/picker.sh, which reads the state with zsh builtins but doesn't
-// rewrite JSON. `launched` and `quit` remove it.
-//
-// Reopening sticky notes: when a session ends (a restart, shutdown or
-// logout), macOS quits every sticky window's helper, which runs its `quit` as
-// any close does, so `quit` can't tell that from a close on purpose. Instead,
-// a sticky window's `quit` keeps its state, adding `closed` (when, in ms since
-// 1970), and has Alfred start a forget timer, scripts/forget.sh, which deletes
-// the state CLOSE_GRACE_SECONDS later if it still has that `closed`. If the
-// Mac is still running then, the state goes, however the window was closed.
-// If the session ended first, the timer was killed with it, and the state
-// stays. So a sticky state that's neither open nor waiting on a running timer
-// is a note to reopen: its timer was killed, or it has no `closed` because
-// its process ended without `quit` (a crash, a Force Quit, or the Mac losing
-// power). noteWindowStates finds them, and the results lists offer "Reopen
-// sticky notes" (see list.js and stickies.js).
-//
-// Alfred starts the timer (the `forget` External Trigger), not the window:
-// a process the helper starts, even with setsid, counts as the helper's, and
-// LaunchServices keeps a helper that has quit as running
-// ("exited-with-subordinates") while one is alive. Alfred then won't open
-// that bundle's window again until it has launched another.
+// launched, mode, collapsed }, and closed sticky windows' too, with `closed`.
+// Beside it, <id>.picker holds the name of the window's open drop-down while
+// one is open. See "Window state" and "Reopening after a restart" in
+// dev/docs/windows.md.
 
-// How long a sticky window's state is kept after it closes, in seconds: its
-// forget timer deletes it then. A session that ends within it leaves the
-// state to be reopened; one held up for longer (another app asking to save
-// changes, say) doesn't.
+// How long a closed sticky window's state is kept, in seconds:
+// scripts/forget.sh deletes it then, unless the session ends first and kills
+// the timer, leaving a note to reopen. A session held up for longer than this
+// leaves nothing to reopen.
 const CLOSE_GRACE_SECONDS = 120;
 
 function noteStateFolder(variable = workflowVariable) {
@@ -3213,10 +2909,9 @@ function stickyNoteIds(variable = workflowVariable) {
 }
 
 // The sticky windows' states, read once each: { open, reopen }, the IDs of
-// the notes with a sticky window, and of those to reopen (see "Reopening
-// sticky notes" above): sticky, not open, not trashed, and not waiting on a
-// running forget timer. Whether the notes still exist is up to the caller
-// (see reopenNotes).
+// the notes with a sticky window, and of those to reopen: sticky, not open,
+// not trashed, and with no forget timer running. Whether the notes still
+// exist is up to the caller (see reopenNotes).
 function noteWindowStates(variable = workflowVariable) {
   const names =
     ObjC.deepUnwrap($.NSFileManager.defaultManager.contentsOfDirectoryAtPathError(noteStateFolder(variable), null)) ||
@@ -3267,9 +2962,9 @@ function isForgetTimerFor(argument, statePath, closed) {
 }
 
 // Keeps a sticky window's state after it closes, adding `closed`, and has
-// Alfred start its forget timer (see "Reopening sticky notes" above), waiting
-// for Alfred to take the request, as the window's helper is about to quit and
-// macOS refuses an Apple event from a process that has.
+// Alfred start its forget timer, waiting for Alfred to take the request, as
+// the window's helper is about to quit and macOS refuses an Apple event from a
+// process that has.
 function keepClosedNoteState(id, state, variable = workflowVariable) {
   closeNotePickerState(id, variable);
   const closed = Date.now();
@@ -3343,25 +3038,11 @@ function activateWindowProcess(pid) {
 }
 
 // Brings the windows of the Alfred UI processes `pids` to the front, one after
-// another, so the last ends up on top, with the focus, closing Alfred's
-// window if it's open (Show all sticky notes). A process hidden with ⌘H is
-// shown again. Returns whether every process was there and activated.
-//
-// Alfred's window closes when Alfred loses focus, but it opens without making
-// Alfred the active app: the app that was in front stays active. So when that
-// app is a sticky note's, activating it changes nothing, and Alfred stays
-// open with its results. While Alfred has a window on screen, then, Alfred is
-// made active first, and the first process once Alfred is (activating it
-// sooner does nothing, as it's still active); that takes focus from Alfred,
-// which closes. With Alfred's window closed (⌘↩, Stick in a quick view) the
-// processes are activated directly: making Alfred active with no window to
-// close once left a third app in front instead of the note.
-//
-// Each process is activated once the one before it has become active, so
-// they stack in order. A script that Alfred started can activate one process
-// after another like this, each taking about 7 ms (tested on 26 Nov 2026 with
-// three sticky windows, from behind another app's windows, with Alfred's
-// window open and closed, and with one hidden).
+// another, each once the one before is active, so the last ends up on top with
+// the focus, and closes Alfred's window if it's open. While Alfred has a window
+// on screen, Alfred is made active first, as its window opens without making it
+// active (see "Window state" in dev/docs/windows.md). A process hidden with ⌘H
+// is shown again. Returns whether every process was there and activated.
 function activateWindowProcesses(pids) {
   const apps = pids.map(runningApp).filter(Boolean);
   if (apps.length === 0) return false;
@@ -3430,19 +3111,10 @@ function closeStickyNoteWindow(id, variable = workflowVariable) {
 // ---------------------------------------------------------------------------
 // Sticky window positions
 //
-// AppKit saves a sticky window's frame (`frameautosave`) in Alfred UI's
-// defaults, under "NSWindow Frame <bundle name>-<SHA-1 of the bundle's
-// path>", as the window's x, y, width and height and then those of the
-// visible frame of the screen it was on, in AppKit's coordinates (from the
-// bottom left of the primary screen, upwards). When the window next opens,
-// AppKit puts it back there only if that screen is the one it opens on, the
-// active screen; otherwise it moves it to the same relative place on the
-// active screen, and saves that over the old frame. Alfred UI can't set a
-// window's position, so open.js reads the saved frame before the window
-// opens and starts scripts/place.js, which moves the window back once it's
-// open, through the Accessibility API. A script Alfred starts has Alfred's
-// Accessibility permission; the window's own scripts, run by Alfred UI,
-// don't. See "Window positions" in dev/docs/windows.md.
+// AppKit restores a sticky window's saved frame only on the active screen, and
+// Alfred UI can't set a window's position, so open.js starts scripts/place.js
+// to move the window back. See "Window positions" in dev/docs/windows.md and
+// "Windows" in dev/docs/alfred-ui.md.
 
 // The key AppKit saves the frame of the sticky window of the bundle at
 // `bundlePath` under. Alfred UI hashes the path standardised (/private/tmp
@@ -3502,18 +3174,11 @@ function alfredUiDefaults() {
   };
 }
 
-// Deletes the sticky window bundles, and their windows' saved frames, of
-// notes long gone from `store`, which nothing else removes when a note is
-// deleted outside the workflow (Finder, another app, another Mac). A bundle
-// goes once its note has no file and no sidecar, so it's kept as long as the
-// sidecar is, 30 days for Put Back (see sweepSidecars), and once no window
-// has a state for it (one open, or closed in the last few minutes). A saved
-// frame goes once the bundle whose path it's keyed on is gone, including
-// those left by bundles removeNoteBundle deleted, so a note whose ID comes
-// back (an example added again) opens as a note stuck for the first time.
-// Only frames of bundles in this workflow's sticky folder are touched: a
-// frame's key holds the SHA-1 of its bundle's path. Returns how many of each
-// it deleted.
+// Deletes the sticky window bundles, and their saved frames, of notes long gone
+// from `store`: a bundle once its note has no file, no sidecar and no window
+// state, and a frame once its bundle is gone. Only frames of this workflow's
+// sticky bundles are touched. Returns how many of each it deleted. See
+// "Sweeping sidecars" in dev/docs/storage.md.
 function sweepStickyBundles(store, { variable = workflowVariable, defaults = alfredUiDefaults() } = {}) {
   const fm = $.NSFileManager.defaultManager;
   const folder = noteWindowsFolder("sticky", variable);
@@ -3729,14 +3394,9 @@ function isSameFile(a, b) {
 // ---------------------------------------------------------------------------
 // Locks
 //
-// A lock is a file locked with flock(2), the kernel's advisory lock: one
-// process at a time holds it, and it's released when its process exits,
-// however that happens (a crash, kill -9, or Alfred stopping a Script
-// Filter's process group), so a lock is never left held by a process that's
-// gone. A process the holder starts doesn't inherit it. The lock files live
-// in `locks/` in the workflow's cache folder, on the local disk, where flock
-// is reliable, even when the notes are in a synced folder. There's one, the
-// save lock (see noteStore).
+// A lock is a file in `locks/` in the cache folder, locked with flock(2), which
+// is released when its process exits, however it exits. See "Locks" in
+// dev/docs/storage.md.
 
 const LOCK_EX = 2;
 const LOCK_NB = 4;
@@ -3846,18 +3506,11 @@ function isBlankText(text) {
   return /^\s*$/.test(text);
 }
 
-// A note's title and preview, as plain text, from its Markdown.
-//
-// The title is the first line with any text once Markdown markers are removed
-// (cleanMarkdownLine), or "Untitled". The preview is the lines after it,
-// cleaned the same way and joined: " | " before a heading, ": " after one,
-// ", " between list items, and a space between other lines, so
-// "### Decisions / - a / - b / ### Actions / - c" gives
-// "Decisions: a, b | Actions: c". A note that's a single long line, not a
-// heading, is split between the title and the preview where it reads well
-// (splitTitleLine in text-rules.js). Both are truncated on whole characters
-// (truncateText). A leading YAML front matter block, as other apps write, is
-// skipped.
+// A note's title and preview, as plain text, from its Markdown: the first line
+// with any text once cleaned (cleanMarkdownLine), or "Untitled", and the lines
+// after it, joined. A single long line is split between them (splitTitleLine).
+// Both are cut on whole characters. See "Titles and previews" in
+// dev/docs/storage.md.
 function noteSummary(text, options) {
   const summary = noteSummaryOrUntitled(text, options);
   return { title: summary.title === null ? UNTITLED : summary.title, preview: summary.preview };

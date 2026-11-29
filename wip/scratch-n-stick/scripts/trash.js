@@ -1,12 +1,8 @@
 #!/usr/bin/osascript -l JavaScript
 
-// ⌥↩ on a note: moves the note whose ID is argv[0] to the Trash, through
-// Finder so "Put Back" works, and prints the text of the notification that
-// follows, naming the note.
-//
-// If the note is sticky, its window's process is ended first, without its
-// `quit` event, which would otherwise save the note back after it's gone.
-// The note's window bundle goes too; its sidecar stays (see trash in lib.js).
+// ⌥↩ on a note: moves the note whose ID is argv[0] to the Trash, through Finder
+// so Put Back works, and prints the notification's text. A sticky note's window
+// is force-quit first, as its `quit` would save the note back.
 
 ObjC.import("Foundation");
 

@@ -1,31 +1,17 @@
 #!/bin/zsh -f
-# The web view's `changed` event, in a note's window: changed.sh <url> <id> <form>
+# The web view's `changed` event: changed.sh <url> <id> <form>, where <url> is
+# the page's URL ({value:web.src}), whose fragment carries the page's messages
+# (see ui/view.js):
 #
-# <url> is the page's URL ({value:web.src}). The page tells the window things
-# by changing its fragment (see ui/view.js):
+#   #ready-<opacity>[-<rrggbb>]-<n>   the page has drawn: shows the web view,
+#                                     and in a quick view colours the strip
+#                                     along the top, unless the window is in
+#                                     Edit
+#   #t-<line>-<x|o>-<n>               a task box was clicked: window.js tick
 #
-#   #ready-<opacity>[-<rrggbb>]-<n>
-#                          the note has been drawn: prints an update that shows
-#                          the web view at <opacity>, unless the window is in
-#                          Edit, and in a quick view the strip along the
-#                          window's top (titlestrip) at the same opacity, in
-#                          the page's background colour <rrggbb>, so the strip
-#                          and the page look like one panel
-#   #t-<line>-<x|o>-<n>    a task box was clicked: window.js tick ticks the note
-#
-# Anything else, such as the page starting to load, is ignored.
-#
-# A page can finish loading after the window has switched to Edit (the Edit
-# button clicked straight after opening a note in View, after a switch to View or after a
-# tick), and showing it then would lay it over the editor, so #ready is
-# checked against the window's state (see "Window state" in lib.js). With no
-# state yet, the window has just opened in View (a window that opens in Edit
-# has a page with no note, which sends no #ready).
-#
-# The event fires on every change of the URL, and Alfred waits for its action
-# (in a quick view, inside Alfred's own process), so this is zsh with builtins
-# only, and only a tick goes on to window.js: an osascript started on every
-# change held the page back by about 80 ms.
+# Anything else is ignored. Alfred waits for this on every change of URL, in a
+# quick view inside its own process, so it's zsh with builtins only. See "The
+# page talks by changing its fragment" in dev/docs/view-mode.md.
 
 setopt extended_glob
 

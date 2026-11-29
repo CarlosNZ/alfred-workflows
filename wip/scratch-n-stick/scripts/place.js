@@ -1,24 +1,14 @@
 #!/usr/bin/osascript -l JavaScript
 
-// Moves a sticky window that's opening back where it was left, in the
-// background: argv[0] is its bundle's path, and argv[1] and argv[2] the top
-// left it belongs at, in the Accessibility API's coordinates (from the top
-// left of the primary screen, downwards). startStickyWindowPlacement in
-// lib.js starts it from open.js, before the window opens; see "Sticky window
-// positions" in lib.js for why it's needed.
+// Moves a sticky window that's opening back to the screen it was left on:
+// argv[0] is its bundle's path, and argv[1] and argv[2] the top left it belongs
+// at, in the Accessibility API's coordinates (from the top left of the primary
+// screen, downwards). startStickyWindowPlacement starts it from open.js, in the
+// background, before the window opens. See "Window positions" in
+// dev/docs/windows.md.
 //
-// It leaves the process group it was started in, so nothing
-// that stops open.js's run stops it. It waits up to WAIT_SECONDS for the
-// window: the Alfred UI process launched with the bundle's path, and its
-// window on screen. If the window isn't at the top left given (AppKit opened
-// it on another screen), it moves it there, through the Accessibility API,
-// and checks again, as AppKit may still be placing it; when it's there, it
-// stops. AppKit saves the moved frame, as it does after any move.
-//
-// The Accessibility API needs the permission of the app that started it,
-// Alfred, which most Alfred users have given. Without it, it does nothing
-// and the window stays where AppKit put it. It needs nothing from lib.js,
-// so it doesn't load it, and starts sooner.
+// It leaves its process group, so nothing that stops open.js's run stops it. It
+// needs nothing from lib.js, so it doesn't load it, and starts sooner.
 
 ObjC.import("Foundation");
 ObjC.import("CoreGraphics");

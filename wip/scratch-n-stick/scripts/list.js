@@ -1,42 +1,12 @@
 #!/usr/bin/osascript -l JavaScript
 
-// Script Filter for the Scratch'n'Stick keyword: lists the notes, last edited
-// first, narrowed by argv[0], the text typed after the keyword. With argv[1]
-// "stickies", for the sticky notes keyword, it lists only the sticky notes,
-// those open on the desktop and then those closed (see stickiesListItems).
+// Script Filter for the Scratch'n'Stick keyword: the notes, last edited first,
+// narrowed by argv[0], the query. With argv[1] "stickies", for the sticky notes
+// keyword, only the sticky notes (see stickiesListItems).
 //
-// A note is sticky while its sticky window is open, and closed sticky while
-// its sidecar's `sticky` is true without one (from when it's stuck until it's
-// unstuck; see window.js). In the results list, ↩ on either sticks it (or
-// brings its window to the front), and ⌘↩ closes it or unsticks it (see
-// notesListItem).
-//
-// Every word of the query must appear somewhere in a note (its title or any
-// of its text), ignoring case and accents. With no query, a "New note" result
-// comes first, unless the `show_new_note` checkbox is off; with a query that
-// matches no note, the only result is "New note: <query>", which creates a
-// note with that text.
-//
-// Each result's arg is its quick view's bundle, which ↩ opens inside Alfred
-// with nothing in between, so the view replaces the results seamlessly. The
-// bundles are written here, before the results are shown, and only rebuilt
-// when out of date (see quickWindows in lib.js), and so is the stylesheet that
-// gives their pages the colour of Alfred's theme. ↩ on a note that's sticky
-// sticks it, or brings its sticky window to the front, instead (see
-// notesListItem). ⌘↩ sticks the note, or closes or unsticks a sticky one
-// (open.js; that modifier's arg is the note's ID), ⌥↩ moves it to the Trash
-// (trash.js), ⌃↩ reveals it in Finder (its path is that modifier's arg), and
-// Quick Look shows the file.
-//
-// With no query, both lists start with "Reopen sticky notes" while there are
-// notes whose sticky windows were closed by a restart, shutdown or logout, or
-// ended without closing (see reopenItem, and "Reopening sticky notes" in
-// lib.js).
-//
-// The first run each day also sweeps away the sidecars, sticky window bundles
-// and saved window frames of notes that have been gone a long time
-// (sweepSidecarsDaily in lib.js), and the first run of
-// all adds the example notes (installExamplesOnce).
+// Each result's arg is its quick view's bundle, which ↩ opens with nothing in
+// between, so the bundles are written here, before the results are shown. See
+// dev/docs/results.md.
 
 ObjC.import("Foundation");
 
@@ -129,13 +99,10 @@ function windowStates() {
   return states;
 }
 
-// The notes left in the default notes folder, first in both lists with no
-// query after the `notes_folder` setting has changed from empty (see
-// leftoverNotesFolder in lib.js): ↩ shows them in Finder, through the lists'
-// Conditional, which sends the variable `show_old_notes` to
-// scripts/show-old-notes.js (in the notes list, the quick view's Alfred UI
-// object gets the empty arg too, and shows nothing). It's shown until then,
-// or until nothing is left there. The modifiers do nothing.
+// The notes left in the default notes folder, first in both lists with no query
+// after `notes_folder` has changed from empty (leftoverNotesFolder in lib.js):
+// ↩ sets `show_old_notes`, which the lists' Conditional sends to
+// show-old-notes.js. The modifiers do nothing.
 function leftoverNotesItem() {
   const subtitle = "↩ Show them in Finder, to move them to your notes folder";
   const none = { subtitle, valid: false };
@@ -148,12 +115,10 @@ function leftoverNotesItem() {
   };
 }
 
-// Reopen sticky notes, first in both lists with no query, for `notes`, the
-// notes to reopen (reopenNotes in lib.js): ↩ goes to stickies.js with
-// `sticky_action` "reopen" and an empty arg, through the Conditional on that
-// variable (in the notes list, the quick view's Alfred UI object gets the
-// empty arg too, and shows nothing). ⌘↩ leaves the notes closed
-// (`sticky_action` "forget"). ⌥ and ⌃ do nothing.
+// Reopen sticky notes, for `notes` (reopenNotes in lib.js): ↩ and ⌘↩ set
+// `sticky_action` to "reopen" and "forget" for stickies.js, with an empty arg,
+// so the notes list's quick view shows nothing. See "Reopen sticky notes" in
+// dev/docs/results.md.
 function reopenItem(notes) {
   const one = notes.length === 1;
   const subtitle = one ? "Put the sticky note back on the desktop" : listedTitles(notes.map((note) => note.title));
@@ -218,18 +183,11 @@ function isClosedSticky(note, open) {
   return note.meta.sticky === true && !open.has(note.id);
 }
 
-// A note's result in the notes list, from `base` (noteItem): ↩ opens
-// `bundle`, its quick view, and ⌘↩ sticks it. Both lists' ↩ and ⌘ go to one
-// Conditional, which sends a result with the variable `stick` down the stick
-// route, and one with `sticky_action` to stickies.js; ↩ on a note that isn't
-// sticky sets neither, so only its quick view opens. So ⌘↩ sets `stick`,
-// with the note's ID as its arg. A sticky note, `open` (its window is open) or
-// `closed`, has its subtitle marked (📌, and 💤 if closed) and gets no arg,
-// so ↩ shows no quick view, and `stick`, with `stick_note` naming the note,
-// as Stick in a quick view does: open.js sticks the note, or brings its
-// window to the front. On a sticky note, ⌘↩ sets `sticky_action` instead, as
-// in the sticky notes list: "close" closes an open one's window, and
-// "unstick" unsticks a closed one.
+// A note's result in the notes list, from `base` (noteItem): ↩ opens `bundle`,
+// its quick view, and ⌘↩ sets `stick`. A sticky note, `open` or `closed`, is
+// marked 📌 (and 💤 if closed) and has no arg, so ↩ shows no quick view and sets
+// `stick` and `stick_note` instead; its ⌘↩ sets `sticky_action` "close" or
+// "unstick". See "The routes" in dev/docs/windows.md.
 function notesListItem(note, base, bundle, open, closed) {
   const cmd = open
     ? { subtitle: "Close this sticky note", arg: note.id, variables: { sticky_action: "close" } }
@@ -246,11 +204,9 @@ function notesListItem(note, base, bundle, open, closed) {
   };
 }
 
-// A note's result in the sticky notes list, from `base` (noteItem), its
-// window `open` or not: ↩ takes the note's ID down the stick route (the
-// variable `stick`), as ⌘↩ in the notes list does, where open.js brings its
-// window to the front, or opens it. ⌘↩ closes its window (stickies.js close), or, for a closed note
-// (its subtitle marked 💤), unsticks it (stickies.js unstick).
+// A note's result in the sticky notes list, from `base` (noteItem), its window
+// `open` or not: ↩ takes the note's ID down the stick route, and ⌘↩ sets
+// `sticky_action` "close", or "unstick" for a closed note.
 function stickiesListItem(note, base, open) {
   const close = { subtitle: "Close this sticky note", arg: note.id, variables: { sticky_action: "close" } };
   const unstick = { subtitle: "Unstick", arg: note.id, variables: { sticky_action: "unstick" } };

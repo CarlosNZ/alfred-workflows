@@ -1,18 +1,10 @@
 #!/usr/bin/osascript -l JavaScript
 
-// Script Filter for the new-note keyword: offers a new note starting with
-// argv[0], the text typed after the keyword. With no text, "New note" (blank)
-// comes first, then "New note from clipboard" when the clipboard has text
-// (see clipboardText in lib.js).
-//
-// The results work as the results list's New note does (see newNoteResult in
-// lib.js): ↩ opens the new note in a quick view inside Alfred, from a bundle
-// written here before the results are shown, so the view replaces the results
-// seamlessly; ⌘↩ sticks it (open.js).
-//
-// With argv[1] "sticky", for the new sticky note keyword, the results are
-// "New sticky note", and so on, and ↩ and ⌘↩ swap: ↩ sticks the new note and
-// ⌘↩ opens its quick view.
+// Script Filter for the new-note keyword: a new note starting with argv[0], the
+// text typed after the keyword, or, with no text, a blank one and one from the
+// clipboard (clipboardText in lib.js). With argv[1] "sticky", for the new
+// sticky note keyword, ↩ and ⌘↩ swap. See "Creating notes" in
+// dev/docs/results.md.
 //
 // The variable `scratchnstick_pasteboard` names a pasteboard to read instead of
 // the clipboard, for dev/test-list.sh.

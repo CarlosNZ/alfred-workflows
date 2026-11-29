@@ -5,25 +5,14 @@
 #   toggle <picker>   the icon button or ⌘I ("icon"), or the colour button
 #                     ("colour"): opens that picker, closing the other, or
 #                     closes it if it's open
-#   close             a click anywhere else in the window (the catcher view):
-#                     closes the open picker
-#   escape            Esc in a sticky window: closes the open picker, and
-#                     otherwise the window
+#   close             a click anywhere else in the window (the catcher view)
+#   escape            Esc in a sticky window: closes the open picker, or else
+#                     the window
 #
-# Each picker is a box of buttons that drops down under the top row's left
-# group, over the note, hidden until it's opened (see noteDropdown in lib.js).
-# While one is open, the catcher (pickercatcher) covers the rest of the window,
-# under the pickers and the top row, so a click anywhere else closes it.
-# Choosing an icon or colour closes it too (window.js), and so does the
-# Edit / View switch.
-#
-# The open picker's name is in <cache>/state/<id>.picker, beside the window's
-# state (see "Window state" in lib.js). A window without a state of its form
-# is left alone, though Esc still closes it. A collapsed sticky window opens
-# no picker (collapsing closes the open one; see window.js).
-#
-# Alfred waits for a window's actions (in a quick view, inside its own
-# process), so this is zsh with builtins only, as changed.sh is.
+# The open picker's name is in <cache>/state/<id>.picker. A window without a
+# state of its form, or collapsed, opens no picker, though Esc still closes it.
+# Alfred waits for this, so it's zsh with builtins only. See "Drop-downs" in
+# dev/docs/window-ui.md.
 
 setopt extended_glob
 

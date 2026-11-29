@@ -1,25 +1,20 @@
-// The script of a note's page, its View mode in the window's web view.
-// lib.js inlines it into each window bundle's view.html (notePageHtml), so a
-// changed script reaches every window that opens afterwards, rather than
-// WebKit keeping a copy it loaded earlier.
-//
-// The page renders window.NOTE, the note's text from note.js beside it, with
-// markdown-it. NOTE is null in a window that opened in Edit: its page shows
-// nothing until the switch to View reloads it with the note. Links and images
-// are resolved against window.NOTE_BASES, also from note.js (see
-// noteResolvedAddress).
+// The script of a note's page, Preview in the window's web view, inlined into
+// each bundle's view.html (notePageHtml in lib.js). It renders window.NOTE from
+// note.js beside it (null in a window that opened in Edit) with markdown-it,
+// resolving links and images against window.NOTE_BASES. See
+// dev/docs/view-mode.md.
 //
 // The page tells the window things by changing its URL's fragment, which the
 // web view reports with its `changed` event (scripts/changed.sh):
 //
 //   #ready-<opacity>-<rrggbb>-<n>
 //                          the note has been drawn: show the web view at
-//                          <opacity> (it starts at 0, which hides WebKit's
-//                          own fill until the note is there), and, in a quick
-//                          view, the strip above it in the page's background
-//                          colour, <rrggbb> (left out if it can't be read)
-//   #t-<line>-<x|o>-<n>    the task box of source line <line> (counting from
-//                          0) was ticked (x) or unticked (o)
+//                          <opacity> (it starts at 0, hiding WebKit's own
+//                          fill), and in a quick view the strip above it in
+//                          the page's background colour <rrggbb> (left out
+//                          if it can't be read)
+//   #t-<line>-<x|o>-<n>    the task box of source line <line> (from 0) was
+//                          ticked (x) or unticked (o)
 //
 // <n> counts the page's messages, so that each one changes the URL.
 //
@@ -27,15 +22,11 @@
 // file in JXA, without a document, to test the task rule.
 
 // A markdown-it renderer for notes: CommonMark with tables and strikethrough,
-// raw HTML escaped (so a note can't run script in the page), bare URLs as
-// links, file: URLs allowed, and task boxes. With `bases` (see
-// noteResolvedAddress), relative and "~/" addresses of links and images are
-// resolved against them.
-//
-// Every address markdown-it reads (inline links and images, reference
-// definitions, autolinks and bare URLs) goes through normalizeLink and then
-// validateLink, so these two are the only places addresses are changed or
-// refused. The note's text itself is never changed.
+// raw HTML escaped, bare URLs as links, file: URLs allowed, and task boxes.
+// With `bases` (see noteResolvedAddress), relative and "~/" addresses are
+// resolved against them. Every address markdown-it reads goes through
+// normalizeLink and then validateLink, so these two are the only places
+// addresses are changed or refused.
 function noteMarkdown(markdownit, bases) {
   const md = markdownit({ html: false, linkify: true, typographer: false });
   md.validateLink = noteLinkAllowed;
@@ -58,15 +49,11 @@ function noteLinkAllowed(url) {
 }
 
 // `address`, as markdown-it has normalised it (percent-encoded), resolved
-// against `bases`, { folder, home }: the file:// URLs of the notes folder and
-// of the home folder, each percent-encoded and ending in "/". A relative path
-// is from the notes folder, which is the note's own folder, as in other
-// Markdown apps; one starting "~/" is from the home folder, so a note synced
-// to another Mac or account finds the same file there. An address with a
-// scheme, an absolute path and a fragment are left as they are.
-//
-// Both sides are already encoded, so joining them makes a valid URL, and "./"
-// and "../" are left for WebKit to resolve as it loads the URL.
+// against `bases`, { folder, home }, the percent-encoded file:// URLs of the
+// notes folder and the home folder, each ending in "/": a relative path from
+// the notes folder, one starting "~/" from the home folder. An address with a
+// scheme, an absolute path and a fragment are left as they are, and "./" and
+// "../" are left for WebKit. See "The renderer" in dev/docs/view-mode.md.
 function noteResolvedAddress(address, bases) {
   if (!address || /^[a-z][a-z0-9+.-]*:/i.test(address) || /^[#/]/.test(address)) return address;
   if (address.startsWith("~/")) return bases.home + address.slice(2);

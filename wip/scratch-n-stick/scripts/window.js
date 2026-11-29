@@ -1,83 +1,37 @@
 #!/usr/bin/osascript -l JavaScript
 
-// The note window's actions, run by its Alfred UI events (see ui/):
+// The note window's actions, run by its Alfred UI events (see ui/). <form> is
+// "quick" or "sticky", the bundle the window opened from; <text> is the
+// editor's text ({value:editor.text}), escaped as in the window.
 //
-//   window.js launched <id> <form> <mode>   the window opened: records its state
-//   window.js save <id> <form> <text>       typing stopped: saves the text
-//   window.js toggle <id> <form> <text>     the Edit / View button, or Edit /
-//                                           Preview in the actions menu
-//   window.js edit <id> <form> <text>       ↩ in View: to Edit
-//   window.js view <id> <form> <text>       ⌘↩ in Edit: saves, to View
-//   window.js colour <id> <form> <slot>     a colour in the colour picker, or
-//                                           ⌘1 to ⌘6: its slot, 1 to 6
-//   window.js icon <id> <form> <icon>       an icon, or "none", in the icon
-//                                           picker
-//   window.js fontsize <id> <form> <size>   a size in the Font size menu, or
-//                                           "bigger" (⌘+), "smaller" (⌘−) or
-//                                           "default" (⌘0, or Default)
-//   window.js collapse <id> <form> <text>   a double-click on a sticky
-//                                           window's top strip: collapses or
-//                                           expands the window
-//   window.js menu <id> <form> <text>       the actions menu's button (…) or
-//                                           ⌘K: opens the actions menu
-//   window.js trash <id> <form> <text>      Move to Trash in the actions menu:
-//                                           moves the note to the Trash and
-//                                           closes the window
-//   window.js share <id> <form> <text>      Share… in the actions menu: the
-//                                           share menu, with the note's file
-//   window.js copyrich <id> <form> <text>   Copy as Rich Text: the note,
-//                                           rendered, on the clipboard
-//   window.js copytext <id> <form> <text>   Copy as Markdown Text: the note's
-//                                           Markdown on the clipboard
-// (The pickers are drop-downs that scripts/picker.sh opens and closes.)
-//   window.js stick <id> <form> <text>      Stick or ⌘D in a quick view: saves,
-//                                           then sticks
-//   window.js unstick <id> <form> <text>    Close and Unstick in a sticky
-//                                           window's actions menu: closes the
-//                                           window and unsticks the note
-//   window.js tick <id> <form> <line> <x|o> a task box in View: ticks (x) or
-//                                           unticks (o) the task on that line
-//                                           (from scripts/changed.sh)
-//   window.js quit <id> <form> <text>       the window closed: saves, deletes
-//                                           the note if it's empty, and keeps
-//                                           a sticky window's state for a
-//                                           while (see quit)
+//   launched <id> <form> <mode>   the window opened: records its state
+//   save <id> <form> <text>       typing stopped: saves the text
+//   toggle <id> <form> <text>     the Edit / Preview button or menu item
+//   edit <id> <form> <text>       ↩ in Preview: to Edit
+//   view <id> <form> <text>       ⌘↩ in Edit: saves, to Preview
+//   colour <id> <form> <slot>     the colour picker, or ⌘1 to ⌘6
+//   icon <id> <form> <icon>       the icon picker: an icon, or "none"
+//   fontsize <id> <form> <size>   the Font size menu, or "bigger" (⌘+),
+//                                 "smaller" (⌘−), "default" (⌘0)
+//   collapse <id> <form> <text>   a double-click on a sticky window's top strip
+//   menu <id> <form> <text>       the … button or ⌘K: the actions menu
+//   trash <id> <form> <text>      Move to Trash
+//   share <id> <form> <text>      Share…
+//   copyrich <id> <form> <text>   Copy as Rich Text
+//   copytext <id> <form> <text>   Copy as Markdown Text
+//   stick <id> <form> <text>      Stick or ⌘D in a quick view
+//   unstick <id> <form> <text>    Close and Unstick in a sticky window
+//   tick <id> <form> <line> <x|o>  a task box in Preview (from changed.sh)
+//   quit <id> <form> <text>       the window closed
 //
-// <form> is "quick" or "sticky", which says which bundle the window opened
-// from (see "Note windows" in lib.js).
+// The pickers open and close through scripts/picker.sh, not here.
 //
-// <text> is the editor's text ({value:editor.text}). The editor stays in the
-// window in View mode, hidden, with the text it had when it was last shown (or
-// none), so the mode comes from the window's state, and nothing is saved from
-// View mode, where the file is already up to date (switching to View saves
-// first). Text and IDs arrive escaped as they were in the window (see
-// escapeForAlfredUi in lib.js).
-//
-// In a quick view these run inside Alfred's own process, which waits for them,
-// so nothing here may wait on Alfred (an AppleEvent to Alfred would deadlock).
-// The window's scripts get the alfred_* variables but not User Configuration,
-// so the notes folder and the window's look come from the context written into
-// the note's bundle (by list.js for a quick view, by open.js when sticky).
-//
-// Collapsing: a double-click on a sticky window's top strip (titlestrip, a
-// view along the window's top, under the top row's buttons, which still drags
-// the window) shrinks it to that strip, as a double-click on the title bar
-// does in Stickies, showing only its close button and the note's title, and
-// expands it again. A `window` action's `resize` sets the window's height,
-// below its minimum size too, and keeps its top edge where it is. While it's
-// collapsed, the window's state says so, and its note's sidecar has
-// `collapsed`, the height it expands back to, so a note closed collapsed
-// opens collapsed the next time it's sticky (its bundle's context has it too,
-// so the parts the window's scripts give it, such as the customise group
-// after a colour change, are built hidden). The Edit / View switch, the
-// drop-downs and ↩ do nothing while it's collapsed.
-//
-// Whether a note is sticky: its sidecar's `sticky` is true from when it opens
-// sticky until it's unstuck, so a sticky note that's closed still lists as
-// sticky, and ↩ sticks it again (see notesListItem in list.js). A sticky
-// window's `launched` and `quit` set it; Close and Unstick, in the actions
-// menu, closes the window and removes it, as Unstick in the lists does
-// (unstickNote in lib.js).
+// Nothing is saved from Preview, where the hidden editor holds stale text, so
+// the mode comes from the window's state. Every action but launched, save,
+// stick and quit does nothing when the window has no state of its form (its
+// `launched` failed, or it handed over to a sticky window), as its mode is
+// unknown. In a quick view these run inside Alfred's process, so nothing here
+// may wait on Alfred. See dev/docs/windows.md and dev/docs/window-ui.md.
 
 ObjC.import("Foundation");
 ObjC.import("unistd");
@@ -131,23 +85,12 @@ function run(argv) {
   }
 }
 
-// The window has opened. Records its state, and a sticky window marks its
-// note sticky (once it's been saved: a blank new note is marked when it
-// closes). A quick view of a note whose sticky window is open records nothing:
-// it finishes as Stick does, carrying on to the stick route, which brings the
-// sticky window to the front, so a note is never open in two windows. (↩ on a
-// sticky note doesn't open a quick view at all, so this only catches a note
-// stuck after the results were listed; see notesListItem in list.js.) And if a
-// quick view's note has changed since list.js
-// wrote its bundle (an edit elsewhere just before ↩), it shows the note as it
-// is now, so a stale text can't be saved over it: in the editor, or by
-// reloading the page.
-//
-// A sticky window's size is saved when it closes, collapsed or not, and
-// restored when it opens (`frameautosave`), so it's set here to match: a
-// collapsed window to the collapsed height, and one that isn't collapsed but
-// opened shorter than its minimum height (closed collapsed, with its sidecar
-// changed since, by a sync from another Mac, say) to the default height.
+// The window has opened: records its state, and a sticky window marks its note
+// sticky (once saved). A quick view of a note that's sticky hands over to the
+// stick route instead, and one whose note changed since list.js wrote its
+// bundle shows the note as it is now (see "Seamless quick views" in
+// dev/docs/windows.md). A sticky window's saved size is corrected for
+// collapsing (see "Collapsing" in dev/docs/window-ui.md).
 function launched(store, workflowFolder, context, id, form, mode) {
   if (form === "quick" && stickyNotePid(id) !== null) {
     return JSON.stringify({ finish: { variables: { stick_note: escapeForAlfredUi(id) } } });
@@ -168,27 +111,17 @@ function launched(store, workflowFolder, context, id, form, mode) {
   return JSON.stringify({ update: { ids: { web: { src: writeNotePage(id, form, note.text) } } } });
 }
 
-// Typing has stopped: saves the editor's text, if it's the editor's (see
-// isEditorText). The event fires about a second after the last keystroke, so
-// it can come after a switch to View, which has already saved the text.
+// Typing has stopped: saves the editor's text, if it's the editor's. The event
+// fires about a second late, so it can come after a switch to Preview.
 function save(store, id, form, text) {
   if (isEditorText(windowState(id), form, text)) store.save(id, text);
 }
 
-// Switches the window to mode `to` ("edit" or "view"), or to the other mode
-// when `to` is null, through the saved file. Both modes are in the window all
-// the time (see "Note windows" in lib.js), so it prints an update: to Edit, it
-// fades the web view out and shows the editor, with the file's text and the
-// caret at its end; to View, it saves the editor's text, hides the editor and
-// reloads the web view's page with the file's text (the page has the web view
-// shown once it has drawn; see scripts/changed.sh). The toggle button changes
-// its symbol and tooltip, and a quick view's key hints name the other
-// mode's key. It also remembers the mode in the note's sidecar, so
-// the note reopens in it. The icon picker closes, if it's open (see
-// scripts/picker.sh). Does nothing when the window is already in mode
-// `to` (⌘↩ is a shortcut of the whole window, so it also reaches this in View
-// mode), or when it has no state of its form (its `launched` failed, or it
-// handed over to a sticky window), since then its mode is unknown.
+// Switches to mode `to` ("edit" or "view"), or to the other mode when `to` is
+// null, through the saved file, and records the mode in the sidecar (see
+// "Switching mode" in dev/docs/view-mode.md). Does nothing when the window is
+// already in mode `to`: ⌘↩ is a shortcut of the whole window, so it arrives in
+// Preview too.
 function switchMode(store, workflowFolder, context, id, form, text, to) {
   const state = windowState(id);
   if (!state || state.form !== form || state.collapsed) return;
@@ -219,17 +152,10 @@ function switchMode(store, workflowFolder, context, id, form, text, to) {
   return JSON.stringify({ replace, update: { ids } });
 }
 
-// Gives the note the colour in the palette's slot `slot` (1 to 6, of the
-// palette in the window's context): records it in the note's
-// sidecar (which works for a new note that isn't saved yet) and in the
-// window's context, so what the window's scripts give it later matches, and
-// prints the replace action for the top row's customise group, whose dot
-// shows the colour, and for the colour picker, which marks it and comes back
-// hidden; the other drop-down and the catcher are hidden too, so choosing
-// closes the open picker. A sticky window's tint has already been updated by
-// the action that ran this (see noteColourAction in lib.js), but its page
-// covers it, so in View the page is reloaded with the new tint too. Does
-// nothing without a state of the window's form, as for switchMode.
+// Gives the note the colour in slot `slot` (1 to 6) of the window's palette, in
+// its sidecar and context, and rebuilds the customise group and the colour
+// picker, hidden. The action that ran this has already changed a sticky
+// window's tint, but in Preview the page covers it, so the page is reloaded.
 function setColour(store, workflowFolder, context, id, form, slot) {
   const colour = notePaletteColour(context.palette || noteDefaultPalette(), slot);
   if (!colour) throw new Error(`Unknown colour: ${slot}`);
@@ -251,14 +177,8 @@ function setColour(store, workflowFolder, context, id, form, slot) {
   return JSON.stringify({ replace: { ids: { customise, colourpicker } }, update: { ids } });
 }
 
-// Gives the note the icon named `name`, or no icon for "none": records it in
-// the note's sidecar (removing the key for none; this works for a new note
-// that isn't saved yet) and in the window's context, and prints the replace
-// action for the top row's customise group, whose icon button shows it, and
-// for the icon picker, which marks it and comes back hidden; the other
-// drop-down and the catcher are hidden too, so choosing closes the open
-// picker. Does nothing without a state of the window's form, as for
-// switchMode.
+// Gives the note the icon `name`, or none for "none", in its sidecar and
+// context, and rebuilds the customise group and the icon picker, hidden.
 function setIcon(store, workflowFolder, context, id, form, name) {
   if (name !== "none" && !noteIconByName(name)) throw new Error(`Unknown icon: ${name}`);
   const state = windowState(id);
@@ -276,18 +196,10 @@ function setIcon(store, workflowFolder, context, id, form, name) {
   return JSON.stringify({ replace: { ids: { customise, iconpicker } }, update: { ids } });
 }
 
-// Gives the note the font size `choice`: a size in points, from the Font size
-// menu; "bigger" or "smaller" (⌘+ and ⌘−), the next size in the menu's list
-// from the size it's shown at; or "default" (⌘0, or the menu's Default), no
-// size of its own, so it takes the `font_size` setting's. Records it in the
-// note's sidecar (removing the key for the default; this works for a new note
-// that isn't saved yet) and in the window's context, and prints an update of
-// the editor's font, which keeps its text, selection and undo, even hidden in
-// View, and the replace action for the top row's customise group, whose menu
-// marks the size. In View the page is reloaded at the new size. Like choosing
-// a colour, it closes the open picker. Does nothing when the size doesn't
-// change (⌘+ at the largest size), or without a state of the window's form,
-// as for switchMode.
+// Gives the note the font size `choice`: a size in points, "bigger" or
+// "smaller" (the next size in NOTE_FONT_SIZES), or "default" (none of its own).
+// Updates the editor's font and the customise group, and in Preview reloads the
+// page. Prints nothing when the size doesn't change.
 function setFontSize(store, workflowFolder, context, id, form, choice) {
   if (!/^(\d+|bigger|smaller|default)$/.test(choice || "")) throw new Error(`Unknown font size: ${choice}`);
   const state = windowState(id);
@@ -323,15 +235,8 @@ function stickyWindowSize(workflowFolder, pid, collapsed) {
   if (height !== null && height < minimum) return JSON.stringify({ window: { resize: { height: layout.defaultHeight } } });
 }
 
-// A double-click on a sticky window's top strip: collapses the window, or
-// expands it if it's collapsed (see "Collapsing" above). Collapsing saves the
-// editor's text in Edit, records the window's height (or the default height,
-// if it can't be measured), closes the open drop-down, and prints the update
-// that hides the note and the top row's groups and shows the note's title,
-// with the resize to the collapsed height. Expanding prints the
-// reverse, with the resize back to the recorded height, and puts the caret
-// back in the editor in Edit. Does nothing without a state of the window's
-// form, as for switchMode, or in a quick view.
+// Collapses a sticky window to its top strip, or expands it (see "Collapsing"
+// in dev/docs/window-ui.md). Does nothing in a quick view.
 function toggleCollapsed(store, workflowFolder, context, id, form, text) {
   const state = windowState(id);
   if (form !== "sticky" || !state || state.form !== form) return;
@@ -364,12 +269,9 @@ function toggleCollapsed(store, workflowFolder, context, id, form, text) {
   return JSON.stringify(actions);
 }
 
-// The actions menu's button (…) or ⌘K: prints the popupmenu action that
-// opens the actions menu (noteActionsMenu) for the window as it is now, its
-// mode, whether it's collapsed and whether its note is blank (the editor's
-// `text` in Edit, the file's in View), at the point under the button
-// (`menuanchor`). Does nothing without a state of the window's form, as for
-// switchMode.
+// Prints the popupmenu of the window's actions (noteActionsMenu) for the window
+// as it is: its mode, whether it's collapsed, and whether its note is blank
+// (the editor's `text` in Edit, the file's in Preview).
 function actionsMenu(store, workflowFolder, id, form, text) {
   const state = windowState(id);
   if (!state || state.form !== form) return;
@@ -387,24 +289,11 @@ function actionsMenu(store, workflowFolder, id, form, text) {
   return JSON.stringify({ popupmenu: { src: "menuanchor", menu } });
 }
 
-// Share…, Copy as Rich Text and Copy as Markdown Text in the actions menu
-// (`how` is "share", "copyrich" or "copytext"). Each first saves the editor's text in Edit, so it uses the
-// note as it is on screen (a new note is saved then, as sharing it makes it
-// worth keeping), and does nothing for a blank note.
-//
-// Alfred UI's `share` action opens macOS's share menu with the file at the
-// path in its `src`, so Share… shares the note's .md file, which services take
-// as an attachment (Notes does). It shares only files: any other string is
-// taken for a file named after its last path component, which doesn't exist,
-// and nothing can use it; and a .txt file of the text is an attachment in
-// Notes too, so there's no sharing the text itself. The menu opens at the top
-// centre of the window, or under it when there's no room above, whatever view
-// the action names, so it names none. Copy as Rich Text puts the note,
-// rendered as the View page renders it, on the clipboard instead
-// (copyNoteAsRichText in lib.js), for pasting with its formatting, and Copy as
-// Markdown Text puts its Markdown there as plain text (copyNoteAsMarkdownText),
-// without switching to Edit to select it.
-// Does nothing without a state of the window's form, as for switchMode.
+// Share…, Copy as Rich Text and Copy as Markdown Text (`how` is "share",
+// "copyrich" or "copytext"), on the note as it is on screen: each saves the
+// editor's text first in Edit (a new note is saved then, as sharing it makes it
+// worth keeping), and does nothing for a blank note. Share names no view, as
+// the menu opens at the window's top centre whatever it names.
 function shareNote(store, workflowFolder, id, form, how, text) {
   const state = windowState(id);
   if (!state || state.form !== form) return;
@@ -422,20 +311,13 @@ function shareNote(store, workflowFolder, id, form, how, text) {
   return JSON.stringify({ share: { src: store.notePath(id) } });
 }
 
-// Move to Trash in the actions menu: moves the note to the Trash through
-// Finder (as ⌥↩ in the results does, so "Put Back" works; its sidecar stays),
-// after saving the editor's text in Edit, so the note in the Trash is the one
-// on screen, then closes the window. A note that's blank or was never saved
-// is deleted outright instead, as when its window closes. The window's state
-// is marked `trashed`, so its `quit` doesn't save the note back (see quit).
-// A note moved to the Trash posts the same notification as ⌥↩ in the results
-// does, through the workflow's "notify" trigger (postNotesNotification), as a
-// window's script isn't in Alfred's flow of objects; a sticky window waits for
-// it to be sent, as its helper quits when the window closes, and macOS then
-// refuses it. One deleted outright posts none, as there's nothing in the
-// Trash to tell of. If Finder can't move it, the notification says why, and
-// the error stops here, so the window stays open. Does nothing without a
-// state of the window's form, as for switchMode.
+// Move to Trash: saves the editor's text in Edit, then moves the note to the
+// Trash through Finder, or deletes it outright if it's blank or was never
+// saved, and closes the window. The state is marked `trashed` first, so `quit`
+// doesn't save the note back. A sticky window waits for the notification to be
+// sent, as its helper is about to quit and macOS refuses an Apple event from
+// one that has. If Finder fails, the error stops here and the window stays
+// open.
 function trashNote(store, id, form, text) {
   const state = windowState(id);
   if (!state || state.form !== form) return;
@@ -455,14 +337,11 @@ function trashNote(store, id, form, text) {
   return JSON.stringify(noteCloseAction(form).src);
 }
 
-// A task box was clicked in the page: ticks the task on `line` (counting from
-// 0) when `to` is "x", unticks it when "o". The page has already changed its
-// box, so this prints nothing, but it rewrites the page's note.js, so a later
-// reload shows the tick. It only changes the note if it still has the text the
-// page was given (the hash in the window's context) and the line is still a
-// task box in the other state; otherwise the note has changed under the page
-// (an edit elsewhere), so it reloads the page with the note as it is now.
-// Does nothing without a View state of the window's form.
+// A task box was clicked in the page: ticks (`to` "x") or unticks ("o") the
+// task on `line`, counting from 0, if the note still has the text the page was
+// given; otherwise reloads the page with the note as it is now (see "Ticking
+// task boxes" in dev/docs/view-mode.md). Does nothing without a Preview state
+// of the window's form.
 function tick(store, context, id, form, line, to) {
   if (to !== "x" && to !== "o") throw new Error(`Unknown tick: ${to}`);
   const state = windowState(id);
@@ -475,15 +354,10 @@ function tick(store, context, id, form, line, to) {
   writeNotePage(id, form, ticked);
 }
 
-// Stick (its button or ⌘D) in a quick view: saves the editor's text, then
-// finishes with the variables `stick_note` and `stick_mode` (the view's mode), so
-// Alfred carries on to the stick route, where open.js writes the sticky
-// window's bundle from the note on disk, to open in the same mode. The save
-// has to come first, here: once the view finishes, Alfred runs the stick route
-// without waiting for the view's `quit`, so a note whose text was only in the
-// editor (a new note with text, or typing within the last second) would open
-// blank or stale in its sticky window. It also marks the view's state `stick`,
-// so the view's `quit` leaves the note to the sticky window (see quit).
+// Stick in a quick view: saves the editor's text, marks the view's state
+// `stick`, and finishes with `stick_note` and `stick_mode` for the stick route.
+// It must save here, as Alfred runs the stick route without waiting for the
+// view's `quit` (see "Sticking from a quick view" in dev/docs/windows.md).
 function stick(store, id, form, text) {
   const state = windowState(id);
   save(store, id, form, text);
@@ -492,9 +366,8 @@ function stick(store, id, form, text) {
   return JSON.stringify({ finish: { variables: { stick_note: escapeForAlfredUi(id), stick_mode: mode } } });
 }
 
-// Close and Unstick in a sticky window's actions menu: marks the window's
-// state `unstick` and closes the window, so its `quit` saves the note as any
-// close does, then unsticks it. Does nothing without a sticky state.
+// Close and Unstick: marks the window's state `unstick` and closes the window,
+// so its `quit` saves the note and then unsticks it.
 function closeAndUnstick(id, form) {
   const state = windowState(id);
   if (form !== "sticky" || !state || state.form !== form) return;
@@ -502,34 +375,20 @@ function closeAndUnstick(id, form) {
   return JSON.stringify(noteCloseAction(form).src);
 }
 
-// The window has closed. Saves the editor's text (see isEditorText), then
-// deletes the note, with its window bundles, if it's empty or was never saved,
-// and otherwise records the window's mode in the note's sidecar, so the note
-// reopens in the mode it was last in, whether or not it was ever switched,
-// and for a sticky window that it's sticky (set here too, for a note first
-// saved after its window opened), unless it was closed by Close and Unstick,
-// which unsticks it and removes its state rather than keeping it for
-// reopening.
-// A quick view's state is removed. A sticky window's is kept, with the time
-// it closed, and Alfred starts a forget timer that removes it a little later, so
-// that if the session is ending (a restart, shutdown or logout, which closes
-// the window this way too) the note can be reopened afterwards (see
-// "Reopening sticky notes" in lib.js).
-// A state of the other form is another window's: this was a quick view that
-// handed over to the note's sticky window (see launched), so it leaves
-// everything alone. A note moved to the Trash from its window (see trashNote)
-// isn't saved back: its state and bundles are removed, and nothing else.
+// The window has closed. Saves the editor's text, if it's the editor's, then
+// deletes the note and its bundles if it's empty, or records its mode (and, for
+// a sticky window, `sticky`, unless it was Close and Unstick) in the sidecar.
 //
-// A quick view that finished with Stick (its state has `stick`) runs this
-// while the stick route opens the note's sticky window, in either order. So
-// it never deletes the note, which is the sticky window's to delete if it
-// closes empty: a blank new note keeps its sidecar, with the colour, icon and
-// font size picked before Stick, for open.js to read. And it removes the
-// state only if that's still its own, as the sticky window's `launched` may
-// have written its state since this read it. A quick view closing on an empty
-// note for any other reason removes only its own bundle, for the same reason
-// (see removeNoteBundle); a sticky bundle left by a note deleted that way
-// goes in the daily sweep.
+// A quick view's state is removed. A sticky window's is kept for a while, so
+// the note can be reopened if the session is ending (see "Reopening after a
+// restart" in dev/docs/windows.md).
+//
+// A state of the other form is another window's, so a quick view that handed
+// over to its sticky window leaves everything alone. A trashed note's window
+// removes its state and bundles and saves nothing. A quick view finishing with
+// Stick runs this alongside the stick route, so it never deletes the note and
+// removes the state only if it's still its own (see "Sticking from a quick
+// view" in dev/docs/windows.md).
 function quit(store, id, form, text) {
   const state = windowState(id);
   if (state && state.form !== form) return;

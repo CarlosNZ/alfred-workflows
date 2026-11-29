@@ -1,38 +1,17 @@
 #!/usr/bin/osascript -l JavaScript
 
-// Opens a note in a window: argv[0] is the form, "quick" (inside Alfred's
-// window) or "stick" (its own window on the desktop), and argv[1] the note's ID,
-// or, with the variable `new` set to "1" (the New note result), the text a new
-// note starts with, which may become its heading (newNoteText in
-// text-rules.js). After Stick in a quick view, or ↩ on a sticky note in the
-// results, the variable `stick_note` names the note instead (escaped as in its
-// window; see escapeForAlfredUi). After Stick, `stick_mode` is the quick view's
-// mode, which the sticky window opens in.
+// Opens a note in a window: argv[0] is the form, "quick" or "stick", and
+// argv[1] the note's ID, or, with the variable `new` set to "1", the text a new
+// note starts with. After Stick in a quick view, or ↩ on a sticky note,
+// `stick_note` names the note instead (escaped as in its window), and after
+// Stick `stick_mode` is the mode to open in.
 //
-// It writes the note's window bundle (see "Note windows" in lib.js) and
-// prints it as the arg, for the Alfred UI object that follows, with the
-// variable `open_window` set to "1". If the note is already sticky, it brings
-// that window to the front instead and leaves `open_window` empty, so the
-// Conditional after it stops, and a note is never open in two windows at once.
-// A sticky window opening on a screen other than the one it was left on is
-// moved back by scripts/place.js, which it starts (see "Sticky window
-// positions" in lib.js).
-//
-// The workflow runs it for sticking (⌘↩, and Stick in a quick view) and for ↩
-// on a sticky note. ↩ on any other note opens a quick bundle that list.js has
-// already written (see quickWindows in lib.js); `open.js quick` writes one the
-// same way, for the New scratch note Universal Action.
-//
-// A new note gets its ID now, before it's saved, so its window can save to it;
-// newId skips IDs that open, unsaved notes already use (isNoteIdInUse).
-//
-// A quick view closed from its actions menu (Close, or Move to Trash) finishes
-// with the variable `close_view` set to "1", as a quick view's `finish`
-// carries on to the stick route: then it opens nothing.
-//
-// While a colour in User Configuration can't be read (see notePalette in
-// lib.js), it opens nothing, which a notification says: the results list
-// shows what's wrong instead of the notes.
+// It writes the note's bundle and prints its path, with `open_window` set to
+// "1" for the Conditional before the Alfred UI object. For a note whose sticky
+// window is open, it brings that window to the front instead and leaves
+// `open_window` empty. It opens nothing after a quick view's Close
+// (`close_view`) or while the palette can't be read. See "The routes" in
+// dev/docs/windows.md.
 
 ObjC.import("Foundation");
 

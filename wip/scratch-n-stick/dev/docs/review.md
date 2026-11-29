@@ -21,14 +21,6 @@ Each closed window sends an AppleEvent from a quitting helper and leaves a proce
 
 A cheaper version: keep `closed` in the state and let any list run in the same login session delete it, so only states left from an earlier session are offered. The catch is that a note closed on purpose just before a restart may be offered once, and it needs a reliable session start time, which wasn't tested. Leaving this as it is would be a reasonable decision.
 
-### The same mechanisms are documented in four to six places
-
-There are about 29,500 words of notes plus about 1,900 comment lines for about 4,700 lines of code, and the reopen mechanism alone is explained in `lib.js`, `window.js`, `stickies.js`, `forget.sh`, `list.js` and [windows.md](windows.md). The copies are already drifting:
-
-- The "Note windows" comment at [lib.js:1558-1562](../../scripts/lib.js#L1558-L1562) still mentions traffic lights and only the icon picker.
-
-Fix: keep each explanation once in `dev/docs/`, and let comments state the local invariant and point there.
-
 ## Smaller redundancies
 
 | Where | What | Fix |

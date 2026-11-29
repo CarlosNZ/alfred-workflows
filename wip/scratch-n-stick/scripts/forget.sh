@@ -1,16 +1,9 @@
 #!/bin/zsh -f
-# A closed sticky window's forget timer: forget.sh "<closed> <seconds> <state>"
-#
-# One argument, as the `forget` External Trigger passes it: the window's
-# `quit` (keepClosedNoteState in lib.js) keeps the window's state file
-# <state> with `closed` set to <closed>, and has Alfred run this. After
-# <seconds> (CLOSE_GRACE_SECONDS) it deletes that file, if it still has that
-# `closed`: a note opened again since has a new state, which is left alone.
-# If the session ends first (a restart, shutdown or logout), this is killed
-# with everything else and the state stays, so the note can be reopened (see
-# "Reopening sticky notes" in lib.js). noteWindowStates tells that this is
-# still running from its command line (runningForgetTimers), so it must keep
-# this name and its argument.
+# A closed sticky window's forget timer: forget.sh "<closed> <seconds> <state>",
+# one argument, as the `forget` External Trigger passes it. After <seconds>,
+# deletes the state file <state> if its `closed` is still <closed>.
+# runningForgetTimers finds running timers by this name and argument, so keep
+# both. See "Reopening after a restart" in dev/docs/windows.md.
 
 read -r closed seconds state_path <<< "$1"
 [[ -n $state_path && $closed == <-> && $seconds == <-> ]] || exit 1
