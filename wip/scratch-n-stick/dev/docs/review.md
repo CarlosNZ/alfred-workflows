@@ -21,6 +21,8 @@ Each closed window sends an AppleEvent from a quitting helper and leaves a proce
 
 A cheaper version: keep `closed` in the state and let any list run in the same login session delete it, so only states left from an earlier session are offered. The catch is that a note closed on purpose just before a restart may be offered once, and it needs a reliable session start time, which wasn't tested. Leaving this as it is would be a reasonable decision.
 
+On hold: nothing here changes until Alfred's developer responds to the forum thread [Detached AlfredUI windows don't survive a restart](https://www.alfredforum.com/topic/24292-detached-alfredui-windows-dont-survive-a-restart/#comment-126794). The design will be reconsidered in light of that discussion.
+
 ## Lean and smart; leave alone
 
 - Pre-built quick bundles with fingerprints.
