@@ -44,7 +44,7 @@ Sticky notes don't float above other windows (Alfred UI can't), so the user guid
 
 **The lists' Conditional** takes ↩ and ⌘↩ from both lists and sends a result on by the variable it sets: `stick` = `1` to the stick route, any `sticky_action` to the Run Script `stickies.js "$sticky_action" "$1"`, and `move_action` = `reveal` to `reveal-clash.js`. ↩ on a note that isn't sticky sets none of them, so it stops there and only the quick view opens. ⌘↩ reaches it through a Junction, so that ↩ and ⌘ are separate lines on the canvas.
 
-**The stick route** is the Run Script `./scripts/open.js stick "$1"`, then a Conditional on `open_window`, then the sticky Alfred UI object (Launch Externally). The quick view's Alfred UI object connects on to the stick route, so a quick view that finishes with `stick_note` set (Stick to the desktop) opens the sticky window. See [Note windows](dev/docs/windows.md#the-routes).
+**The stick route** is the Run Script `exec ./scripts/open.js stick "$1"`, then a Conditional on `open_window`, then the sticky Alfred UI object (Launch Externally). The quick view's Alfred UI object connects on to the stick route, so a quick view that finishes with `stick_note` set (Stick to the desktop) opens the sticky window. See [Note windows](dev/docs/windows.md#the-routes).
 
 Alfred UI objects are given the path of a bundle generated for each note (`{query}`). A note window's actions run `scripts/window.js` (and two small zsh scripts) by absolute path.
 

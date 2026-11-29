@@ -29,8 +29,6 @@ Fix, either of:
 Left over from the rewiring:
 
 - Layout: move the quick view's Alfred UI object left of the stick route, so its output runs forward.
-- Inline scripts use `exec` inconsistently.
-- One title in `info.plist` reads "New Sticky note" where the others read "New sticky note".
 - `close_view` exists only so `open.js` opens nothing after a quick view's Close.
 
 ## Design decisions worth questioning

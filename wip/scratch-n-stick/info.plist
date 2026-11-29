@@ -834,7 +834,7 @@
 				<key>subtext</key>
 				<string>Create a sticky note, from text or the clipboard</string>
 				<key>title</key>
-				<string>New Sticky note</string>
+				<string>New sticky note</string>
 				<key>type</key>
 				<integer>5</integer>
 				<key>withspace</key>
@@ -846,55 +846,6 @@
 			<string>82E5ABD0-A4CF-4CD4-854D-449A747CB630</string>
 			<key>version</key>
 			<integer>3</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>launchmode</key>
-				<integer>1</integer>
-				<key>path</key>
-				<string>{query}</string>
-				<key>stackview</key>
-				<false/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.userinterface.alfredui</string>
-			<key>uid</key>
-			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D02</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>conditions</key>
-				<array>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:open_window}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>1</string>
-						<key>outputlabel</key>
-						<string>Open sticky window</string>
-						<key>uid</key>
-						<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0A</string>
-					</dict>
-				</array>
-				<key>elselabel</key>
-				<string>else</string>
-				<key>hideelse</key>
-				<true/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.utility.conditional</string>
-			<key>uid</key>
-			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D08</string>
-			<key>version</key>
-			<integer>1</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -935,7 +886,7 @@
 				<key>escaping</key>
 				<integer>0</integer>
 				<key>script</key>
-				<string>./scripts/open.js stick "$1"</string>
+				<string>exec ./scripts/open.js stick "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -949,6 +900,23 @@
 			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D06</string>
 			<key>version</key>
 			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>launchmode</key>
+				<integer>1</integer>
+				<key>path</key>
+				<string>{query}</string>
+				<key>stackview</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.userinterface.alfredui</string>
+			<key>uid</key>
+			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D02</string>
+			<key>version</key>
+			<integer>1</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -973,12 +941,44 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:open_window}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>1</string>
+						<key>outputlabel</key>
+						<string>Open sticky window</string>
+						<key>uid</key>
+						<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0A</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>else</string>
+				<key>hideelse</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D08</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>concurrently</key>
 				<false/>
 				<key>escaping</key>
 				<integer>0</integer>
 				<key>script</key>
-				<string>new=1 ./scripts/open.js quick "$1"</string>
+				<string>new=1 exec ./scripts/open.js quick "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -1053,21 +1053,6 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>availableviaurlhandler</key>
-				<false/>
-				<key>triggerid</key>
-				<string>notify</string>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.trigger.external</string>
-			<key>uid</key>
-			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D30</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
 				<key>lastpathcomponent</key>
 				<false/>
 				<key>onlyshowifquerypopulated</key>
@@ -1083,6 +1068,21 @@
 			<string>alfred.workflow.output.notification</string>
 			<key>uid</key>
 			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D31</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>notify</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.external</string>
+			<key>uid</key>
+			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D30</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -1161,7 +1161,7 @@
 			<key>xpos</key>
 			<real>205</real>
 			<key>ypos</key>
-			<real>965</real>
+			<real>995</real>
 		</dict>
 		<key>54484B13-EA4A-4FD5-BB36-130191B61F88</key>
 		<dict>
@@ -1186,9 +1186,9 @@
 			<key>note</key>
 			<string>Sticky window, on the desktop</string>
 			<key>xpos</key>
-			<real>955</real>
+			<real>950</real>
 			<key>ypos</key>
-			<real>560</real>
+			<real>595</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D06</key>
 		<dict>
@@ -1206,7 +1206,7 @@
 			<key>xpos</key>
 			<real>850</real>
 			<key>ypos</key>
-			<real>590</real>
+			<real>625</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0B</key>
 		<dict>
@@ -1222,7 +1222,7 @@
 			<key>xpos</key>
 			<real>200</real>
 			<key>ypos</key>
-			<real>715</real>
+			<real>745</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D21</key>
 		<dict>
@@ -1231,7 +1231,7 @@
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
-			<real>715</real>
+			<real>745</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D22</key>
 		<dict>
@@ -1256,7 +1256,7 @@
 			<key>note</key>
 			<string>A new note: sets new = 1</string>
 			<key>xpos</key>
-			<real>325</real>
+			<real>400</real>
 			<key>ypos</key>
 			<real>625</real>
 		</dict>
@@ -1276,14 +1276,14 @@
 			<key>xpos</key>
 			<real>205</real>
 			<key>ypos</key>
-			<real>1135</real>
+			<real>1165</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D31</key>
 		<dict>
 			<key>xpos</key>
 			<real>960</real>
 			<key>ypos</key>
-			<real>1135</real>
+			<real>1160</real>
 		</dict>
 		<key>6C06FA91-6BF3-499A-9D40-E231C9D54EFE</key>
 		<dict>
@@ -1326,7 +1326,7 @@
 			<key>xpos</key>
 			<real>200</real>
 			<key>ypos</key>
-			<real>840</real>
+			<real>870</real>
 		</dict>
 		<key>CB05C81B-79F9-44D1-AED7-DDE31D475167</key>
 		<dict>
@@ -1335,7 +1335,7 @@
 			<key>xpos</key>
 			<real>205</real>
 			<key>ypos</key>
-			<real>1310</real>
+			<real>1340</real>
 		</dict>
 		<key>CEC2F155-08CF-4B0A-8AC9-268E023173CA</key>
 		<dict>
@@ -1351,14 +1351,14 @@
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
-			<real>400</real>
+			<real>425</real>
 		</dict>
 		<key>F97B82D1-681F-47D5-92E1-4800ABA575A0</key>
 		<dict>
 			<key>xpos</key>
-			<real>660</real>
+			<real>655</real>
 			<key>ypos</key>
-			<real>1310</real>
+			<real>1340</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>

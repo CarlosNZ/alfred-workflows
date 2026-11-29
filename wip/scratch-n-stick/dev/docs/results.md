@@ -72,7 +72,7 @@ Every route creates a new note the same way: it opens before it's saved, with it
 
 **Universal Actions**, "New scratch note" and "New sticky note", on text and URLs (one item each), covering the macOS selection and Alfred's clipboard history:
 
-- New scratch note → Run Script `new=1 ./scripts/open.js quick "$1"` → the quick view's Alfred UI object. Alfred's window is showing while an action is chosen, so the quick view opens and stays; the Run Script in between makes Alfred fade it in, which is fine here.
+- New scratch note → Run Script `new=1 exec ./scripts/open.js quick "$1"` → the quick view's Alfred UI object. Alfred's window is showing while an action is chosen, so the quick view opens and stays; the Run Script in between makes Alfred fade it in, which is fine here.
 - New sticky note → the new-note hotkey's Arg and Vars (`new` = `1`, passing the text through) → the stick route.
 
 **Keywords aren't Universal Actions.** All four Script Filters have "Treat Input as Universal Action" switched off (`skipuniversalaction`), so Alfred's action list shows only the two Universal Actions rather than also "New Scratch'n'Stick note" and a search of the notes for the selection.
