@@ -39,8 +39,4 @@ Measured on a library of about 28,000 items, 82 albums:
 - Album list built (counts and covers): about 0.8 s. Searching the cached list: about 85 ms a keystroke, nearly all of it the launch.
 - A photo search fetches with a predicate, which PhotoKit runs itself, so it needs no index of the workflow's own: about 220 ms a keystroke, most of it opening the library.
 - An album of 1,324 photos opens in about 0.37 s with its first 24 thumbnails; the other 1,300 take about 7 s more, in the background.
-- A thumbnail takes 4–6 ms when the library has a preview of that size.
-
-## Thumbnails
-
-320 pixels on the short side (the grid's cells are about 160 points wide), JPEG at 0.75, about 30 KB. They come from the library's own previews with network access off. Photos kept only in iCloud often have no local preview at that size; for those the fast delivery mode gives what's on disk, about 64 pixels, rather than a blank cell.
+- A thumbnail takes 4–6 ms when the library has a preview of that size. See [Thumbnails](data.md#thumbnails).

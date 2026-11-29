@@ -93,8 +93,7 @@ enum Albums {
         return item
     }
 
-    /// Your albums (with their folders), shared albums, and smart albums that aren't empty,
-    /// in the order Photos' sidebar lists them.
+    /// Your albums (with their folders), then shared albums, then smart albums that aren't empty.
     static func build() -> [Album] {
         var albums: [Album] = []
         let one = PHFetchOptions()
