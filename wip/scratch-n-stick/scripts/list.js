@@ -130,9 +130,8 @@ function windowStates() {
 // notes to reopen (reopenNotes in lib.js): ↩ goes to stickies.js with
 // `sticky_action` "reopen" and an empty arg, through the Conditional on that
 // variable (in the notes list, the quick view's Alfred UI object gets the
-// empty arg too, and shows nothing). ⌘↩ leaves the notes closed, through
-// stickies.js from the sticky notes list and open.js from the notes list,
-// where ⌘ goes. ⌥ and ⌃ do nothing.
+// empty arg too, and shows nothing). ⌘↩ leaves the notes closed
+// (`sticky_action` "forget"). ⌥ and ⌃ do nothing.
 function reopenItem(notes) {
   const one = notes.length === 1;
   const subtitle = one ? "Put the sticky note back on the desktop" : listedTitles(notes.map((note) => note.title));
@@ -198,34 +197,37 @@ function isClosedSticky(note, open) {
 }
 
 // A note's result in the notes list, from `base` (noteItem): ↩ opens
-// `bundle`, its quick view, and ⌘↩ sticks it. A sticky note, `open` (its
-// window is open) or `closed`, has its subtitle marked (📌, and 💤 if closed)
-// and gets no arg, so ↩ shows no quick view, and the variable `sticky`, which
-// takes ↩ down the stick route instead (with `stick_note` naming the note, as
-// Stick in a quick view does), where open.js sticks the note, or brings its
-// window to the front. On a sticky note, ⌘↩ goes down the stick route with
-// `sticky_action` set, as in the sticky notes list: it closes an open one's
-// window ("close"), and unsticks a closed one ("unstick").
+// `bundle`, its quick view, and ⌘↩ sticks it. Both lists' ↩ and ⌘ go to one
+// Conditional, which sends a result with the variable `stick` down the stick
+// route, and one with `sticky_action` to stickies.js; ↩ on a note that isn't
+// sticky sets neither, so only its quick view opens. So ⌘↩ sets `stick`,
+// with the note's ID as its arg. A sticky note, `open` (its window is open) or
+// `closed`, has its subtitle marked (📌, and 💤 if closed) and gets no arg,
+// so ↩ shows no quick view, and `stick`, with `stick_note` naming the note,
+// as Stick in a quick view does: open.js sticks the note, or brings its
+// window to the front. On a sticky note, ⌘↩ sets `sticky_action` instead, as
+// in the sticky notes list: "close" closes an open one's window, and
+// "unstick" unsticks a closed one.
 function notesListItem(note, base, bundle, open, closed) {
   const cmd = open
     ? { subtitle: "Close this sticky note", arg: note.id, variables: { sticky_action: "close" } }
     : closed
       ? { subtitle: "Unstick", arg: note.id, variables: { sticky_action: "unstick" } }
-      : { subtitle: "Stick to the desktop", arg: note.id };
+      : { subtitle: "Stick to the desktop", arg: note.id, variables: { stick: "1" } };
   if (!open && !closed) return { ...base, arg: bundle, mods: { ...base.mods, cmd } };
   return {
     ...base,
     subtitle: `${closed ? `${STICKY_MARK}${CLOSED_MARK}` : STICKY_MARK} ${base.subtitle}`,
     arg: "",
-    variables: { sticky: "1", stick_note: escapeForAlfredUi(note.id) },
+    variables: { stick: "1", stick_note: escapeForAlfredUi(note.id) },
     mods: { ...base.mods, cmd },
   };
 }
 
 // A note's result in the sticky notes list, from `base` (noteItem), its
-// window `open` or not: ↩ takes the note's ID down the stick route, as ⌘↩ in
-// the notes list does, where open.js brings its window to the front, or
-// opens it. ⌘↩ closes its window (stickies.js close), or, for a closed note
+// window `open` or not: ↩ takes the note's ID down the stick route (the
+// variable `stick`), as ⌘↩ in the notes list does, where open.js brings its
+// window to the front, or opens it. ⌘↩ closes its window (stickies.js close), or, for a closed note
 // (its subtitle marked 💤), unsticks it (stickies.js unstick).
 function stickiesListItem(note, base, open) {
   const close = { subtitle: "Close this sticky note", arg: note.id, variables: { sticky_action: "close" } };
@@ -234,6 +236,7 @@ function stickiesListItem(note, base, open) {
     ...base,
     subtitle: open ? base.subtitle : `${CLOSED_MARK} ${base.subtitle}`,
     arg: note.id,
+    variables: { stick: "1" },
     mods: { ...base.mods, cmd: open ? close : unstick },
   };
 }
@@ -260,8 +263,7 @@ function stickiesListItems(items, query, openCount, total, variable) {
 
 // Show all or Close all sticky notes: ↩ goes to stickies.js with the command
 // `action` in the variable `sticky_action` and an empty arg, through the
-// Conditional on that variable, which keeps it off the stick route, where the
-// notes' ↩ goes. The modifiers do nothing.
+// lists' Conditional (see notesListItem). The modifiers do nothing.
 function allStickiesItem(title, subtitle, action) {
   const none = { subtitle, valid: false };
   return {

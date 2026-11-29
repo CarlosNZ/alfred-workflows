@@ -20,7 +20,7 @@ A Script Filter on `{var:keyword}` (`scratch` by default), run by `scripts/list.
 | Key | Does |
 |---|---|
 | ↩ | Opens it in a quick view inside Alfred; on a sticky note (📌), brings its window to the front, and on a closed one (📌💤), sticks it again |
-| ⌘↩ | Sticks it to the desktop; as in the sticky notes list, on a sticky note (📌) "Close this sticky note", so the note is saved and stays sticky, and on a closed one (📌💤) "Unstick". The results list's ⌘ goes to the stick route, so `open.js` does both, with `sticky_action` `close` or `unstick`. |
+| ⌘↩ | Sticks it to the desktop; as in the sticky notes list, on a sticky note (📌) "Close this sticky note", so the note is saved and stays sticky, and on a closed one (📌💤) "Unstick" (`sticky_action` `close` or `unstick`, which the lists' Conditional sends to `stickies.js`). On any other note ⌘ sets `stick`, for the stick route. |
 | ⌥↩ | Moves it to the Trash (`trash.js`, through Finder, without asking), closing its sticky window first, and posts "Moved “\<title>” to the Trash" |
 | ⌃↩ | Reveals it in Finder |
 
@@ -43,7 +43,7 @@ A Script Filter on `{var:keyword_sticky}` (`sticky` by default) showing only the
 - ↩ brings the note's window to the front, or sticks a closed note again: the arg is the note's ID, down the stick route (`open.js stick`), which activates the live window, or opens it.
 - ⌘↩ on an open note closes its window (`stickies.js close <id>`; ⌘ sets `sticky_action` to `close`), asking it to quit as its close button does, so it saves and reopens as it was. (Switching Edit / Preview from here isn't possible: nothing outside a window can tell it to do anything but quit.) On a closed note, ⌘↩ "Unstick" (`stickies.js unstick <id>`) removes `sticky` from its sidecar and its window's state, if any, so it leaves this list and Reopen sticky notes; a note whose window has opened since is left alone.
 - ⌥↩ and ⌃↩ trash and reveal, as in the results list.
-- **Show all sticky notes** and **Close all sticky notes** come last, whatever the query, while any sticky window is open, and act on every sticky window, listed or not. Their subtitles give the count ("Bring the 3 sticky notes on the desktop to the front"). Each sets `sticky_action` (`show` or `close`) with an empty arg; a Conditional sends them to the Run Script `stickies.js "$sticky_action" "$1"`, and its else output sends the notes' ↩ to the stick route. A sticky window whose note isn't saved yet has no result but is counted, shown and closed.
+- **Show all sticky notes** and **Close all sticky notes** come last, whatever the query, while any sticky window is open, and act on every sticky window, listed or not. Their subtitles give the count ("Bring the 3 sticky notes on the desktop to the front"). Each sets `sticky_action` (`show` or `close`) with an empty arg; the lists' Conditional sends them to the Run Script `stickies.js "$sticky_action" "$1"`, and the notes' ↩, which sets `stick`, to the stick route (see [The routes](windows.md#the-routes)). A sticky window whose note isn't saved yet has no result but is counted, shown and closed.
 - **Show all** (`stickies.js show`, `activateWindowProcesses`) activates the windows' processes in the list's order from the bottom up, each once the one before has become active, so the most recently edited note ends on top with the focus, and Alfred closes. A window hidden with ⌘H is shown again.
 - With no sticky notes, open or closed: one result, "No sticky notes", subtitled "Stick a note to the desktop with ⌘↩ in “scratch”" (the configured keyword). With a query that matches none: "No sticky notes match “\<query>”", subtitled "Search all your notes with “scratch”", then Show all and Close all if any window is open.
 
@@ -54,8 +54,8 @@ A Script Filter on `{var:keyword_sticky}` (`sticky` by default) showing only the
 With no query, both lists start with **Reopen sticky notes** while there are notes whose sticky windows were closed by a restart, shutdown or logout, or ended without closing (a crash), and that still exist (see [Reopening after a restart](windows.md#reopening-after-a-restart)). It comes before New note, and in the sticky notes list before the notes, where its notes are also listed as closed sticky notes (they opened sticky, so their sidecars say so), to reopen one at a time. With no sticky notes listed, it's the only result there, instead of "No sticky notes".
 
 - Title and subtitle: for one note, "Reopen “\<title>”" and "Put the sticky note back on the desktop"; for several, "Reopen sticky notes" and their titles, last edited first: "A and B", "A, B and C", or "A, B and 2 more" (`listedTitles`). The icon is the sticky note's.
-- ↩ reopens them all (`stickies.js reopen`). The item's arg is empty and it sets `sticky_action` to `reopen`. In the sticky notes list, the Conditional on `sticky_action` sends that to `stickies.js`. In the results list, ↩ also reaches the quick view's Alfred UI object, which shows nothing for an empty path, and the Conditional on `sticky`, which has a second condition, `sticky_action` is `reopen`, to `stickies.js`.
-- ⌘↩, "Leave it closed" / "Leave them closed", sets `sticky_action` to `forget`, so they're no longer offered. ⌘ in the sticky notes list goes straight to `stickies.js "$sticky_action"`; in the results list it goes to the stick route, where `open.js` sees `forget`, forgets them and opens nothing. They stay sticky, so they're still listed as closed sticky notes. ⌥ is taken by Move to Trash in both lists, so ⌘ is the free key.
+- ↩ reopens them all (`stickies.js reopen`). The item's arg is empty and it sets `sticky_action` to `reopen`, which the lists' Conditional sends to `stickies.js`. In the results list, ↩ also reaches the quick view's Alfred UI object, which shows nothing for an empty path.
+- ⌘↩, "Leave it closed" / "Leave them closed", sets `sticky_action` to `forget` (`stickies.js forget`), so they're no longer offered. They stay sticky, so they're still listed as closed sticky notes. ⌥ is taken by Move to Trash in both lists, so ⌘ is the free key.
 - ⌥↩ and ⌃↩ do nothing (`valid: false`).
 
 It costs the lists almost nothing: `list.js` already reads every state file to mark the sticky notes, and the same pass (`noteWindowStates`) finds the notes to reopen; their notes are only read when there are some.
@@ -73,11 +73,11 @@ Every route creates a new note the same way: it opens before it's saved, with it
 **Universal Actions**, "New scratch note" and "New sticky note", on text and URLs (one item each), covering the macOS selection and Alfred's clipboard history:
 
 - New scratch note → Run Script `new=1 ./scripts/open.js quick "$1"` → the quick view's Alfred UI object. Alfred's window is showing while an action is chosen, so the quick view opens and stays; the Run Script in between makes Alfred fade it in, which is fine here.
-- New sticky note → Run Script `new=1 ./scripts/open.js stick "$1"` → the stick route's Conditional.
+- New sticky note → the new-note hotkey's Arg and Vars (`new` = `1`, passing the text through) → the stick route.
 
 **Keywords aren't Universal Actions.** All four Script Filters have "Treat Input as Universal Action" switched off (`skipuniversalaction`), so Alfred's action list shows only the two Universal Actions rather than also "New Scratch'n'Stick note" and a search of the notes for the selection.
 
-**A hotkey for a new note**, unset by default: Hotkey → Arg and Vars (empty arg, `new` = `1`) → the stick route. A quick view only works while Alfred's window is showing, so a hotkey from another app opens the new note sticky.
+**A hotkey for a new note**, unset by default: Hotkey → Arg and Vars (`new` = `1`; it passes its input through, which from a hotkey is empty) → the stick route. A quick view only works while Alfred's window is showing, so a hotkey from another app opens the new note sticky.
 
 ### Text as a heading
 

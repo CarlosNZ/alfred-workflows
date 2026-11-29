@@ -6,23 +6,16 @@ The review read the code at commit `13fe4e6` on branch `scratchnotes`, with the 
 
 ## Verdict
 
-The code is in good shape. There are two real problems, a canvas that can be made simpler without losing anything, and a few design decisions worth a second look. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
+The code is in good shape. There is one real problem left, and a few design decisions worth a second look. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
 
 ## What was checked, and how
 
 - All three test suites pass, run from the workflow folder: `SKIP_TRASH=1 SKIP_VOLUME=1 dev/test-storage.sh`, `dev/test-list.sh`, `dev/test-window.sh`. The Trash and disk-image cases of the storage suite were skipped, so they are unverified.
-- Mistake 1 was reproduced by running the scripts against a scratch notes folder.
 - Nothing else below was tested; it comes from reading the code.
 
 ## Actual mistakes
 
-### 1. The sticky notes list promises "↩ Show them in Finder" and doesn't do it
-
-When a notes-folder move is blocked by a clash, both lists show "Can't move the notes … ↩ Show them in Finder" with `move_action: reveal`. [list.js:69](../../scripts/list.js#L69) passes `canReveal: true` whichever list is running, but only the notes list's Conditional has a branch for `move_action` = `reveal`. In the sticky notes list ↩ falls to the Conditional's else, which runs `open.js stick ""`, and that reveals nothing.
-
-Fix: pass `canReveal: !stickiesOnly`. The canvas rewiring below removes the cause instead, so do one or the other.
-
-### 2. Changing the notes folder moves everything visible in the old one, without asking
+### Changing the notes folder moves everything visible in the old one, without asking
 
 This is as designed, and the setting's description says so, but it is the riskiest behaviour in the workflow. The move starts on the next run of a list after `notes_folder` changes, and takes every file and subfolder Finder shows in the old folder. If someone points the setting at `~/Desktop` or an Obsidian vault and later changes or clears it, all of that moves on the next keystroke; clearing it sends it into Alfred's Workflow Data folder.
 
@@ -33,49 +26,18 @@ Fix, either of:
 
 ## The canvas
 
-### As it is
+Left over from the rewiring:
 
-28 objects and 35 connections. Objects are named by the last four characters of their UID.
-
-- Notes list: Hotkey `3D25` → Script Filter `F2DE` (`scripts/list.js`). ↩ → Alfred UI `3D01` (quick view) and, in parallel, → Conditional `3D0B`. ⌘ → Run Script `3D06` (`./scripts/open.js stick "$1"`, the stick route). ⌃ → Reveal `73CA`. ⌥ → Run Script `52E7` (`scripts/trash.js`) → Notification `DD5B`.
-- Conditional `3D0B`: `sticky` = 1 → `3D06`; `sticky_action` = reopen → Run Script `4EFE` (`./scripts/stickies.js "$sticky_action" "$1"`); `move_action` = reveal → Run Script `3F61` (`./scripts/reveal-clash.js`). No else.
-- Sticky notes list: Hotkey `E0F5` → Script Filter `2A63` (`./scripts/list.js "$1" stickies`). ↩ → Conditional `3EA7`. ⌘ → `4EFE`. ⌃ → `73CA`. ⌥ → `52E7`.
-- Conditional `3EA7`: `sticky_action` = close, = show, = reopen, all three → `4EFE`; else → `3D06`.
-- New note: Script Filter `3D22` (`scripts/new.js`), ↩ → `3D01`, ⌘ → `3D06`. Script Filter `B630` (`./scripts/new.js "$1" sticky`), ↩ → `3D06`, ⌘ → `3D01`.
-- Stick route: `3D01` → `3D06` → Conditional `3D08` (`open_window` = 1) → Alfred UI `3D02` (sticky window).
-- New sticky note hotkey: Hotkey `3D23` → Arg and Vars `3D24` (`new` = 1, empty argument) → `3D06`.
-- Universal Actions: `3D20` "New scratch note" → Run Script `3D21` (`new=1 ./scripts/open.js quick "$1"`) → `3D01`. `EC26` "New sticky note" → Run Script `E6F9` (`new=1 ./scripts/open.js stick "$1"`) → `3D08`.
-- External Triggers: `6441` `stick` → `3D06`; `3D30` `notify` → Notification `3D31`; `5167` `forget` → Run Script `75A0` (`scripts/forget.sh`).
-
-### What should stay
-
-- Script Filter wired straight to the quick view with a Conditional in parallel. Alfred forces this: anything between the two breaks the seamless hand-over.
-- The `open_window` Conditional and the three External Triggers.
-- Trash, notify and forget as scripts; no plain Alfred object does their job.
-- Two Run Scripts for the stick route and for `stickies.js`. `reopen` runs the `stick` trigger and waits for it, so it can't share the stick route's non-concurrent Run Script.
-
-### What makes it spaghetti
-
-Dispatch is split four ways: two Conditionals and two scripts each handle part of it, using three routing variables (`sticky`, `sticky_action`, `move_action`). `close <id>`, `unstick <id>` and `forget` are implemented both in [open.js:53-66](../../scripts/open.js#L53-L66) and in `stickies.js`, because the notes list's ⌘ goes to the stick route while the sticky list's ⌘ goes to `stickies.js`.
-
-### Suggested rewiring
-
-From 28 objects to 26, and from 7 conditions to 3.
-
-- Sticky list Conditional (`3EA7`): its three branches all go to the same Run Script. Replace them with one condition, "`sticky_action` is not empty". Whether the Conditional offers that mode wasn't checked (every Conditional in the repo uses "is equal to"); a regex match does the same.
-- Notes list ⌘: send it through `3EA7` instead of straight to the stick route. The duplicate `close`/`unstick`/`forget` block in `open.js` can then go.
-- Notes list ↩ Conditional (`3D0B`): reduce it to one test for "this row isn't a quick view row" (for example `list.js` setting `sticky` = 1 on every such row) that chains into `3EA7`. Turn `move_action: reveal` into another `sticky_action` handled by `stickies.js`. That removes Run Script `3F61`, removes `move_action`, and fixes mistake 1.
-- "New sticky note" Universal Action: route `EC26` through the existing Arg and Vars `3D24`, set to pass `{query}` through as the argument, and delete Run Script `E6F9`. This is the only place a script stands in for a simple Alfred object.
-- Labels and layout: only 7 of 28 objects have canvas notes, and the two Alfred UI objects look identical. Label them, and move the quick view left of the stick route so its output runs forward.
-- Small things: inline scripts use `exec` inconsistently; one title in `info.plist` reads "New Sticky note" where the others read "New sticky note"; `close_view` exists only so `open.js` doesn't complain after a quick view's Close, which the rewiring may make unnecessary.
-
-A larger option, not recommended ahead of the above: one `action` variable and one dispatcher script in place of both Conditionals. It reads better but `reopen` still needs its own Run Script, so it saves little more.
+- Layout: move the quick view's Alfred UI object left of the stick route, so its output runs forward.
+- Inline scripts use `exec` inconsistently.
+- One title in `info.plist` reads "New Sticky note" where the others read "New sticky note".
+- `close_view` exists only so `open.js` opens nothing after a quick view's Close.
 
 ## Design decisions worth questioning
 
 ### The move machinery is large for a rare event
 
-Roughly 700 lines across `lib.js` (`checkNotesFolderMove`, `moveNotes`, `notesFolderClashes`, `moveFolderTo`, `finishFolderMove`, `copyFileTo`), `move.js`, `reveal-clash.js` and the clash results: cross-volume resume, transit markers, three record files. It is well built and tested, but it is the first thing to shrink before release. Confirm-before-move (mistake 2) removes some of it; moving only notes and sidecars removes more.
+Roughly 700 lines across `lib.js` (`checkNotesFolderMove`, `moveNotes`, `notesFolderClashes`, `moveFolderTo`, `finishFolderMove`, `copyFileTo`), `move.js`, `reveal-clash.js` and the clash results: cross-volume resume, transit markers, three record files. It is well built and tested, but it is the first thing to shrink before release. Confirm-before-move (above) removes some of it; moving only notes and sidecars removes more.
 
 ### Reopen after restart costs a lot for what it adds
 
@@ -92,8 +54,6 @@ Running a list renames any note whose title has changed ([lib.js:415-443](../../
 There are about 29,500 words of notes plus about 1,900 comment lines for about 4,700 lines of code, and the reopen mechanism alone is explained in `lib.js`, `window.js`, `stickies.js`, `forget.sh`, `list.js` and [windows.md](windows.md). The copies are already drifting:
 
 - The "Note windows" comment at [lib.js:1558-1562](../../scripts/lib.js#L1558-L1562) still mentions traffic lights and only the icon picker.
-- [open.js:26-29](../../scripts/open.js#L26-L29) says `quick` is for testing, though the Universal Action uses it.
-- The Alfred objects table at [DEVELOPMENT.md:34](../../DEVELOPMENT.md#L34) omits the `move_action` branch.
 
 Fix: keep each explanation once in `dev/docs/`, and let comments state the local invariant and point there.
 
@@ -125,7 +85,6 @@ Fix: keep each explanation once in `dev/docs/`, and let comments state the local
 
 ## Suggested order
 
-1. The canvas rewiring, which also fixes mistake 1.
-2. Confirm-before-move (mistake 2).
-3. The smaller redundancies.
-4. Decide on the reopen timers and on renaming at list time.
+1. Confirm-before-move.
+2. The smaller redundancies.
+3. Decide on the reopen timers and on renaming at list time.

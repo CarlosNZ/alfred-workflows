@@ -323,7 +323,7 @@ expect_exact "a note that no longer exists, a quick view's state and a trashed n
 expect_exact "… and the state of the note that's gone is removed, the others left" "$(has_state gone) $(has_state quickleft) $(has_state trashedleft)" "gone there there"
 rm -rf "$notes/quickleft.md" "$notes/trashedleft.md" "$cache/state/quickleft.json" "$cache/state/trashedleft.json" "$notes/timed.md" "$notes/.scratchnstick/timed.json" "$quick/timed.alfredui" "$cache/state/timed.json" "$cache/state/old.json"
 expect_exact "the sticky notes list with sticky windows: Reopen first, then the notes, Show all and Close all" "$(scratchnstick_sticky_ids=cafe items "$notes" "" stickies | cut -d'|' -f1)" $'Reopen sticky notes \nCafé ideas \nShow all sticky notes \nClose all sticky notes '
-expect_exact "open.js with sticky_action forget (⌘ in the notes list): opens nothing, and the notes aren't offered" "$(env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache sticky_action=forget $scripts/open.js stick "" | json - 'd.alfredworkflow.arg + d.alfredworkflow.variables.open_window') $(items "$notes" "" | grep -c Reopen || true) $(has_state shopping) $(has_state cafe)" " 0 gone gone"
+expect_exact "stickies.js forget with several notes to reopen: none is offered, and their states go" "$(env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $scripts/stickies.js forget) $(items "$notes" "" | grep -c Reopen || true) $(has_state shopping) $(has_state cafe)" " 0 gone gone"
 state shopping '{"form":"sticky","pid":'$dead',"mode":"edit","collapsed":false}'
 # A note that's one long line, whose title needs text-rules.js.
 note longline 'Hi Sam. Thanks for the notes from yesterday, I have added the action items to the tracker.' -2d
@@ -331,7 +331,7 @@ state longline '{"form":"sticky","pid":'$dead',"mode":"edit","collapsed":false}'
 expect_exact "stickies.js reopen reads the notes to reopen, titles and all (outside Alfred it opens nothing)" "$(env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $scripts/stickies.js reopen 2>&1; print $?)" "0"
 rm -rf "$notes/longline.md" "$notes/.scratchnstick/longline.json" "$quick/longline.alfredui" "$cache/state/longline.json"
 env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $scripts/stickies.js forget
-expect_exact "stickies.js forget (⌘ in the sticky notes list): the notes aren't offered" "$(items "$notes" "" | grep -c Reopen || true) $(has_state shopping)" "0 gone"
+expect_exact "stickies.js forget (⌘ on Reopen sticky notes): the notes aren't offered" "$(items "$notes" "" | grep -c Reopen || true) $(has_state shopping)" "0 gone"
 
 # stickies.js, run as the list's actions run it.
 sj() { notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache ${here:h}/scripts/stickies.js "$@" }
@@ -343,18 +343,17 @@ sj() { notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cach
 # it's closed.
 expect "notes list: a sticky note is marked 📌, with no arg; ⌘'s arg is its ID" "$(scratchnstick_sticky_ids=shopping items "$notes" milk)" "Shopping | 📌 Edited 3h ago • milk, eggs | @shopping |  | shopping | shopping | $notes/shopping.md | "
 open_json() { scratchnstick_sticky_ids=shopping notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $list milk | json - 'JSON.stringify([d.items[0].mods.cmd.subtitle, d.items[0].mods.cmd.variables])' }
-expect_exact "notes list: a sticky note's ⌘ closes its window, through open.js" "$(open_json)" '["Close this sticky note",{"sticky_action":"close"}]'
-expect_exact "open.js with sticky_action close and no window open: opens nothing" "$(env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache sticky_action=close $scripts/open.js stick shopping | json - 'JSON.stringify([d.alfredworkflow.arg, d.alfredworkflow.variables.open_window])')" '["",""]'
-expect_exact "open.js with sticky_action close: not a note ID" "$(env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache sticky_action=close $scripts/open.js stick "" 2>&1 >/dev/null | grep -o 'Not a note ID.*')" 'Not a note ID: "" (-2700)'
+expect_exact "notes list: a sticky note's ⌘ closes its window" "$(open_json)" '["Close this sticky note",{"sticky_action":"close"}]'
+expect_exact "notes list: ↩ on a note that isn't sticky sets nothing, and ⌘ sets stick" "$(notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $list milk | json - 'JSON.stringify([d.items[0].variables, d.items[0].mods.cmd.subtitle, d.items[0].mods.cmd.variables])')" '[null,"Stick to the desktop",{"stick":"1"}]'
 # Sets `sticky` in a note's sidecar, as a sticky window does.
 mark_sticky() { local f=$notes/.scratchnstick/$1.json; print -r -- "$(json - 'Object.assign(d, { sticky: true })' < $f)" > $f }
 sidecar_sticky() { json - 'String(d.sticky)' < $notes/.scratchnstick/$1.json }
 mark_sticky shopping
 expect "notes list: a closed sticky note is marked 📌💤; ↩ sticks it, ⌘'s arg is its ID" "$(items "$notes" milk)" "Shopping | 📌💤 Edited 3h ago • milk, eggs | @shopping |  | shopping | shopping | $notes/shopping.md | "
 closed_json() { notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $list milk | json - 'JSON.stringify([d.items[0].variables, d.items[0].mods.cmd.subtitle, d.items[0].mods.cmd.variables])' }
-expect_exact "notes list: a closed sticky note's ↩ sets sticky, and ⌘ unsticks it, through open.js" "$(closed_json)" '[{"sticky":"1","stick_note":"shopping"},"Unstick",{"sticky_action":"unstick"}]'
+expect_exact "notes list: a closed sticky note's ↩ sets stick and names the note, and ⌘ unsticks it" "$(closed_json)" '[{"stick":"1","stick_note":"shopping"},"Unstick",{"sticky_action":"unstick"}]'
 expect "notes list: a sticky note open and marked sticky is only 📌" "$(scratchnstick_sticky_ids=shopping items "$notes" milk | cut -d'|' -f2)" " 📌 Edited 3h ago • milk, eggs "
-expect_exact "open.js with sticky_action unstick (⌘ on a closed sticky note): unsticks it, and opens nothing" "$(env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache sticky_action=unstick $scripts/open.js stick shopping | json - 'JSON.stringify([d.alfredworkflow.arg, d.alfredworkflow.variables.open_window])') $(sidecar_sticky shopping)" '["",""] undefined'
+expect_exact "stickies.js unstick (⌘ on a closed sticky note): unsticks it" "$(env notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $scripts/stickies.js unstick shopping) $(sidecar_sticky shopping)" ' undefined'
 
 # The sticky notes list (list.js's second argument, "stickies"): only the
 # sticky notes, last edited first, each with its ID as the arg of ↩ and ⌘
@@ -366,7 +365,7 @@ stickies_json() { scratchnstick_sticky_ids=$1 notes_folder=$notes alfred_workflo
 all2="Show all sticky notes | Bring the 2 sticky notes on the desktop to the front |  |  | - | - | - | "$'\n'"Close all sticky notes | Close the 2 sticky notes on the desktop |  |  | - | - | - | "
 expect_exact "stickies: the sticky notes, then Show all and Close all" "$(stickies $'shopping\ncafe')" "Café ideas | $(items "$notes" cafe | cut -d'|' -f2 | sed 's/^ //;s/ $//') | cafe |  | cafe | cafe | $notes/cafe.md | "$'\n'"Shopping | Edited 3h ago • milk, eggs | shopping |  | shopping | shopping | $notes/shopping.md | "$'\n'"$all2"
 expect "stickies: ⌘ closes the note" "$(stickies_json cafe | grep -o '"cmd":{[^}]*}}' | head -1)" '"cmd":{"subtitle":"Close this sticky note","arg":"cafe","variables":{"sticky_action":"close"}}'
-expect "stickies: Show all and Close all set sticky_action, for the Conditional; ↩ on a note sets nothing" "$(stickies_json cafe | grep -o '"variables":{[^}]*}' | tr '\n' ' ')" '"variables":{"sticky_action":"close"} "variables":{"sticky_action":"show"} "variables":{"sticky_action":"close"} '
+expect "stickies: ↩ on a note sets stick, and Show all and Close all sticky_action, for the Conditional" "$(stickies_json cafe | grep -o '"variables":{[^}]*}' | tr '\n' ' ')" '"variables":{"sticky_action":"close"} "variables":{"stick":"1"} "variables":{"sticky_action":"show"} "variables":{"sticky_action":"close"} '
 expect_exact "stickies: a query narrows the notes, and Show all and Close all stay last" "$(stickies $'shopping\ncafe' MILK | cut -d'|' -f1)" $'Shopping \nShow all sticky notes \nClose all sticky notes '
 expect_exact "stickies: a query that matches none says so, then Show all and Close all" "$(stickies $'shopping\ncafe' bread)" $'No sticky notes match “bread” | Search all your notes with “scratch” |  | \n'"$all2"
 expect_exact "stickies: one sticky note" "$(stickies cafe | sed -n '2,3p' | cut -d'|' -f2)" $' Bring the sticky note on the desktop to the front \n Close the sticky note on the desktop '

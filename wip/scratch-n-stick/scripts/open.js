@@ -9,11 +9,6 @@
 // window; see escapeForAlfredUi). After Stick, `stick_mode` is the quick view's
 // mode, which the sticky window opens in.
 //
-// ⌘↩ in the results list always comes here, so on a sticky note it sets
-// `sticky_action`: "close" on an open one closes its window, as its close
-// button does, and "unstick" on a closed one unsticks it (unstickNote in
-// lib.js); either way argv[1] is the note's ID, and nothing opens.
-//
 // It writes the note's window bundle (see "Note windows" in lib.js) and
 // prints it as the arg, for the Alfred UI object that follows, with the
 // variable `open_window` set to "1". If the note is already sticky, it brings
@@ -26,7 +21,7 @@
 // The workflow runs it for sticking (⌘↩, and Stick in a quick view) and for ↩
 // on a sticky note. ↩ on any other note opens a quick bundle that list.js has
 // already written (see quickWindows in lib.js); `open.js quick` writes one the
-// same way, for testing.
+// same way, for the New scratch note Universal Action.
 //
 // A new note gets its ID now, before it's saved, so its window can save to it;
 // newId skips IDs that open, unsaved notes already use (isNoteIdInUse).
@@ -50,20 +45,6 @@ function run(argv) {
   loadLib(argv, "text-rules.js");
   const form = argv[0] === "stick" ? "sticky" : "quick";
   if (workflowVariable("close_view") === "1") return output("");
-  // ⌘↩ on Reopen sticky notes in the results list comes here, as ⌘↩ on a
-  // note does: it leaves those notes closed, and opens nothing.
-  if (workflowVariable("sticky_action") === "forget") {
-    forgetReopenNotes();
-    return output("");
-  }
-  const stickyAction = workflowVariable("sticky_action");
-  if (stickyAction === "close" || stickyAction === "unstick") {
-    const noteId = argv[1] || "";
-    if (!isNoteId(noteId)) throw new Error(`Not a note ID: ${JSON.stringify(noteId)}`);
-    if (stickyAction === "close") quitStickyNoteWindows({ ids: [noteId] });
-    else unstickNote(noteStore(), noteId);
-    return output("");
-  }
   if (checkNotesFolderMove({ workflowFolder }).status !== "ready") return output("");
   const paletteProblems = notePaletteProblems();
   if (paletteProblems.length) {

@@ -31,16 +31,18 @@ Sticky notes don't float above other windows (Alfred UI can't), so the user guid
 
 | Input | Runs | Leads to |
 |---|---|---|
-| Keyword `{var:keyword}` (Script Filter), optional hotkey | `list.js` | ↩: the quick view's Alfred UI object (Open within Alfred), and a Conditional: `sticky` (a sticky note) to the stick route, `sticky_action` `reopen` to `stickies.js`. ⌘↩: the stick route. ⌥↩: `trash.js` → Post Notification. ⌃↩: Reveal in Finder. |
+| Keyword `{var:keyword}` (Script Filter), optional hotkey | `list.js` | ↩: the quick view's Alfred UI object (Open within Alfred), and the lists' Conditional. ⌘↩: the lists' Conditional. ⌥↩: `trash.js` → Post Notification. ⌃↩: Reveal in Finder. |
 | Keyword `{var:keyword_new}` (Script Filter) | `new.js` | ↩: the quick view. ⌘↩: the stick route. |
 | Keyword `{var:keyword_new_sticky}` (Script Filter) | `new.js "$1" sticky` | ↩: the stick route. ⌘↩: the quick view. |
-| Keyword `{var:keyword_sticky}` (Script Filter), optional hotkey | `list.js "$1" stickies` | A Conditional on `sticky_action`: `show` / `close` / `reopen` to `stickies.js`; otherwise the stick route. ⌘↩: `stickies.js`. |
+| Keyword `{var:keyword_sticky}` (Script Filter), optional hotkey | `list.js "$1" stickies` | ↩ and ⌘↩: the lists' Conditional. ⌥↩ and ⌃↩: as in the results list. |
 | Universal Action "New scratch note" | `open.js quick` with `new=1` | The quick view |
-| Universal Action "New sticky note" | `open.js stick` with `new=1` | The stick route's Conditional |
-| Optional hotkey, new note | Arg and Vars (`new` = 1) | The stick route |
+| Universal Action "New sticky note" | Arg and Vars (`new` = 1, passing the text through) | The stick route |
+| Optional hotkey, new note | The same Arg and Vars | The stick route |
 | External Trigger `notify` | | Post Notification (notifications from scripts) |
 | External Trigger `stick` | | The stick route (`stickies.js reopen`, one note per run) |
 | External Trigger `forget` | `forget.sh` (concurrent) | A closed sticky window's forget timer, started by its `quit` |
+
+**The lists' Conditional** takes ↩ and ⌘↩ from both lists and sends a result on by the variable it sets: `stick` = `1` to the stick route, any `sticky_action` to the Run Script `stickies.js "$sticky_action" "$1"`, and `move_action` = `reveal` to `reveal-clash.js`. ↩ on a note that isn't sticky sets none of them, so it stops there and only the quick view opens. ⌘↩ reaches it through a Junction, so that ↩ and ⌘ are separate lines on the canvas.
 
 **The stick route** is the Run Script `./scripts/open.js stick "$1"`, then a Conditional on `open_window`, then the sticky Alfred UI object (Launch Externally). The quick view's Alfred UI object connects on to the stick route, so a quick view that finishes with `stick_note` set (Stick to the desktop) opens the sticky window. See [Note windows](dev/docs/windows.md#the-routes).
 
@@ -56,11 +58,11 @@ All JXA unless noted.
 | `scripts/text-rules.js` | The hand-tuned rules about a note's text, loaded beside `lib.js`: a new note's heading (`newNoteText`), a sticky window's first size (`fittedNoteSize`), and splitting a one-line note into title and preview (`splitTitleLine`), with their tuning as constants at the top. Uses nothing from `lib.js`. |
 | `scripts/list.js` | The results list's Script Filter; writes each note's quick bundle when out of date, and the theme stylesheet. With `stickies`, the sticky notes list. |
 | `scripts/new.js` | The new-note keywords' Script Filter (`sticky` for `newsticky`), writing each result's quick bundle first. |
-| `scripts/open.js` | `stick`: sticks a note (writes its sticky bundle, or brings its live window to the front). `quick`: writes a quick bundle. |
+| `scripts/open.js` | `stick`: sticks a note (writes its sticky bundle, or brings its live window to the front). `quick`: writes a quick bundle, for the New scratch note Universal Action. |
 | `scripts/window.js` | A note window's actions: `launched`, `save`, `quit`, `toggle` / `edit` / `view`, `stick`, `colour`, `icon`, `fontsize`, `collapse`, `menu`, `trash`, `share`, `copyrich`, `copytext`, `tick`. |
 | `scripts/changed.sh` | zsh. The web view's `changed` action: shows the page once drawn, passes task ticks to `window.js tick`. |
 | `scripts/picker.sh` | zsh. Opens and closes the icon and colour pickers. |
-| `scripts/stickies.js` | The sticky notes list's actions: `close [<id>]`, `show`, `unstick <id>`; and Reopen sticky notes': `reopen`, `forget`. |
+| `scripts/stickies.js` | Both lists' actions on sticky notes: `close [<id>]`, `show`, `unstick <id>`; and Reopen sticky notes': `reopen`, `forget`. |
 | `scripts/forget.sh` | zsh. A closed sticky window's forget timer, run by Alfred: deletes its state `CLOSE_GRACE_SECONDS` later, unless a session ending kills it first. |
 | `scripts/trash.js` | ⌥↩: closes a note's sticky window and moves the note to the Trash. |
 | `scripts/move.js` | Moves the notes to a newly configured folder, in the background. |

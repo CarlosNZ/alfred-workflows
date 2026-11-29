@@ -24,11 +24,12 @@ Sticky notes don't float above other apps' windows: Alfred UI can't do that (als
 The Alfred objects (see also [Results and new notes](results.md)):
 
 - **↩ in the results list or a new-note keyword** goes straight to the quick view's Alfred UI object (Open within Alfred), whose path is `{query}`: the result's arg, its quick bundle. Nothing may sit between them; see [Seamless quick views](#seamless-quick-views).
-- **↩ on a sticky note**, open or closed, has no arg, and sets `sticky` = `1` and `stick_note` = its ID. The Script Filter's ↩ has a second connection to a Conditional that goes on only when `sticky` is `1`, to the stick route. The Alfred UI object, given an empty path, shows nothing.
+- **↩ on a sticky note**, open or closed, has no arg, and sets `stick` = `1` and `stick_note` = its ID. The Script Filter's ↩ has a second connection, to the lists' Conditional, which sends it on to the stick route. The Alfred UI object, given an empty path, shows nothing.
+- **The lists' Conditional** takes ↩ and ⌘↩ from both lists, and sends a result on by the variable it sets: `stick` = `1` to the stick route, `sticky_action` set to anything ("is not equal to" nothing) to the Run Script `stickies.js "$sticky_action" "$1"`, and `move_action` = `reveal` to `reveal-clash.js`. It has no else, so ↩ on a note that isn't sticky, which sets none of them, stops there, and only its quick view opens. ⌘↩ on such a note sets `stick`, with the note's ID as its arg. Both lists' ⌘ reaches it through a Junction, which does nothing: it's there so that every connection shows on the canvas, as Alfred's editor draws two connections between the same two objects as one line (see [Alfred UI](alfred-ui.md#script-filters-and-alfreds-flow)).
 - **The stick route** is the Run Script `./scripts/open.js stick "$1"` (an inline one-liner, as an external script can't take a fixed first argument), then a Conditional that goes on only when `open_window` is `1`, then the sticky Alfred UI object (Launch Externally). `open.js` sets `open_window` only when it wrote a bundle to open; when the note already has a live sticky window, it activates that instead. ↩ on a sticky note in the results list and on a note in the sticky notes list, ⌘↩ in the results list and the new-note keyword, the new sticky note keyword, the New sticky note Universal Action and the new-note hotkey all lead here.
 - **The quick view's Alfred UI object** is connected on to the stick route, so a quick view that finishes with the variable `stick_note` set (Stick to the desktop) carries on there once it has closed. No AppleEvent is sent, so nothing can deadlock Alfred, and macOS asks for no permission. A quick view's Close sets `close_view`, so `open.js` opens nothing.
 
-On a sticky note, the results list's ⌘↩ sets `sticky_action` (`close` for an open one, `unstick` for a closed one), and `open.js` closes the window or unsticks the note, and opens nothing.
+On a sticky note, ⌘↩ in either list sets `sticky_action` (`close` for an open one, `unstick` for a closed one), and `stickies.js` closes the window or unsticks the note.
 
 `open.js` sticks a note: it checks for a notes folder move and the palette, guards against a second window, writes the sticky bundle, saves a new note's starting text, and starts the window placement (below). `open.js quick` writes a quick bundle as `list.js` does, for the New scratch note Universal Action and for tests.
 
@@ -98,10 +99,10 @@ Quick views' states, and those marked `trashed`, are never offered. `reopenNotes
 
 **If Alfred UI reopens its own windows.** All of this exists because a relaunched helper doesn't know its bundle (see the [Alfred request](../../../../Alfred%20requests.md#alfred-ui-dont-show-an-error-when-macos-reopens-a-ui-at-login)). If Alfred UI comes to reopen the window it was showing when macOS relaunches it at login, restarts won't need it, though it would still offer notes whose windows crashed or were force-quit. An Alfred UI that only stops relaunching, without reopening, still leaves the notes closed, so it changes nothing here. To take the feature out, remove:
 
-- `scripts/forget.sh`, the `forget` External Trigger and its Run Script, the `stick` External Trigger, and the `reopen` condition on both Conditionals (on `sticky` and on `sticky_action`), with their connections;
+- `scripts/forget.sh`, the `forget` External Trigger and its Run Script, and the `stick` External Trigger, with their connections;
 - in `window.js`, `quit`'s call to `keepClosedNoteState` (it removes the state, as for a quick view) and `windowState` (back to `readNoteState`);
 - in `lib.js`, the reopen half of `noteWindowStates` (the closed states, `runningForgetTimers`), `forgetTimerArgument`, `isForgetTimerFor`, `keepClosedNoteState`, `reopenNotes`, `forgetReopenNotes`, `CLOSE_GRACE_SECONDS` and the "Reopening sticky notes" comment;
-- `reopenItem` and `listedTitles` in `list.js`, `reopen` and `forget` in `stickies.js`, and the `forget` hand-off in `open.js`;
+- `reopenItem` and `listedTitles` in `list.js`, and `reopen` and `forget` in `stickies.js`;
 - this section, the Reopen sticky notes section in [Results](results.md#reopen-sticky-notes), and their tests.
 
 Keep the parts that stand on their own: the helper start time in a window's state (`launched`, checked by `stickyNotePid`), `runWorkflowTrigger`, and `stickies.js` loading `text-rules.js`.

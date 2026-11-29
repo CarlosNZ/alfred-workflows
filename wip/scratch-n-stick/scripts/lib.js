@@ -905,9 +905,9 @@ function checkNotesFolderMove({
 // A Script Filter's output while the notes can't be listed because of a move
 // (see checkNotesFolderMove): "Moving notes…", rerun until the move has
 // finished, why the last try failed, or what blocks it. With `canReveal` (the
-// results list), ↩ on a blocked move's result shows the clashing folders in
-// Finder: it sets `move_action` to "reveal", which the workflow sends to
-// scripts/reveal-clash.js. The new-note list's ↩ goes straight to a window,
+// notes list and the sticky notes list), ↩ on a blocked move's result shows
+// the clashing folders in Finder: it sets `move_action` to "reveal", which
+// the lists' Conditional sends to scripts/reveal-clash.js. The new-note list's ↩ goes straight to a window,
 // so there it only says where to look.
 function notesFolderMoveOutput(move, { canReveal = false } = {}) {
   if (move.status === "moving") {

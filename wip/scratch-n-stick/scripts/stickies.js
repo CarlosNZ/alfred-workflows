@@ -1,9 +1,10 @@
 #!/usr/bin/osascript -l JavaScript
 
-// The sticky notes list's actions on sticky windows: argv[0] is the command,
-// from the variable `sticky_action`, and argv[1] the note's ID, if any.
+// The lists' actions on sticky notes, from both the notes list and the sticky
+// notes list: argv[0] is the command, from the variable `sticky_action`, and
+// argv[1] the note's ID, if any.
 //
-//   close <id>   ⌘↩ on a note: closes its window
+//   close <id>   ⌘↩ on a sticky note: closes its window
 //   close        Close all sticky notes: closes every sticky window
 //   show         Show all sticky notes: brings every sticky window to the front
 //   reopen       Reopen sticky notes: opens the notes whose sticky windows

@@ -33,6 +33,16 @@
 			</dict>
 			<dict>
 				<key>destinationuid</key>
+				<string>54484B13-EA4A-4FD5-BB36-130191B61F88</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
 				<string>2F740338-1573-4278-81CC-2F174BE452E7</string>
 				<key>modifiers</key>
 				<integer>524288</integer>
@@ -61,22 +71,25 @@
 				<key>vitoclose</key>
 				<false/>
 			</dict>
-			<dict>
-				<key>destinationuid</key>
-				<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D06</string>
-				<key>modifiers</key>
-				<integer>1048576</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
 		</array>
 		<key>42419655-242F-4C5F-8402-3287F2BA6441</key>
 		<array>
 			<dict>
 				<key>destinationuid</key>
 				<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D06</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>54484B13-EA4A-4FD5-BB36-130191B61F88</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0B</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -303,6 +316,16 @@
 			</dict>
 			<dict>
 				<key>destinationuid</key>
+				<string>54484B13-EA4A-4FD5-BB36-130191B61F88</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
 				<string>2F740338-1573-4278-81CC-2F174BE452E7</string>
 				<key>modifiers</key>
 				<integer>524288</integer>
@@ -313,17 +336,7 @@
 			</dict>
 			<dict>
 				<key>destinationuid</key>
-				<string>6C06FA91-6BF3-499A-9D40-E231C9D54EFE</string>
-				<key>modifiers</key>
-				<integer>1048576</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-			<dict>
-				<key>destinationuid</key>
-				<string>C2AE9D95-B129-45AB-8A55-12E926133EA7</string>
+				<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0B</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -349,69 +362,7 @@
 		<array>
 			<dict>
 				<key>destinationuid</key>
-				<string>BDACB344-BAB3-4FDA-9AF1-390F2329E6F9</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-		</array>
-		<key>BDACB344-BAB3-4FDA-9AF1-390F2329E6F9</key>
-		<array>
-			<dict>
-				<key>destinationuid</key>
-				<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D08</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-		</array>
-		<key>C2AE9D95-B129-45AB-8A55-12E926133EA7</key>
-		<array>
-			<dict>
-				<key>destinationuid</key>
-				<string>6C06FA91-6BF3-499A-9D40-E231C9D54EFE</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>sourceoutputuid</key>
-				<string>42668848-8394-4F81-B068-68F3AEE18377</string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-			<dict>
-				<key>destinationuid</key>
-				<string>6C06FA91-6BF3-499A-9D40-E231C9D54EFE</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>sourceoutputuid</key>
-				<string>10613DF5-A71B-4985-B69F-AE343F9CDF4D</string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-			<dict>
-				<key>destinationuid</key>
-				<string>6C06FA91-6BF3-499A-9D40-E231C9D54EFE</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>sourceoutputuid</key>
-				<string>3D7623AD-42CF-4E63-8BDC-61A93E3E340E</string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-			<dict>
-				<key>destinationuid</key>
-				<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D06</string>
+				<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D24</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -538,6 +489,14 @@
 			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D25</string>
 			<key>version</key>
 			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.junction</string>
+			<key>uid</key>
+			<string>54484B13-EA4A-4FD5-BB36-130191B61F88</string>
+			<key>version</key>
+			<integer>1</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -693,7 +652,7 @@
 				<array>
 					<dict>
 						<key>inputstring</key>
-						<string>{var:sticky}</string>
+						<string>{var:stick}</string>
 						<key>matchcasesensitive</key>
 						<false/>
 						<key>matchmode</key>
@@ -701,7 +660,7 @@
 						<key>matchstring</key>
 						<string>1</string>
 						<key>outputlabel</key>
-						<string>Sticky</string>
+						<string>Stick</string>
 						<key>uid</key>
 						<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0C</string>
 					</dict>
@@ -711,11 +670,11 @@
 						<key>matchcasesensitive</key>
 						<false/>
 						<key>matchmode</key>
-						<integer>0</integer>
+						<integer>1</integer>
 						<key>matchstring</key>
-						<string>reopen</string>
+						<string></string>
 						<key>outputlabel</key>
-						<string>Reopen</string>
+						<string>Sticky action</string>
 						<key>uid</key>
 						<string>9AE9C2EF-31AB-43A1-8F55-C156F232FAD1</string>
 					</dict>
@@ -811,66 +770,6 @@
 			<string>alfred.workflow.userinterface.alfredui</string>
 			<key>uid</key>
 			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D01</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>conditions</key>
-				<array>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:sticky_action}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>close</string>
-						<key>outputlabel</key>
-						<string>Close all</string>
-						<key>uid</key>
-						<string>42668848-8394-4F81-B068-68F3AEE18377</string>
-					</dict>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:sticky_action}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>show</string>
-						<key>outputlabel</key>
-						<string>Show all</string>
-						<key>uid</key>
-						<string>10613DF5-A71B-4985-B69F-AE343F9CDF4D</string>
-					</dict>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:sticky_action}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>reopen</string>
-						<key>outputlabel</key>
-						<string>Reopen</string>
-						<key>uid</key>
-						<string>3D7623AD-42CF-4E63-8BDC-61A93E3E340E</string>
-					</dict>
-				</array>
-				<key>elselabel</key>
-				<string>else</string>
-				<key>hideelse</key>
-				<false/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.utility.conditional</string>
-			<key>uid</key>
-			<string>C2AE9D95-B129-45AB-8A55-12E926133EA7</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -1057,7 +956,7 @@
 				<key>argument</key>
 				<string></string>
 				<key>passthroughargument</key>
-				<false/>
+				<true/>
 				<key>variables</key>
 				<dict>
 					<key>new</key>
@@ -1114,29 +1013,6 @@
 			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D20</string>
 			<key>version</key>
 			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>concurrently</key>
-				<false/>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>script</key>
-				<string>new=1 ./scripts/open.js stick "$1"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string></string>
-				<key>type</key>
-				<integer>5</integer>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.action.script</string>
-			<key>uid</key>
-			<string>BDACB344-BAB3-4FDA-9AF1-390F2329E6F9</string>
-			<key>version</key>
-			<integer>2</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -1262,6 +1138,8 @@
 		</dict>
 		<key>2F740338-1573-4278-81CC-2F174BE452E7</key>
 		<dict>
+			<key>note</key>
+			<string>Move to the Trash</string>
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
@@ -1269,6 +1147,8 @@
 		</dict>
 		<key>3FDC54A5-ACE6-4C18-8675-482F2052F2DE</key>
 		<dict>
+			<key>note</key>
+			<string>Notes list</string>
 			<key>xpos</key>
 			<real>205</real>
 			<key>ypos</key>
@@ -1279,19 +1159,32 @@
 			<key>note</key>
 			<string>Sticky notes reopened by stickies.js reopen, one note ID per run</string>
 			<key>xpos</key>
-			<real>220</real>
+			<real>205</real>
 			<key>ypos</key>
 			<real>965</real>
+		</dict>
+		<key>54484B13-EA4A-4FD5-BB36-130191B61F88</key>
+		<dict>
+			<key>note</key>
+			<string>⌘ from both lists</string>
+			<key>xpos</key>
+			<real>360</real>
+			<key>ypos</key>
+			<real>135</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D01</key>
 		<dict>
+			<key>note</key>
+			<string>Quick view, inside Alfred</string>
 			<key>xpos</key>
-			<real>965</real>
+			<real>955</real>
 			<key>ypos</key>
-			<real>380</real>
+			<real>370</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D02</key>
 		<dict>
+			<key>note</key>
+			<string>Sticky window, on the desktop</string>
 			<key>xpos</key>
 			<real>955</real>
 			<key>ypos</key>
@@ -1299,6 +1192,8 @@
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D06</key>
 		<dict>
+			<key>note</key>
+			<string>The stick route: open.js writes the sticky window</string>
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
@@ -1306,6 +1201,8 @@
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D08</key>
 		<dict>
+			<key>note</key>
+			<string>Only if open.js has a window to open</string>
 			<key>xpos</key>
 			<real>850</real>
 			<key>ypos</key>
@@ -1313,20 +1210,24 @@
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0B</key>
 		<dict>
+			<key>note</key>
+			<string>Both lists' ↩ and ⌘: to the stick route, stickies.js, or the clashing folders</string>
 			<key>xpos</key>
-			<real>390</real>
+			<real>450</real>
 			<key>ypos</key>
 			<real>275</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D20</key>
 		<dict>
 			<key>xpos</key>
-			<real>215</real>
+			<real>200</real>
 			<key>ypos</key>
 			<real>715</real>
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D21</key>
 		<dict>
+			<key>note</key>
+			<string>Writes the new note's quick view</string>
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
@@ -1334,6 +1235,8 @@
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D22</key>
 		<dict>
+			<key>note</key>
+			<string>New note</string>
 			<key>xpos</key>
 			<real>200</real>
 			<key>ypos</key>
@@ -1350,6 +1253,8 @@
 		</dict>
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D24</key>
 		<dict>
+			<key>note</key>
+			<string>A new note: sets new = 1</string>
 			<key>xpos</key>
 			<real>325</real>
 			<key>ypos</key>
@@ -1369,7 +1274,7 @@
 			<key>note</key>
 			<string>Notifications posted by scripts outside the flow (move.js, lib.js postNotesNotification)</string>
 			<key>xpos</key>
-			<real>220</real>
+			<real>205</real>
 			<key>ypos</key>
 			<real>1135</real>
 		</dict>
@@ -1382,6 +1287,8 @@
 		</dict>
 		<key>6C06FA91-6BF3-499A-9D40-E231C9D54EFE</key>
 		<dict>
+			<key>note</key>
+			<string>stickies.js: close, show, reopen, forget, unstick</string>
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
@@ -1389,6 +1296,8 @@
 		</dict>
 		<key>82E5ABD0-A4CF-4CD4-854D-449A747CB630</key>
 		<dict>
+			<key>note</key>
+			<string>New sticky note</string>
 			<key>xpos</key>
 			<real>200</real>
 			<key>ypos</key>
@@ -1396,6 +1305,8 @@
 		</dict>
 		<key>8957C450-FFC2-4DAE-88CC-3A3B18792A63</key>
 		<dict>
+			<key>note</key>
+			<string>Sticky notes list</string>
 			<key>xpos</key>
 			<real>200</real>
 			<key>ypos</key>
@@ -1413,32 +1324,16 @@
 		<key>95F23DA9-DB49-4918-9EFC-6DAD25B4EC26</key>
 		<dict>
 			<key>xpos</key>
-			<real>215</real>
+			<real>200</real>
 			<key>ypos</key>
 			<real>840</real>
-		</dict>
-		<key>BDACB344-BAB3-4FDA-9AF1-390F2329E6F9</key>
-		<dict>
-			<key>xpos</key>
-			<real>655</real>
-			<key>ypos</key>
-			<real>840</real>
-		</dict>
-		<key>C2AE9D95-B129-45AB-8A55-12E926133EA7</key>
-		<dict>
-			<key>note</key>
-			<string>Show all, Close all or Reopen sticky notes; else a sticky note to bring to the front</string>
-			<key>xpos</key>
-			<real>403</real>
-			<key>ypos</key>
-			<real>390</real>
 		</dict>
 		<key>CB05C81B-79F9-44D1-AED7-DDE31D475167</key>
 		<dict>
 			<key>note</key>
 			<string>Forget timers for closed sticky windows, started by window.js quit (see Reopening sticky notes in lib.js)</string>
 			<key>xpos</key>
-			<real>220</real>
+			<real>205</real>
 			<key>ypos</key>
 			<real>1310</real>
 		</dict>
@@ -1451,6 +1346,8 @@
 		</dict>
 		<key>D462F00C-4732-4C0E-9880-92A674993F61</key>
 		<dict>
+			<key>note</key>
+			<string>Show the folders blocking a notes folder move</string>
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
