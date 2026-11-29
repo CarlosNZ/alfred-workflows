@@ -24,13 +24,6 @@ Fix, either of:
 - Replace the automatic start with a result such as "Move 12 notes and 340 other items to …? ↩", so the move runs only when asked for. A move started by ↩ runs as a Run Script, so the `setsid` step and the "Moving notes…" rerun loop are no longer needed.
 - Move only the notes, their sidecars and the files the notes link to.
 
-## The canvas
-
-Left over from the rewiring:
-
-- Layout: move the quick view's Alfred UI object left of the stick route, so its output runs forward.
-- `close_view` exists only so `open.js` opens nothing after a quick view's Close.
-
 ## Design decisions worth questioning
 
 ### The move machinery is large for a rare event
