@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>net.smithnz.carl.photos</string>
+	<key>category</key>
+	<string>Productivity</string>
+	<key>connections</key>
+	<dict>
+		<key>3051F6EB-C175-4AE0-88ED-D937A5A0B063</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>84243303-7AA1-4908-9D38-C0021DED4261</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>7B1A1578-C2B8-4537-97BD-6B5F6EC9A000</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>84243303-7AA1-4908-9D38-C0021DED4261</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>84243303-7AA1-4908-9D38-C0021DED4261</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C35F8C83-E3C9-4DF3-91CE-70FB12F0A2CB</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>sourceoutputuid</key>
+				<string>96C796BB-EEE3-4FB5-8AE7-067C7A85B9A0</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>76524306-8E79-4922-9188-1A780992623E</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>C35F8C83-E3C9-4DF3-91CE-70FB12F0A2CB</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>76524306-8E79-4922-9188-1A780992623E</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>Carl Smith (@CarlosNZ)</string>
+	<key>description</key>
+	<string>Search your Photos albums and photos, and browse them in a grid</string>
+	<key>disabled</key>
+	<false/>
+	<key>name</key>
+	<string>Photos</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>{var:keyword_albums}</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Searching albums…</string>
+				<key>script</key>
+				<string></string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string>scripts/albums.zsh</string>
+				<key>skipuniversalaction</key>
+				<true/>
+				<key>subtext</key>
+				<string>Open an album in a grid of its photos</string>
+				<key>title</key>
+				<string>Search albums</string>
+				<key>type</key>
+				<integer>8</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>7B1A1578-C2B8-4537-97BD-6B5F6EC9A000</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>{var:keyword_photos}</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Searching photos…</string>
+				<key>script</key>
+				<string></string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string>scripts/photos.zsh</string>
+				<key>skipuniversalaction</key>
+				<true/>
+				<key>subtext</key>
+				<string>By date (2025, jun 2025), fav, video, screenshot, live, portrait, panorama</string>
+				<key>title</key>
+				<string>Search photos</string>
+				<key>type</key>
+				<integer>8</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>3051F6EB-C175-4AE0-88ED-D937A5A0B063</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:action}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>grid</string>
+						<key>outputlabel</key>
+						<string>Grid</string>
+						<key>uid</key>
+						<string>96C796BB-EEE3-4FB5-8AE7-067C7A85B9A0</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>Action</string>
+				<key>hideelse</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>84243303-7AA1-4908-9D38-C0021DED4261</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>columncount</key>
+				<integer>4</integer>
+				<key>filterable</key>
+				<true/>
+				<key>fixedorder</key>
+				<true/>
+				<key>imageaspect</key>
+				<integer>2</integer>
+				<key>inputfile</key>
+				<string>scripts/grid.zsh</string>
+				<key>inputtype</key>
+				<integer>1</integer>
+				<key>loadingtext</key>
+				<string>Loading photos…</string>
+				<key>showsubtitles</key>
+				<true/>
+				<key>showtitles</key>
+				<true/>
+				<key>subtitlesinfooter</key>
+				<true/>
+				<key>titlesinfooter</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.userinterface.grid</string>
+			<key>uid</key>
+			<string>C35F8C83-E3C9-4DF3-91CE-70FB12F0A2CB</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string></string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string>scripts/action.zsh</string>
+				<key>type</key>
+				<integer>8</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>76524306-8E79-4922-9188-1A780992623E</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string>## Albums
+
+Type `album` and part of an album's name, or the name of a folder it's in, to find it: `album sri` finds **Sri Lanka**, and `album travel` every album in your **Travel** folder. Your own albums, shared albums and smart albums (Favourites, Videos, Screenshots…) are all there, each with its cover photo and how many items it holds.
+
+&lt;kbd&gt;↩&lt;/kbd&gt; opens the album in a grid of its photos.
+
+## Photos
+
+Type `photos` and what you're looking for:
+
+- a year or month: `photos 2025`, `photos jun 2025`, `photos 2025-06`
+- `fav` for favourites, `video`, `photo`, `screenshot`, `live`, `portrait`, `panorama` or `hdr`
+
+Combine them: `photos fav 2019` shows your favourites from 2019. The newest matches are listed, and the first result shows them all in a grid. &lt;kbd&gt;↩&lt;/kbd&gt; on a photo shows it in Photos.
+
+## The grid
+
+The grid shows up to 3,000 photos, the newest first for a search and in the album's own order for an album. Thumbnails appear as you scroll; the first time an album is opened, they're made as you go, and after that they're saved.
+
+- &lt;kbd&gt;↩&lt;/kbd&gt; Show the photo in Photos
+- &lt;kbd&gt;⇧&lt;/kbd&gt; or &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;Y&lt;/kbd&gt; Quick Look
+- Type to filter by date
+
+Photos kept only in iCloud (with "Optimise Mac Storage" turned on) may show a blurry thumbnail, as the workflow uses what's stored on your Mac and doesn't download from iCloud.
+
+## Access to your photos
+
+The first time you search, the workflow asks to access your photos. Press &lt;kbd&gt;↩&lt;/kbd&gt;, then allow **Photos Workflow** in the dialog macOS shows. Photos Workflow is the part of the workflow that reads your library; it never changes anything in it. You can turn access off again in System Settings › Privacy &amp; Security › Photos.
+
+## Configuration
+
+- **Albums keyword** (default `album`) and **Photos keyword** (default `photos`)
+
+Requires macOS 13 or later.</string>
+	<key>uidata</key>
+	<dict>
+		<key>3051F6EB-C175-4AE0-88ED-D937A5A0B063</key>
+		<dict>
+			<key>xpos</key>
+			<integer>30</integer>
+			<key>ypos</key>
+			<integer>200</integer>
+		</dict>
+		<key>76524306-8E79-4922-9188-1A780992623E</key>
+		<dict>
+			<key>xpos</key>
+			<integer>620</integer>
+			<key>ypos</key>
+			<integer>160</integer>
+		</dict>
+		<key>7B1A1578-C2B8-4537-97BD-6B5F6EC9A000</key>
+		<dict>
+			<key>xpos</key>
+			<integer>30</integer>
+			<key>ypos</key>
+			<integer>30</integer>
+		</dict>
+		<key>84243303-7AA1-4908-9D38-C0021DED4261</key>
+		<dict>
+			<key>xpos</key>
+			<integer>250</integer>
+			<key>ypos</key>
+			<integer>135</integer>
+		</dict>
+		<key>C35F8C83-E3C9-4DF3-91CE-70FB12F0A2CB</key>
+		<dict>
+			<key>xpos</key>
+			<integer>400</integer>
+			<key>ypos</key>
+			<integer>30</integer>
+		</dict>
+	</dict>
+	<key>userconfigurationconfig</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>album</string>
+				<key>placeholder</key>
+				<string></string>
+				<key>required</key>
+				<true/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Searches your albums by name or folder. ↩ opens one in a grid of its photos.</string>
+			<key>label</key>
+			<string>Albums keyword</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>keyword_albums</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>photos</string>
+				<key>placeholder</key>
+				<string></string>
+				<key>required</key>
+				<true/>
+				<key>trim</key>
+				<true/>
+			</dict>
+			<key>description</key>
+			<string>Searches your photos by date (2025, jun 2025), favourites, videos, screenshots and more.</string>
+			<key>label</key>
+			<string>Photos keyword</string>
+			<key>type</key>
+			<string>textfield</string>
+			<key>variable</key>
+			<string>keyword_photos</string>
+		</dict>
+	</array>
+	<key>variablesdontexport</key>
+	<array/>
+	<key>webaddress</key>
+	<string></string>
+</dict>
+</plist>
