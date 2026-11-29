@@ -51,7 +51,6 @@ function run(argv) {
     testExamples(args[0]);
     testShippedExamples($(libPath).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent.js);
     timeList(freshStore(args[0], "timing"));
-    timeListPrefixed(freshStore(args[0], "timing-prefixed"));
     timeSweep(freshStore(args[0], "timing-sweep"));
     testFolderChange(args[0]);
   } else if (command === "trash") {
@@ -209,8 +208,9 @@ function testFileNames(store) {
   removeFile(`${folder}/${id} Groceries.md`);
   const old = new Date(2025, 0, 2, 3, 4, 5);
   setDate(`${folder}/${id} Renamed in Finder.md`, "NSFileModificationDate", old);
-  eq("renamed by hand, saved unchanged: renamed back", [store.save(id, "# Groceries\n"), names()], ["unchanged", [`${id} Groceries.md`]]);
-  eq("…its modification time kept", fileDate(`${folder}/${id} Groceries.md`, "NSFileModificationDate").getTime(), old.getTime());
+  eq("renamed by hand, saved unchanged: left as it is", [store.save(id, "# Groceries\n"), names()], ["unchanged", [`${id} Renamed in Finder.md`]]);
+  eq("…its modification time kept", fileDate(`${folder}/${id} Renamed in Finder.md`, "NSFileModificationDate").getTime(), old.getTime());
+  eq("…and a save that changes it renames it for its title", [store.save(id, "# Groceries\n- eggs"), names()], ["saved", [`${id} Groceries.md`]]);
 
   writeRaw(`${folder}/Shopping.md`, "# Shopping");
   writeRaw(`${folder}/example-1-welcome.md`, "# Welcome");
@@ -227,47 +227,39 @@ function testFileNames(store) {
   removeFile(`${folder}/b.txt`);
   removeFile(`${folder}/c.txt`);
 
-  section("Listing tidies names");
-  const isInUse = () => false;
-  const listed = () => store.list({ isInUse }).map((note) => [note.id, note.fileName]).sort();
+  section("Listing renames nothing");
+  const listed = () => store.list().map((note) => [note.id, note.fileName]).sort();
   writeRaw(`${folder}/20261121-090000.md`, "# Old note\nfrom before");
   writeRaw(`${folder}/20261121-090001 Edited elsewhere.md`, "# New title");
-  eq("names that don't follow their titles are renamed", listed(), [
-    ["20261121-090000", "20261121-090000 Old note.md"],
-    ["20261121-090001", "20261121-090001 New title.md"],
+  eq("names that don't follow their titles are left as they are", listed(), [
+    ["20261121-090000", "20261121-090000.md"],
+    ["20261121-090001", "20261121-090001 Edited elsewhere.md"],
     ["Shopping", "Shopping.md"],
     ["example-1-welcome", "example-1-welcome.md"],
   ]);
-  removeFile(`${folder}/20261121-090000 Old note.md`);
-  removeFile(`${folder}/20261121-090001 New title.md`);
+  eq("…and listed with the titles in their text", store.list().map((note) => note.title).sort(), ["Hello", "New title", "Old note", "Something else"]);
+  removeFile(`${folder}/20261121-090000.md`);
+  removeFile(`${folder}/20261121-090001 Edited elsewhere.md`);
 
   const dup = "20261122-100000";
+  const dupNames = () => names().filter((name) => name.startsWith(dup));
   writeRaw(`${folder}/${dup} Plan.md`, "# Plan");
   writeRaw(`${folder}/.scratchnstick/${dup}.json`, JSON.stringify({ created: "2026-11-22T10:00:00+13:00", colour: "blue", icon: "star", sticky: true, collapsed: true }));
   writeRaw(`${folder}/${dup} Plan copy.md`, "# Plan");
   eq("read with a copy there: the original", store.read(dup).fileName, `${dup} Plan.md`);
-  eq("a copy made in Finder is split off as a note of its own", listed().filter(([i]) => i.startsWith(dup)), [
-    [dup, `${dup} Plan.md`],
-    [`${dup}-2`, `${dup}-2 Plan.md`],
-  ]);
-  eq("…with the note's colour and icon, but not sticky", store.readMeta(`${dup}-2`), { colour: "blue", icon: "star", created: store.readMeta(`${dup}-2`).created });
-  eq("…the original's sidecar is unchanged", store.readMeta(dup).sticky, true);
-  eq("…and listing again changes nothing", listed().filter(([i]) => i.startsWith(dup)).length, 2);
-
-  writeRaw(`${folder}/${dup} Plan 2.md`, "# Plan, edited");
-  eq("a copy whose ID would be in use gets the next", store.list({ isInUse: (i) => i === `${dup}-3` }).map((n) => n.fileName).filter((n) => n.startsWith(dup)).sort(), [
-    `${dup} Plan.md`,
-    `${dup}-2 Plan.md`,
-    `${dup}-4 Plan, edited.md`,
+  eq("a copy made in Finder isn't listed", listed().filter(([i]) => i.startsWith(dup)), [[dup, `${dup} Plan.md`]]);
+  eq("…or renamed, or given a sidecar", [dupNames(), exists(`${folder}/.scratchnstick/${dup}-2.json`)], [[`${dup} Plan copy.md`, `${dup} Plan.md`], false]);
+  eq("a save renames the original and leaves the copy", [store.save(dup, "# Plan B"), dupNames()], ["saved", [`${dup} Plan B.md`, `${dup} Plan copy.md`]]);
+  renameFileInFolder(folder, `${dup} Plan copy.md`, "Plan copy.md");
+  eq("the copy given a name of its own is a note", listed().filter(([i]) => i === dup || i === "Plan copy"), [
+    [dup, `${dup} Plan B.md`],
+    ["Plan copy", "Plan copy.md"],
   ]);
 
   const two = "20261122-110000";
   writeRaw(`${folder}/${two} a.md`, "# X");
   writeRaw(`${folder}/${two} a copy.md`, "# X");
-  eq("neither named for its title: the shorter name is the original", listed().filter(([i]) => i.startsWith(two)), [
-    [two, `${two} X.md`],
-    [`${two}-2`, `${two}-2 X.md`],
-  ]);
+  eq("neither named for its title: the shorter name is the original", listed().filter(([i]) => i.startsWith(two)), [[two, `${two} a.md`]]);
 }
 
 function testLocks(root) {
@@ -834,17 +826,6 @@ function timeList(store) {
   start = Date.now();
   store.list();
   print(`info list() of 300 notes: ${Date.now() - start} ms`);
-}
-
-function timeListPrefixed(store) {
-  for (let i = 0; i < 300; i++) writeRaw(`${store.folder}/20260101-${String(100000 + i)}.md`, `# Note ${i}\n- item one\n- item two\n\nSome text here.\n`.repeat(3));
-  let start = Date.now();
-  const count = store.list().length;
-  eq("300 notes named by time listed", count, 300);
-  print(`info list() of 300 notes named by time, first time (renaming them for their titles): ${Date.now() - start} ms`);
-  start = Date.now();
-  store.list();
-  print(`info list() of 300 notes named by time: ${Date.now() - start} ms`);
 }
 
 function timeSweep(store) {

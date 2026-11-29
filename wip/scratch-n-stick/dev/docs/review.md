@@ -21,10 +21,6 @@ Each closed window sends an AppleEvent from a quitting helper and leaves a proce
 
 A cheaper version: keep `closed` in the state and let any list run in the same login session delete it, so only states left from an earlier session are offered. The catch is that a note closed on purpose just before a restart may be offered once, and it needs a reliable session start time, which wasn't tested. Leaving this as it is would be a reasonable decision.
 
-### Listing renames files to follow titles
-
-Running a list renames any note whose title has changed ([lib.js:415-443](../../scripts/lib.js#L415-L443)). In a shared folder this renames a note under another editor and breaks Obsidian links to it. Consider renaming only on the workflow's own saves. Title-following filenames are otherwise a fair product choice and fine at hundreds of notes, though they are the root of most of the storage complexity (`ownerName`, `tidy`, `splitCopy`, a directory scan for every ID lookup).
-
 ### The same mechanisms are documented in four to six places
 
 There are about 29,500 words of notes plus about 1,900 comment lines for about 4,700 lines of code, and the reopen mechanism alone is explained in `lib.js`, `window.js`, `stickies.js`, `forget.sh`, `list.js` and [windows.md](windows.md). The copies are already drifting:
@@ -62,4 +58,4 @@ Fix: keep each explanation once in `dev/docs/`, and let comments state the local
 ## Suggested order
 
 1. The smaller redundancies.
-2. Decide on the reopen timers and on renaming at list time.
+2. Decide on the reopen timers.

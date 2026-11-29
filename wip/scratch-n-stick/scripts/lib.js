@@ -169,12 +169,7 @@ function isPrefixedNoteId(id) {
 // control characters go. It's cut further if the name would be too long for
 // the volume.
 function noteFileName(id, text) {
-  return noteFileNameForTitle(id, noteSummaryOrUntitled(text).title);
-}
-
-// As noteFileName, given the title from noteSummaryOrUntitled. Cutting a
-// title cut at TITLE_MAX_LENGTH gives the same as cutting the text's.
-function noteFileNameForTitle(id, fullTitle) {
+  const fullTitle = noteSummaryOrUntitled(text).title;
   const title =
     fullTitle === null
       ? ""
@@ -236,9 +231,9 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
 
   // Runs `fn` holding the save lock, or without it if another process holds
   // it for longer than SAVE_LOCK_TIMEOUT or it can't be taken: a save made
-  // without it can at worst leave a second file for the note, which the next
-  // list splits off as a note of its own, where a save that gave up would
-  // lose the text.
+  // without it can at worst leave a second file for the note, which stays in
+  // the folder (see ownerName), where a save that gave up would lose the
+  // text.
   function withSaveLock(fn) {
     let path = lockFile;
     if (path === null) {
@@ -275,7 +270,9 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
   // the one named as the workflow names the note (noteFileName for its
   // text, or `<id>.md` for a note named by hand), then the one with the
   // shortest name, as copies are named by adding to the original's ("…
-  // copy", "… 2", "… (conflicted copy …)"), then the first by name.
+  // copy", "… 2", "… (conflicted copy …)"), then the first by name. The
+  // other files are left as they are, and aren't notes to the workflow
+  // until they're given names of their own.
   function ownerName(id, names) {
     const own = (name) => {
       if (!isPrefixedNoteId(id)) return name === `${id}${NOTE_EXTENSION}`;
@@ -332,13 +329,6 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
   }
 
   function readFile(id, fileName) {
-    const read = readFileNamed(id, fileName);
-    return read && read.note;
-  }
-
-  // As readFile, also giving the name the note has for its text (noteFileName),
-  // as { note, wantedName }, or null.
-  function readFileNamed(id, fileName) {
     const path = `${folder}/${fileName}`;
     const attributes = fm.attributesOfItemAtPathError(path, null);
     if (attributes.isNil() || attributes.objectForKey("NSFileType").js !== "NSFileTypeRegular") return null;
@@ -348,7 +338,7 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     let meta = fm.fileExistsAtPath(metaPath(id)) ? readMeta(id) : recordNewNote(id, birth);
     if ("trashed" in meta) meta = clearTrashed(id, meta);
     const summary = noteSummaryOrUntitled(text);
-    const note = {
+    return {
       id,
       path,
       fileName,
@@ -359,7 +349,6 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
       title: summary.title === null ? UNTITLED : summary.title,
       preview: summary.preview,
     };
-    return { note, wantedName: noteFileNameForTitle(id, summary.title) };
   }
 
   // Gives a note found without a sidecar (one added by hand or by another
@@ -406,13 +395,11 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
   // Every note in the folder, or, given `ids`, the notes with those IDs that
   // exist, last edited first.
   //
-  // Listing every note also tidies the prefixed ones, with the save lock
-  // held: a note whose name doesn't follow its title (one with only its ID
-  // for a name, or edited in another app) is renamed, and a copy of a note
-  // (a second file with its ID, see ownerName) is split off as a note of its
-  // own (splitCopy). `isInUse` says which IDs open notes not saved yet have,
-  // which a copy mustn't be given.
-  function list({ ids = null, isInUse = (id) => isNoteIdInUse(id) } = {}) {
+  // Listing renames nothing: a prefixed note whose name doesn't follow its
+  // title (one edited in another app, or renamed by hand) is listed under the
+  // name it has, which its next save changes (see save). Of several files
+  // with one prefixed ID, only the note's own is listed (see ownerName).
+  function list({ ids = null } = {}) {
     const notes = [];
     if (ids) {
       for (const id of ids) {
@@ -420,23 +407,12 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
         if (note) notes.push(note);
       }
     } else {
-      const untidy = [];
       for (const [id, names] of namesById(folderEntries())) {
-        if (!isPrefixedNoteId(id)) {
-          for (const name of names) {
-            const note = readFile(id, name);
-            if (note) notes.push(note);
-          }
-          continue;
+        const listed = isPrefixedNoteId(id) && names.length > 1 ? [ownerName(id, names)] : names;
+        for (const name of listed) {
+          const note = readFile(id, name);
+          if (note) notes.push(note);
         }
-        const read = readFileNamed(id, names.length === 1 ? names[0] : ownerName(id, names));
-        if (names.length > 1 || (read && !sameFileName(read.wantedName, read.note.fileName))) untidy.push(id);
-        else if (read) notes.push(read.note);
-      }
-      if (untidy.length > 0) {
-        withSaveLock(() => {
-          for (const id of untidy) notes.push(...tidy(id, isInUse));
-        });
       }
     }
     return notes.sort((a, b) => b.modified - a.modified || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
@@ -456,56 +432,6 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     return groups.values();
   }
 
-  // Splits off the copies of a prefixed note and renames its file to follow
-  // its title, and returns the notes, the copies included, read afresh. Call
-  // with the save lock held.
-  function tidy(id, isInUse) {
-    const names = fileNamesFor(id);
-    if (names.length === 0) return [];
-    const owner = names.length === 1 ? names[0] : ownerName(id, names);
-    const notes = [];
-    for (const name of names) {
-      if (name === owner) continue;
-      const copy = splitCopy(id, name, isInUse);
-      if (copy) notes.push(copy);
-    }
-    const text = readText(`${folder}/${owner}`);
-    const note = readFile(id, text === null ? owner : matchFileName(id, owner, text));
-    if (note) notes.push(note);
-    return notes;
-  }
-
-  // Makes the file `name`, a copy of the prefixed note `id`, a note of its
-  // own, and returns it. Its ID is the next free one from the note's
-  // timestamp (`<timestamp>-2`, `-3`…: one with no note, no sidecar, and not
-  // `isInUse`), and it's named for its text. It's given the note's colour,
-  // icon, font size and mode, but isn't sticky. The sidecar is written
-  // before the file is renamed, so a process stopped between the two leaves
-  // only a sidecar without a note, which a sweep deletes. Returns null, and
-  // leaves the file as it is, if it can't be read or renamed. Call with the
-  // save lock held.
-  function splitCopy(id, name, isInUse) {
-    const path = `${folder}/${name}`;
-    const text = isRegularFile(path) ? readText(path) : null;
-    if (text === null) return null;
-    const base = /^\d{8}-\d{6}/.exec(id)[0];
-    let copyId = null;
-    for (let n = 2; copyId === null; n++) {
-      const candidate = `${base}-${n}`;
-      if (fileNamesFor(candidate).length === 0 && !fm.fileExistsAtPath(metaPath(candidate)) && !isInUse(candidate)) copyId = candidate;
-    }
-    const meta = readMeta(id);
-    const copied = {};
-    for (const key of ["colour", "icon", "fontSize", "mode"]) if (key in meta) copied[key] = meta[key];
-    if (Object.keys(copied).length > 0) updateMeta(copyId, copied);
-    const copyName = noteFileName(copyId, text);
-    if (!renameFileInFolder(folder, name, copyName)) {
-      if (fm.fileExistsAtPath(metaPath(copyId))) removeFile(metaPath(copyId));
-      return null;
-    }
-    return readFile(copyId, copyName);
-  }
-
   // Saves `text` as the note's whole content, atomically. Returns what it did:
   //   "created"   a new note was written
   //   "saved"     an existing note was changed
@@ -521,8 +447,10 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
   //
   // A prefixed note's file is named for its text (noteFileName): a new note
   // is written with that name, and an existing note is renamed after it's
-  // written if its title has changed. All of it holds the save lock, so a
-  // racing save can't write to the name this one renames away from.
+  // written if its name doesn't follow its title. A save that changes
+  // nothing renames nothing, so only writing a note renames it. All of it
+  // holds the save lock, so a racing save can't write to the name this one
+  // renames away from.
   function save(id, text) {
     checkId(id);
     return withSaveLock(() => {
@@ -530,10 +458,7 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
       const path = `${folder}/${name}`;
       const existed = fm.fileExistsAtPath(path);
       if (existed) {
-        if (readText(path) === text) {
-          matchFileName(id, name, text);
-          return "unchanged";
-        }
+        if (readText(path) === text) return "unchanged";
         const birth = fileDate(path, "NSFileCreationDate");
         writeFileAtomically(path, text);
         matchFileName(id, name, text);
