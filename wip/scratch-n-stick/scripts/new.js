@@ -31,9 +31,7 @@ function run(argv) {
   if (paletteProblems.length) return output(paletteProblems);
   let quick;
   try {
-    // The notes may have to move to a newly configured folder first.
-    const move = checkNotesFolderMove({ workflowFolder, showFailure: true });
-    if (move.status !== "ready") return notesFolderMoveOutput(move);
+    followNotesFolder();
     const store = noteStore();
     // The first run adds the example notes, as the results list's does, so
     // they're older than the first new note.

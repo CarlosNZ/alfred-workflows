@@ -6,7 +6,7 @@ This file is the overview: what the workflow does, how its parts fit together, a
 
 ## What it does
 
-- **Notes are plain `.md` files** in a notes folder: the workflow's data folder by default, or one the user chooses. Moving the setting moves the notes, with everything else Finder shows in the folder; a folder whose name is taken in the new one stops the move until the user sorts it out. Each is named for when it was created and its title (`20261120-153012 Shopping list.md`), and renamed as its title changes; its ID, the timestamp, stays the same. Files added by hand keep their names.
+- **Notes are plain `.md` files** in a notes folder: the workflow's data folder by default, or one the user chooses. Changing the setting doesn't move them: the workflow reads the new folder, takes the notes' hidden sidecars along if it has none, and says where any notes left in its own folder are. Each is named for when it was created and its title (`20261120-153012 Shopping list.md`), and renamed as its title changes; its ID, the timestamp, stays the same. Files added by hand keep their names.
 - **The results list** (`scratch`) lists the notes, last edited first, with a title, a preview and when each was edited, and searches their whole text. ↩ opens a note in a **quick view** inside Alfred's window; ⌘↩ **sticks it to the desktop** as its own window; ⌥↩ trashes it; ⌃↩ reveals it.
 - **Notes stay sticky** once closed: a note is sticky from when it's stuck until it's unstuck (Unstick in the lists, or Close and Unstick in its window), so ↩ on a closed sticky note sticks it again. Sticky notes are marked 📌 in the results list, and 📌💤 once their windows are closed.
 - **Example notes**, `example-1-…` onwards, are added to the notes folder the first time the workflow runs, to show what notes can do: a welcome note that's a checklist tour, keyboard shortcuts, Markdown (with an image, a file beside the notes), details jotted down on a phone call, a "Back in 5 minutes" sign, and where the notes live. The shortcuts, Markdown and sign start as closed sticky notes, as they're meant to stay on screen (and a link clicked in a quick view closes it). Each shows what it describes. They're never replaced, and come back only if the workflow's data folder is deleted.
@@ -42,7 +42,7 @@ Sticky notes don't float above other windows (Alfred UI can't), so the user guid
 | External Trigger `stick` | | The stick route (`stickies.js reopen`, one note per run) |
 | External Trigger `forget` | `forget.sh` (concurrent) | A closed sticky window's forget timer, started by its `quit` |
 
-**The lists' Conditional** takes ↩ and ⌘↩ from both lists and sends a result on by the variable it sets: `stick` = `1` to the stick route, any `sticky_action` to the Run Script `stickies.js "$sticky_action" "$1"`, and `move_action` = `reveal` to `reveal-clash.js`. ↩ on a note that isn't sticky sets none of them, so it stops there and only the quick view opens. ⌘↩ reaches it through a Junction, so that ↩ and ⌘ are separate lines on the canvas.
+**The lists' Conditional** takes ↩ and ⌘↩ from both lists and sends a result on by the variable it sets: `stick` = `1` to the stick route, any `sticky_action` to the Run Script `stickies.js "$sticky_action" "$1"`, and `show_old_notes` = `1` to `show-old-notes.js`. ↩ on a note that isn't sticky sets none of them, so it stops there and only the quick view opens. ⌘↩ reaches it through a Junction, so that ↩ and ⌘ are separate lines on the canvas.
 
 **The stick route** is the Run Script `exec ./scripts/open.js stick "$1"`, then a Conditional on `open_window`, then the sticky Alfred UI object (Launch Externally). The quick view's Alfred UI object connects on to the stick route, so a quick view that finishes with `stick_note` set (Stick to the desktop) opens the sticky window. See [Note windows](dev/docs/windows.md#the-routes).
 
@@ -54,7 +54,7 @@ All JXA unless noted.
 
 | Script | Does |
 |---|---|
-| `scripts/lib.js` | Shared code, loaded by every script: configuration, the notes folder and its move, the note store, sidecars, titles and previews, the palette, icons and images, building and writing window bundles, the page, window state, and sticky windows. Fuller notes are in its comments. |
+| `scripts/lib.js` | Shared code, loaded by every script: configuration, the notes folder and a change of it, the note store, sidecars, titles and previews, the palette, icons and images, building and writing window bundles, the page, window state, and sticky windows. Fuller notes are in its comments. |
 | `scripts/text-rules.js` | The hand-tuned rules about a note's text, loaded beside `lib.js`: a new note's heading (`newNoteText`), a sticky window's first size (`fittedNoteSize`), and splitting a one-line note into title and preview (`splitTitleLine`), with their tuning as constants at the top. Uses nothing from `lib.js`. |
 | `scripts/list.js` | The results list's Script Filter; writes each note's quick bundle when out of date, and the theme stylesheet. With `stickies`, the sticky notes list. |
 | `scripts/new.js` | The new-note keywords' Script Filter (`sticky` for `newsticky`), writing each result's quick bundle first. |
@@ -65,8 +65,7 @@ All JXA unless noted.
 | `scripts/stickies.js` | Both lists' actions on sticky notes: `close [<id>]`, `show`, `unstick <id>`; and Reopen sticky notes': `reopen`, `forget`. |
 | `scripts/forget.sh` | zsh. A closed sticky window's forget timer, run by Alfred: deletes its state `CLOSE_GRACE_SECONDS` later, unless a session ending kills it first. |
 | `scripts/trash.js` | ⌥↩: closes a note's sticky window and moves the note to the Trash. |
-| `scripts/move.js` | Moves the notes to a newly configured folder, in the background. |
-| `scripts/reveal-clash.js` | ↩ on "Can't move the notes": shows the folders blocking the move in Finder. |
+| `scripts/show-old-notes.js` | ↩ on "Your earlier notes are still in the workflow's own folder": shows the default notes folder in Finder. |
 | `scripts/place.js` | Moves a sticky window that opened on the wrong screen back where it was left, in the background. Doesn't load `lib.js`. |
 
 `examples/` holds the example notes and their sidecars, laid out as a notes folder, and the files they show (`example-3-icon.svg`). `ui/` holds the templates a window's `ui.json` is built from (`window.json`, `content.json`, `customise.json`, `actions.json`, `menubutton.json`, `windowbuttons.json`, `titlestrip.json`, `collapsedtitle.json`, `keyhints.json`), Preview's page (`view.html`, `view.js`) and `appicon.png`, sticky windows' app icon. `vendor/markdown-it/` is markdown-it 15.0.3. `icons/` holds the images that ship: button icons, drop-down shadows, and New note's icons.
@@ -77,14 +76,13 @@ All JXA unless noted.
 |---|---|
 | Notes folder (`$alfred_workflow_data/notes/` by default) | `<id> <title>.md`, one per note (`<id>.md` while it has no title; any name for a file added by hand) |
 | `<notes folder>/.scratchnstick/<id>.json` | Each note's metadata sidecar: created, colour, icon, font size, mode, collapsed, sticky, and once the note is gone, when it went (kept 30 days) |
-| `$alfred_workflow_data/state.json` | `lastNotesFolder`, the folder the notes were last in, to notice a change of setting, `lastSidecarSweep`, when sidecars were last swept, and `examplesInstalled`, when the example notes were added |
+| `$alfred_workflow_data/state.json` | `lastNotesFolder`, the folder the notes were last in, to notice a change of setting, `leftoverNotesShown`, whether the notes left in the default folder have been shown, `lastSidecarSweep`, when sidecars were last swept, and `examplesInstalled`, when the example notes were added |
 | `$alfred_workflow_cache/quick/<id>.alfredui` | Each note's quick view bundle, and `quick/.index.json`, their fingerprints |
 | `$alfred_workflow_cache/windows/<id>.alfredui` | Each stuck note's sticky window bundle, kept so its saved position stays, until the note and its sidecar are gone |
 | `$alfred_workflow_cache/state/<id>.json` | An open window's state: form, PID, mode, collapsed; `<id>.picker` while a drop-down is open |
 | `$alfred_workflow_cache/icons/` | Badges and dots, made when needed |
 | `$alfred_workflow_cache/theme.css` | The quick view's colours from Alfred's theme |
-| `$alfred_workflow_cache/locks/` | `save` and `move`, the save lock and the move lock (`flock`) |
-| `$alfred_workflow_cache/move-failure.json` | The last failed notes folder move |
+| `$alfred_workflow_cache/locks/` | `save`, the save lock (`flock`) |
 | `com.runningwithcrayons.Alfred-UI` defaults | Sticky windows' saved frames, one per bundle path |
 
 A bundle holds `ui.json`, `context.json` (what the window's scripts need from the settings, as Alfred UI scripts don't get User Configuration), and Preview's `view.html` and `note.js`.
@@ -126,7 +124,7 @@ User Configuration (saved in the gitignored `prefs.plist`):
 | `keyword_sticky` | text | `sticky` | Sticky notes keyword |
 | `keyword_new_sticky` | text | `newsticky` | New sticky note keyword |
 | `show_new_note` | checkbox | on | "New note in list". Off hides New note with no query; a query that matches nothing still offers New note: \<query>. |
-| `notes_folder` | folder picker | blank: `$alfred_workflow_data/notes/` | Changing it moves the notes and closes sticky notes, as its description says. |
+| `notes_folder` | folder picker | blank: `$alfred_workflow_data/notes/` | Changing it closes sticky notes and doesn't move the notes, as its description says; see [Storage](dev/docs/storage.md#changing-the-notes-folder). |
 | `font_size` | slider, 11–20 | `14` | "Default font size", for notes without a size of their own |
 | `sticky_corner_radius` | slider, 0–16 | `10` | "Sticky note corners": a sticky window's `cornerradius`, set when it opens. At most half a collapsed window's height (32 pt), as the radius can't change when the window collapses (see [Alfred UI](dev/docs/alfred-ui.md#windows)). Its own option, not the shared `corner_radius`, whose wording is about window buttons this workflow doesn't have. |
 | `default_colour` | popup, Colour 1–6 | `1` | |
@@ -136,7 +134,7 @@ Window scripts don't get these, so `list.js`, `new.js` and `open.js` write what 
 
 ## Detailed notes
 
-- [Storage](dev/docs/storage.md): the notes folder, IDs, sidecars, titles and previews, saving, empty notes, the Trash, sweeping sidecars, the example notes, and moving the notes folder.
+- [Storage](dev/docs/storage.md): the notes folder, IDs, sidecars, titles and previews, saving, empty notes, the Trash, sweeping sidecars, the example notes, and changing the notes folder.
 - [Results and new notes](dev/docs/results.md): the results list, the sticky notes list, creating notes and text as a heading.
 - [Note windows](dev/docs/windows.md): quick views and sticky notes, the routes, generated bundles and templates, window state, reopening after a restart, seamless quick views, saving, escaping Alfred's placeholders, and window positions.
 - [Window layout and controls](dev/docs/window-ui.md): the top row, keys, key hints, drop-downs, collapsing, the actions menu, font sizes, and a sticky window's first size.
@@ -155,11 +153,11 @@ Run from anywhere; each uses temporary folders from `mktemp`, deleted afterwards
 
 | Script | Tests |
 |---|---|
-| `dev/test-storage.sh` | `lib.js`'s storage functions (with `dev/test-storage.js`): loading `lib.js` from other folders and through symlinks, IDs, filenames from titles (renames on save and on listing, copies split off), the locks (held by another process, and freed when it's killed), saves (birth time, tags, modification time, racing processes, with and without renames), sidecars and their daily sweep (with sticky bundles and saved frames), the example notes (and the shipped ones' sidecars), titles and previews (Unicode, `text-rules.js`'s cases), empty notes, the Trash (`SKIP_TRASH=1` skips it; it trashes only a note it made), `fittedNoteSize`, and moving the notes folder, including to another volume on a disk image (`SKIP_VOLUME=1` skips it). About 8 s plus the move tests. |
+| `dev/test-storage.sh` | `lib.js`'s storage functions (with `dev/test-storage.js`): loading `lib.js` from other folders and through symlinks, IDs, filenames from titles (renames on save and on listing, copies split off), the locks (held by another process, and freed when it's killed), saves (birth time, tags, modification time, racing processes, with and without renames), sidecars and their daily sweep (with sticky bundles and saved frames), the example notes (and the shipped ones' sidecars), titles and previews (Unicode, `text-rules.js`'s cases), empty notes, the Trash (`SKIP_TRASH=1` skips it; it trashes only a note it made), `fittedNoteSize`, and a change of notes folder (the sidecars going along, and the notes left in the default folder). |
 | `dev/test-list.sh` | `list.js` and `new.js`: results and searching, a note named by time renamed for its title, result icons (badges, dots, the cache and its sweep), the quick bundles and when they're rebuilt, the theme stylesheet, the palette and its problems, macOS 12, the sticky notes list (sticky notes given in `scratchnstick_sticky_ids`), Reopen sticky notes (from state files written by hand), the example notes added on a first run, and the new-note keywords' results (from a private pasteboard, not the clipboard). |
 | `dev/test-window.sh` | `open.js`, `window.js`, `changed.sh` and `picker.sh`: bundles and templates in both forms and modes, escaping, saving (a renamed note keeps its state and bundle), the mode switch, ticks, colours, icons and the pickers, font sizes, collapsing, the actions menu and its actions, a closed sticky window's kept state and its forget timer (run directly, with a 1 s grace), macOS 12's windows, a new sticky note's size, saved window frames, and the page's task rule and link and image addresses, run in JXA with the vendored markdown-it. |
 
-Run the three after any change to `lib.js`, the templates or a script, with `alfred_workflow_data` set as well to cover the move checks. `dev/test-window.sh` checks the drop-downs' sizes, so update it with `NOTE_WINDOW_LAYOUT`.
+Run the three after any change to `lib.js`, the templates or a script. `dev/test-window.sh` checks the drop-downs' sizes, so update it with `NOTE_WINDOW_LAYOUT`.
 
 ### Testing in Alfred
 
@@ -204,8 +202,9 @@ Before the first release:
   - Window positions: a note left on another display, closed, and stuck again with ⌘↩ and from its quick view.
   - Preview's fades: scrolling, ↓ and Home after a click in the page, and a translucent theme.
   - The icon picker in a sticky window at its minimum width (220 pt), which it doesn't fit; perhaps raise the minimum.
+  - Changing the notes folder with sticky notes open: they close, each saved in the old folder, as the next list opens (the windows are closed from a Script Filter's run, which is only tested outside Alfred); notes then moved by hand have their colours and icons; and from the default folder, both lists start with "Your earlier notes are still in the workflow's own folder", which ↩ shows in Finder and doesn't show again.
   - Reopening: a sticky note closed with its button keeps its state with `closed` for 2 minutes, with no Reopen item meanwhile, and can be stuck again straight away; a helper killed with `kill -9` gives the item at once, ↩ reopens the note where and as it was, and ⌘↩ leaves it closed, in both lists; several notes reopen one at a time, the most recently edited on top.
-- Check on macOS 12 (in a UTM VM) the system calls the storage uses: two windows saving one note at once leave one file, a note is renamed as its title changes (including a change of case alone), and moving the notes folder works (`flock` and `renamex_np`).
+- Check on macOS 12 (in a UTM VM) the system calls the storage uses: two windows saving one note at once leave one file, and a note is renamed as its title changes (including a change of case alone) (`flock` and `renamex_np`).
 - Check reopening in real sessions (in a UTM VM): a restart, a shutdown and a logout with sticky notes open give the item straight after logging back in, and ↩ reopens them all. That confirms that `quit` runs as the session ends, that its `forget` trigger reaches Alfred or is skipped, and that `forget.sh` dies with the session.
 
 Later: see [Planned](dev/docs/planned.md) (reloading windows on changes made elsewhere, dark appearance, the workflow's own Quick Look preview, and adding files to a note).

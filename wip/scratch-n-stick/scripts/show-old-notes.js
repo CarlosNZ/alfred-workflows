@@ -1,18 +1,17 @@
 #!/usr/bin/osascript -l JavaScript
 
-// ↩ on the results list's "Can't move the notes" (the variable `move_action`
-// set to "reveal"; see notesFolderMoveOutput in lib.js): shows the folders
-// that block moving the notes folder in Finder, each selected in both the old
-// and the new notes folder, so the user can sort them out
-// (revealNotesFolderClashes). It takes no argument: it works out what blocks
-// the move from the settings and the record of where the notes are.
+// ↩ on the lists' "Your earlier notes are still in the workflow's own folder"
+// (the variable `show_old_notes`; see leftoverNotesItem in list.js): shows
+// the default notes folder in Finder, so the user can move what's there to
+// their notes folder, and records that it has, so the result isn't shown
+// again (showLeftoverNotes in lib.js).
 
 ObjC.import("Foundation");
 
 function run(argv) {
   loadLib(argv, "lib.js");
   loadLib(argv, "text-rules.js");
-  revealNotesFolderClashes();
+  showLeftoverNotes();
 }
 
 // Runs lib.js from this script's own folder, wherever the script is run from

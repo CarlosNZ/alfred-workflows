@@ -7,7 +7,7 @@
 // lib.js starts it from open.js, before the window opens; see "Sticky window
 // positions" in lib.js for why it's needed.
 //
-// It leaves the process group it was started in, as move.js does, so nothing
+// It leaves the process group it was started in, so nothing
 // that stops open.js's run stops it. It waits up to WAIT_SECONDS for the
 // window: the Alfred UI process launched with the bundle's path, and its
 // window on screen. If the window isn't at the top left given (AppKit opened

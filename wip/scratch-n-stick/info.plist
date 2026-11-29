@@ -680,15 +680,15 @@
 					</dict>
 					<dict>
 						<key>inputstring</key>
-						<string>{var:move_action}</string>
+						<string>{var:show_old_notes}</string>
 						<key>matchcasesensitive</key>
 						<false/>
 						<key>matchmode</key>
 						<integer>0</integer>
 						<key>matchstring</key>
-						<string>reveal</string>
+						<string>1</string>
 						<key>outputlabel</key>
-						<string>Reveal clash</string>
+						<string>Old notes</string>
 						<key>uid</key>
 						<string>7F3FE47A-11FE-4BE9-9213-D46A2BF21106</string>
 					</dict>
@@ -781,7 +781,7 @@
 				<key>escaping</key>
 				<integer>0</integer>
 				<key>script</key>
-				<string>exec ./scripts/reveal-clash.js</string>
+				<string>exec ./scripts/show-old-notes.js</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -1211,7 +1211,7 @@
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D0B</key>
 		<dict>
 			<key>note</key>
-			<string>Both lists' ↩ and ⌘: to the stick route, stickies.js, or the clashing folders</string>
+			<string>Both lists' ↩ and ⌘: to the stick route, stickies.js, or the notes left behind</string>
 			<key>xpos</key>
 			<real>450</real>
 			<key>ypos</key>
@@ -1272,7 +1272,7 @@
 		<key>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D30</key>
 		<dict>
 			<key>note</key>
-			<string>Notifications posted by scripts outside the flow (move.js, lib.js postNotesNotification)</string>
+			<string>Notifications posted by scripts outside the flow (lib.js postNotesNotification)</string>
 			<key>xpos</key>
 			<real>205</real>
 			<key>ypos</key>
@@ -1347,7 +1347,7 @@
 		<key>D462F00C-4732-4C0E-9880-92A674993F61</key>
 		<dict>
 			<key>note</key>
-			<string>Show the folders blocking a notes folder move</string>
+			<string>Show the notes left in the workflow's own folder</string>
 			<key>xpos</key>
 			<real>650</real>
 			<key>ypos</key>
@@ -1479,7 +1479,7 @@
 				<false/>
 			</dict>
 			<key>description</key>
-			<string>Where your notes are kept, one Markdown file each. Leave empty to keep them in the workflow's own data folder. Changing it moves everything in the folder to the new one, except hidden files, and closes any sticky notes. If the new folder already has a folder with the same name as one being moved, nothing moves until you sort that out.</string>
+			<string>Where your notes are kept, one Markdown file each. Leave empty to keep them in the workflow's own data folder. Changing it doesn't move your notes: move them to the new folder yourself, and their colours and icons follow. Any sticky notes are closed.</string>
 			<key>label</key>
 			<string>Notes folder</string>
 			<key>type</key>

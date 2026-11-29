@@ -5,12 +5,10 @@
 #
 #   dev/test-storage.sh             everything
 #   SKIP_TRASH=1 dev/test-storage.sh   without the Trash test
-#   SKIP_VOLUME=1 dev/test-storage.sh  without moving notes to another volume
 #
 # The Trash test moves one note it created to the Trash through Finder (macOS
 # asks for permission to control Finder the first time), then deletes just
-# that file from the Trash. The volume test attaches a small disk image from
-# the temporary folder, without showing it in Finder, and detaches it after.
+# that file from the Trash.
 
 setopt err_return pipe_fail no_unset
 here=${0:A:h}
@@ -18,7 +16,6 @@ workflow=${here:h}
 runner=$here/test-storage.js
 tmp=$(mktemp -d "${${TMPDIR:-/tmp}%/}/scratchnstick-test.XXXXXX")
 cleanup() {
-  [[ -d $tmp/volume ]] && hdiutil detach -quiet -force "$tmp/volume" 2>/dev/null
   [[ $tmp == */scratchnstick-test.* ]] && chmod -R u+w "$tmp" && rm -rf -- "$tmp"
 }
 trap cleanup EXIT
@@ -89,62 +86,30 @@ for round in create overwrite; do
   if (( leftovers == 0 )); then ok "titled, $round: no temporary files left"; else fail "titled, $round: $leftovers temporary files left"; fi
 done
 
-print "\n# move.js and the move started by list.js"
-mv=$tmp/movejs
-mkdir -p "$mv/data/notes" "$mv/cache" "$mv/new"
-print -rn "Moved by move.js" > "$mv/data/notes/a.md"
+print "\n# A change of notes folder, noticed by list.js"
+mv=$tmp/change
+mkdir -p "$mv/data/notes/.scratchnstick" "$mv/cache" "$mv/new"
+print -rn "Left behind" > "$mv/data/notes/a.md"
+print -rn '{"colour":3}' > "$mv/data/notes/.scratchnstick/moved.json"
+print -rn "Moved by hand" > "$mv/new/moved.md"
 # The example notes count as added, so list.js lists only these notes.
 print -r -- "{\"lastNotesFolder\": \"$mv/data/notes\", \"examplesInstalled\": \"2026-01-01T00:00:00+13:00\"}" > "$mv/data/state.json"
 record() { plutil -extract lastNotesFolder raw -o - "$mv/data/state.json" }
-movejs() { env alfred_workflow_data=$mv/data alfred_workflow_cache=$mv/cache "$workflow/scripts/move.js" "$@" }
 expect() { if [[ $2 == "$3" ]]; then ok "$1"; else fail "$1: got '$2', expected '$3'"; fi }
-movejs "$mv/data/notes" "$mv/new"
-expect "the note moved" "$(cat "$mv/new/a.md" 2>&1)" "Moved by move.js"
-expect "the record is the new folder" "$(record)" "$mv/new"
-expect "the old default folder, left empty, is removed" "$([[ -e $mv/data/notes ]] && print kept || print removed)" "removed"
-expect "the lock is released, and there's no failure" "$(ls -A "$mv/cache")" "locks"
-
-mkdir -p "$mv/locked"; chmod 555 "$mv/locked"
-print -rn "Can't move" > "$mv/new/b.md"
-movejs "$mv/new" "$mv/locked"
-expect "a failed move: its failure is recorded, naming the file" "$(grep -c '"error":"Can.t move [^"]*b.md' "$mv/cache/move-failure.json" 2>&1)" "1"
-expect "…the record still names the old folder, and there's the failure" "$(record) $(ls -A "$mv/cache" | tr '\n' ' ')" "$mv/new locks move-failure.json "
-chmod 755 "$mv/locked"; rm -f "$mv/cache/move-failure.json"
-
-"$runner" hold-lock "$mv/cache/locks/move" 30 > "$mv/held" & holder=$!
-for i in {1..100}; do [[ -s $mv/held ]] && break; sleep 0.05; done
-movejs "$mv/new" "$mv/locked"
-expect "the lock held by another process: move.js does nothing" "$(ls -A "$mv/locked") $(record)" " $mv/new"
-kill -9 $holder; wait $holder 2>/dev/null || true
-
-listjs() { (cd "$tmp" && env alfred_workflow_data=$mv/data alfred_workflow_cache=$mv/cache notes_folder=$1 "$workflow/scripts/list.js" "") }
-out=$(listjs "$mv/locked")
-expect "list.js after a change of folder: Moving notes…, rerun" "$(print -r -- $out | grep -o '"rerun":0.5,"items":\[{"title":"Moving notes…"')" '"rerun":0.5,"items":[{"title":"Moving notes…"'
-for i in {1..50}; do [[ $(record) == "$mv/locked" ]] && break; sleep 0.1; done
-expect "…the move it started in the background finishes" "$(record) $(cd "$mv/locked" && print -r -- *)" "$mv/locked a.md b.md"
-expect "…then list.js lists the notes" "$(listjs "$mv/locked" | grep -o '"title":"[^"]*"' | tr '\n' ' ')" '"title":"New note" "title":"Can'"'"'t move" "title":"Moved by move.js" '
-expect "…and sweeps the sidecars, recording the day in the state, which keeps the record" "$(plutil -extract lastSidecarSweep raw -o - "$mv/data/state.json" | cut -c1-10) $(record)" "$(date +%F) $mv/locked"
+listjs() { (cd "$tmp" && env alfred_workflow_data=$mv/data alfred_workflow_cache=$mv/cache notes_folder=$1 "$workflow/scripts/list.js" "${2:-}" ${3:-}) }
+titles() { grep -o '"title":"[^"]*"' | tr '\n' ' ' }
+leftover='"title":"Your earlier notes are still in the workflow'"'"'s own folder"'
+expect "list.js after a change of folder: the new folder's notes, after where the earlier ones are" "$(listjs "$mv/new" | titles)" "$leftover \"title\":\"New note\" \"title\":\"Moved by hand\" "
+expect "…the record is the new folder, and the notes left behind stay" "$(record) $(cat "$mv/data/notes/a.md")" "$mv/new Left behind"
+expect "…the sidecars went along, so a note moved by hand has its colour" "$([[ -e $mv/data/notes/.scratchnstick ]] && print left || print gone) $(plutil -extract colour raw -o - "$mv/new/.scratchnstick/moved.json")" "gone 3"
+expect "…↩ on the first result sets show_old_notes, with no arg" "$(listjs "$mv/new" | grep -o '"arg":"","variables":{"show_old_notes":"1"}')" '"arg":"","variables":{"show_old_notes":"1"}'
+expect "the sticky notes list has it too" "$(listjs "$mv/new" "" stickies | titles)" "$leftover "
+expect "with a query: not shown" "$(listjs "$mv/new" moved | titles)" '"title":"Moved by hand" '
+expect "…it sweeps the sidecars, recording the day in the state, which keeps the record" "$(plutil -extract lastSidecarSweep raw -o - "$mv/data/state.json" | cut -c1-10) $(record)" "$(date +%F) $mv/new"
 expect "a missing notes folder: Missing notes folder" "$(listjs "$mv/missing" | grep -o '"title":"[^"]*","subtitle":"[^"]*"')" "\"title\":\"Missing notes folder\",\"subtitle\":\"$mv/missing\""
-
-# A folder in both the old and the new notes folder blocks the move.
-mkdir -p "$mv/locked/attachments" "$mv/blocked/attachments"
-print -rn "In attachments" > "$mv/locked/attachments/pic.png"
-expect "list.js, a folder in both: Can't move the notes, with ↩ revealing them" "$(listjs "$mv/blocked" | grep -o '"title":"Can.t move the notes[^"]*","subtitle":"[^"]*"\|"move_action":"reveal"' | tr '\n' ' ')" "\"title\":\"Can't move the notes: “attachments” is in both folders\",\"subtitle\":\"↩ Show them in Finder, then rename or remove one\" \"move_action\":\"reveal\" "
-expect "new.js, a folder in both: Can't move the notes, saying where to look" "$((cd "$tmp" && env alfred_workflow_data=$mv/data alfred_workflow_cache=$mv/cache notes_folder=$mv/blocked "$workflow/scripts/new.js" "") | grep -o '"subtitle":"[^"]*","valid":false')" '"subtitle":"Open the notes list to show them in Finder","valid":false'
-expect "…nothing moved, and the record stays" "$(record) $(cd "$mv/locked" && print -r -- *)" "$mv/locked a.md attachments b.md"
-rmdir "$mv/blocked/attachments"
-expect "once it's sorted out, list.js starts the move" "$(listjs "$mv/blocked" | grep -o '"title":"Moving notes…"')" '"title":"Moving notes…"'
-for i in {1..50}; do [[ $(record) == "$mv/blocked" ]] && break; sleep 0.1; done
-expect "…which moves the folder with the notes" "$(record) $(cd "$mv/blocked" && print -r -- *) $(cat "$mv/blocked/attachments/pic.png")" "$mv/blocked a.md attachments b.md In attachments"
-
-if [[ -n ${SKIP_VOLUME:-} ]]; then
-  print "\n# Moving notes to another volume: skipped (SKIP_VOLUME)"
-else
-  hdiutil create -quiet -size 16m -fs APFS -volname ScratchnStickTest "$tmp/volume.dmg"
-  hdiutil attach -quiet -nobrowse -mountpoint "$tmp/volume" "$tmp/volume.dmg"
-  "$runner" move-volume "$tmp" "$tmp/volume" || (( failures++ )) || true
-  hdiutil detach -quiet "$tmp/volume"
-fi
+expect "…and the record stays" "$(record)" "$mv/new"
+rm "$mv/data/notes/a.md"
+expect "nothing left in the default folder: not shown" "$(listjs "$mv/new" | titles)" '"title":"New note" "title":"Moved by hand" '
 
 if [[ -n ${SKIP_TRASH:-} ]]; then
   print "\n# Trash: skipped (SKIP_TRASH)"

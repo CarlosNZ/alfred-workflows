@@ -754,9 +754,8 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
 // sticky window bundles and saved frames of notes long gone
 // (sweepStickyBundles), once a day: when the last sweep, recorded in the
 // workflow's state, was on another local date. Returns the sweeps' results
-// together, or null if there was no sweep. The results list calls it once
-// checkNotesFolderMove says the notes are ready, so `store` is the folder the
-// state records. `defaults` is sweepStickyBundles'.
+// together, or null if there was no sweep. The results list calls it after
+// followNotesFolder, so `store` is the folder the state records. `defaults` is sweepStickyBundles'.
 function sweepSidecarsDaily(store, { now = new Date(), variable = workflowVariable, defaults } = {}) {
   const last = parseDate(readWorkflowState(variable).lastSidecarSweep);
   const day = (date) => formatNoteId(date).slice(0, 8);
@@ -809,150 +808,94 @@ function installExamplesOnce(store, workflowFolder, { now = new Date(), variable
 }
 
 // ---------------------------------------------------------------------------
-// Moving the notes folder
+// A change of notes folder
 //
-// Alfred runs nothing when a setting changes, so the notes move on the next
-// run (see "Moving the notes folder" in dev/docs/storage.md). The scripts
-// that read the setting (list.js, new.js, open.js) call checkNotesFolderMove
-// first. It compares the folder the notes were last in, recorded per Mac in
-// the data folder, with the folder the setting gives, and when they differ
-// starts scripts/move.js in the background, which closes the sticky windows
-// and moves the notes (moveNotes). A move holds a lock, <cache>/locks/move,
-// while it runs, and one that fails leaves <cache>/move-failure.json saying
-// why.
+// The notes are the user's to move: when the `notes_folder` setting changes,
+// the workflow reads the folder it names, and leaves the notes where they
+// are (see "Changing the notes folder" in dev/docs/storage.md). Alfred runs
+// nothing when a setting changes, so the scripts that read the setting
+// (list.js, new.js, open.js) call followNotesFolder first, which compares the
+// folder the notes were last in, recorded per Mac in the data folder, with
+// the folder the setting gives.
 
+// The prefix of the hidden name a copy has until it's complete (copyFileTo).
 const MOVE_TEMP_PREFIX = ".scratchnstick-move-";
-// A folder being copied to another volume is renamed in `from` to this
-// prefix and its name while it's in transit (see moveFolderTo).
-const MOVE_TRANSIT_PREFIX = ".scratchnstick-moving-";
-const MOVE_RERUN_SECONDS = 0.5;
 
-// Whether the notes can be used in the folder the settings give, starting a
-// move if they have to move there first. Returns:
-//   { status: "ready" }    nothing to move: notesFolder() is the folder (and
-//                          throws if a configured folder is missing)
-//   { status: "moving" }   a move is running, or has just been started
-//   { status: "failed", error }
-//                          the last try at this move failed. Only with
-//                          `showFailure`, for a Script Filter, and only once
-//                          per try: the failure's record is marked as shown,
-//                          so the next run tries again.
-//   { status: "blocked", from, to, clashes }
-//                          a folder in `from` has a name already taken in
-//                          `to` (notesFolderClashes), so nothing moves until
-//                          the user sorts it out; every run says so
-// With no record yet, the current folder is recorded and nothing moves. A
-// missing old folder has nothing to move, so the record changes to the new
-// one; a missing new folder leaves the record as it is, and the move waits
-// until the folder exists. A missing old folder posts a notification here,
-// as nothing else says why the list is empty, and so does a blocked move,
-// saying in full what blocks it: with `showFailure` once for each clash (a
-// record of the last one notified, <cache>/move-blocked.json, goes once
-// nothing clashes), and without it (a route with no list) every time.
-// `start(from, to)` starts the move and `notify(text)` posts a notification;
-// both are replaceable for tests.
-function checkNotesFolderMove({
-  workflowFolder,
-  showFailure = false,
-  start = (from, to) => startNotesMove(workflowFolder, from, to),
-  notify = (text) => postNotesNotification(text, variable),
-  variable = workflowVariable,
-}) {
-  if (isMoveLockHeld(variable)) return { status: "moving" };
+// Notices a change of notes folder, and returns whether there was one. On a
+// change it closes the sticky windows (`quit`, replaceable for tests), which
+// save their notes into the old folder as they close, so none keeps saving
+// there; takes the old folder's sidecars along (moveSidecars); and records
+// the new folder, last, so a run stopped part way (Alfred stops a Script
+// Filter's run on the next keystroke) is done again by the next. With no
+// record yet, the folder is only recorded. A configured folder that's
+// missing (an unmounted volume, say) changes nothing: the record stays until
+// the folder is there.
+function followNotesFolder(variable = workflowVariable, { quit = () => quitStickyNoteWindows({ variable }) } = {}) {
   const to = configuredNotesFolder(variable);
   if (!variable("notes_folder").trim()) ensureFolder(to, true);
-  if (!isFolderPath(to)) return { status: "ready" };
+  if (!isFolderPath(to)) return false;
   const from = readLastNotesFolder(variable);
-  if (from === null || isSameFolder(from, to)) {
+  if (from !== null && isSameFolder(from, to)) {
     if (from !== to) writeLastNotesFolder(to, variable);
-    return { status: "ready" };
+    return false;
   }
-  if (!isFolderPath(from)) {
-    writeLastNotesFolder(to, variable);
-    notify(
-      `Your notes are now kept in ${notesFolderName(to, variable)}. No notes were moved, as the old folder, ${notesFolderName(from, variable)}, wasn't found.`,
-    );
-    return { status: "ready" };
-  }
-  const clashes = notesFolderClashes(from, to);
-  const blockedPath = `${workflowCacheFolder(variable)}/move-blocked.json`;
-  if (clashes.length > 0) {
-    // A list runs on every keystroke, so it notifies once for each clash;
-    // a route with no list notifies every time, as nothing else says why
-    // nothing happened.
-    const blocked = JSON.stringify({ from, to, clashes });
-    const known = JSON.stringify(readJsonObject(blockedPath));
-    if (!showFailure || known !== blocked) {
-      const text = `Can't move your notes to ${notesFolderName(to, variable)}: ${notesFolderClashText(clashes, "it")}. Rename or remove one, and the move goes ahead.`;
-      notify(showFailure ? text : `${text} The notes list can show both in Finder.`);
+  if (from !== null) {
+    try {
+      quit();
+      moveSidecars(from, to);
+    } catch (e) {
+      // The notes are read from the new folder all the same.
+      console.log(e.message);
     }
-    if (showFailure && known !== blocked) {
-      ensureFolder(workflowCacheFolder(variable), true);
-      writeFileAtomically(blockedPath, blocked + "\n");
-    }
-    return { status: "blocked", from, to, clashes };
   }
-  if ($.NSFileManager.defaultManager.fileExistsAtPath(blockedPath)) removeFile(blockedPath);
-  const failure = readMoveFailure(variable);
-  if (showFailure && failure && failure.from === from && failure.to === to && !failure.shown) {
-    writeMoveFailure(Object.assign(failure, { shown: true }), variable);
-    return { status: "failed", error: String(failure.error) };
-  }
-  start(from, to);
-  return { status: "moving" };
+  updateWorkflowState({ lastNotesFolder: to, leftoverNotesShown: false }, variable);
+  return from !== null;
 }
 
-// A Script Filter's output while the notes can't be listed because of a move
-// (see checkNotesFolderMove): "Moving notes…", rerun until the move has
-// finished, why the last try failed, or what blocks it. With `canReveal` (the
-// notes list and the sticky notes list), ↩ on a blocked move's result shows
-// the clashing folders in Finder: it sets `move_action` to "reveal", which
-// the lists' Conditional sends to scripts/reveal-clash.js. The new-note list's ↩ goes straight to a window,
-// so there it only says where to look.
-function notesFolderMoveOutput(move, { canReveal = false } = {}) {
-  if (move.status === "moving") {
-    return JSON.stringify({
-      rerun: MOVE_RERUN_SECONDS,
-      items: [
-        { title: "Moving notes…", subtitle: "To the notes folder set in the workflow's configuration", valid: false },
-      ],
-    });
-  }
-  if (move.status === "blocked") {
-    // Short enough to read in Alfred's window: the notification has the rest.
-    const names = move.clashes.map((name) => `“${name}”`);
-    const which =
-      names.length === 1
-        ? `${names[0]} is`
-        : names.length === 2
-          ? `${names[0]} and ${names[1]} are`
-          : `${names[0]} and ${names.length - 1} more are`;
-    const title = `Can't move the notes: ${which} in both folders`;
-    if (!canReveal) {
-      return JSON.stringify({ items: [{ title, subtitle: "Open the notes list to show them in Finder", valid: false }] });
-    }
-    const none = { valid: false };
-    return JSON.stringify({
-      items: [
-        {
-          title,
-          subtitle: "↩ Show them in Finder, then rename or remove one",
-          arg: "",
-          variables: { move_action: "reveal" },
-          mods: { cmd: none, alt: none, ctrl: none },
-        },
-      ],
-    });
-  }
-  return JSON.stringify({ items: [{ title: "Couldn't move the notes", subtitle: move.error, valid: false }] });
+// Moves the sidecars folder of the notes folder `from` into `to`, if `to`
+// has none, and returns whether it did. Finder hides the folder, so someone
+// moving their notes by hand leaves it behind, and with it each note's
+// colour, icon, font size and whether it's sticky. Sidecars that arrive
+// before their notes wait for them, for as long as a trashed note's are kept
+// (see sweepSidecars). With a sidecars folder in both, `to`'s is taken to be
+// the right one, and `from`'s stays as it is. The copy has its name only once
+// it's complete (copyFileTo), and the old folder is deleted after that, so a
+// run stopped part way loses nothing.
+function moveSidecars(from, to) {
+  const source = `${from}/${META_FOLDER}`;
+  const dest = `${to}/${META_FOLDER}`;
+  if (!isFolderPath(source) || itemType(dest) !== null) return false;
+  removeMoveTemps(to);
+  copyFileTo(source, dest);
+  removeFile(source);
+  return true;
 }
 
-// What blocks a move, from notesFolderClashes' names: `subject` "already has
-// a folder named “attachments”", or "folders named “a” and “b”".
-function notesFolderClashText(clashes, subject) {
-  const names = clashes.map((name) => `“${name}”`);
-  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `${subject ? `${subject} ` : ""}already has ${names.length === 1 ? "a folder" : "folders"} named ${list}`;
+// The default notes folder, if the notes are kept somewhere else and it
+// still has something in it that Finder shows: notes from before the setting
+// was changed, in a folder most people couldn't find. Null otherwise, and
+// once the user has been shown it (showLeftoverNotes), until the setting
+// next changes.
+function leftoverNotesFolder(variable = workflowVariable) {
+  if (!variable("notes_folder").trim()) return null;
+  const folder = defaultNotesFolder(variable);
+  if (!folderNames(folder).some((name) => !name.startsWith("."))) return null;
+  if (readWorkflowState(variable).leftoverNotesShown === true) return null;
+  return isSameFolder(folder, configuredNotesFolder(variable)) ? null : folder;
+}
+
+// Shows the default notes folder in Finder (`open`, replaceable for tests),
+// for ↩ on the lists' result about notes left there (see leftoverNotesFolder
+// and scripts/show-old-notes.js), and records that it has, so the result
+// isn't shown again.
+function showLeftoverNotes(variable = workflowVariable, open = openInFinder) {
+  open(defaultNotesFolder(variable));
+  updateWorkflowState({ leftoverNotesShown: true }, variable);
+}
+
+function openInFinder(path) {
+  ObjC.import("AppKit");
+  $.NSWorkspace.sharedWorkspace.openURL($.NSURL.fileURLWithPath(path));
 }
 
 // A Script Filter's result for an error opening the notes folder.
@@ -961,17 +904,10 @@ function notesFolderErrorItem(error) {
   return { title: "Can't open the notes folder", subtitle: error.message, valid: false };
 }
 
-// Starts scripts/move.js in the background (see launchInBackground), with
-// the workflow's variables, so Alfred doesn't wait for it.
-function startNotesMove(workflowFolder, from, to) {
-  launchInBackground("/usr/bin/osascript", ["-l", "JavaScript", `${workflowFolder}/scripts/move.js`, from, to]);
-}
-
 // Posts a notification from the workflow, through its "notify" External
 // Trigger and Post Notification object, so it comes from Alfred with the
 // workflow's icon, as the Trash's does: for scripts outside Alfred's flow of
-// objects (move.js, checkNotesFolderMove, open.js, and a window's Move to
-// Trash). The AppleScript call runs in a process of its own, and the text is
+// objects (open.js, and a window's Move to Trash). The AppleScript call runs in a process of its own, and the text is
 // passed as an argument, never pasted into the script. Nothing waits for it
 // unless `wait` is set, so a script running inside Alfred (a Script Filter,
 // or a quick view's) never waits on Alfred while Alfred waits on it. A sticky
@@ -1029,35 +965,6 @@ function noteTrashFailedMessage(error) {
   return `Couldn't move the note to the Trash: ${error.message}`;
 }
 
-// What a finished move's notification says, from moveNotes' result: the
-// notes that were already in the new folder count as moved, as they're
-// there now, and so do other files.
-function notesMovedMessage(result, to, variable = workflowVariable) {
-  const notes = result.moved + result.duplicates;
-  const others = result.others || 0;
-  const place = notesFolderName(to, variable);
-  if (notes + others === 0) return `Your notes are now kept in ${place}. There were no notes to move.`;
-  const count = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
-  let moved = count(notes, "note", "notes");
-  if (notes === 0) moved = count(others, "item", "items");
-  else if (others > 0) moved += ` and ${count(others, "other item", "other items")}`;
-  const renamed = result.renamed.length;
-  if (renamed === 0) return `Moved ${moved} to ${place}.`;
-  return `Moved ${moved} to ${place}. ${renamed === 1 ? "1 was" : `${renamed} were`} renamed, as ${renamed === 1 ? "its name was" : "their names were"} taken there.`;
-}
-
-// A notes folder as a notification names it: "the workflow's data folder"
-// for the default one, otherwise its path with ~ for the home folder.
-function notesFolderName(folder, variable = workflowVariable) {
-  let isDefault = false;
-  try {
-    isDefault = folder === defaultNotesFolder(variable);
-  } catch (e) {
-    // No data folder: not the default.
-  }
-  return isDefault ? "the workflow's data folder" : $(folder).stringByAbbreviatingWithTildeInPath.js;
-}
-
 // Starts a program that runs on its own, with its input and output on
 // /dev/null, so nothing waits for it. It inherits the environment, and so
 // the workflow's variables.
@@ -1111,7 +1018,9 @@ function workflowCacheFolder(variable) {
 
 // The workflow's state on this Mac, kept in `state.json` in the data folder,
 // which is local to each Mac: `lastNotesFolder`, the folder the notes were
-// last in (see checkNotesFolderMove), `lastSidecarSweep`, when sidecars were
+// last in, and `leftoverNotesShown`, whether the user has been shown the
+// notes left in the default folder (see followNotesFolder and
+// leftoverNotesFolder), `lastSidecarSweep`, when sidecars were
 // last swept (see sweepSidecarsDaily), and `examplesInstalled`, when the
 // example notes were added (see installExamplesOnce). {} if it's missing or
 // can't be read.
@@ -1155,70 +1064,9 @@ function fileIdentity(path) {
   return `${attributes.objectForKey("NSFileSystemNumber").js}:${attributes.objectForKey("NSFileSystemFileNumber").js}`;
 }
 
-function volumeIdentity(path) {
-  const attributes = $.NSFileManager.defaultManager.attributesOfItemAtPathError(
-    $(path).stringByResolvingSymlinksInPath,
-    null,
-  );
-  return attributes.isNil() ? null : attributes.objectForKey("NSFileSystemNumber").js;
-}
-
-// The move lock (see "Locks"), held while a move runs. A process holds it
-// only for the length of one move, as only move.js takes it.
-function moveLockPath(variable) {
-  return `${workflowCacheFolder(variable)}/locks/move`;
-}
-
-// The move lock's handle while this process holds it.
-let moveLockHandle = null;
-
-// Whether a move holds the lock: this process, or another, which a try for
-// the lock that fails shows. A try that succeeds lets go at once.
-function isMoveLockHeld(variable = workflowVariable) {
-  if (moveLockHandle !== null) return true;
-  const path = moveLockPath(variable);
-  if (!$.NSFileManager.defaultManager.fileExistsAtPath(path)) return false;
-  const handle = takeFileLock(path);
-  releaseFileLock(handle);
-  return handle === null;
-}
-
-// Takes the lock for this process and returns whether it did. It waits a
-// little, as another process checking whether the lock is held
-// (isMoveLockHeld) holds it for an instant.
-function takeMoveLock(variable = workflowVariable) {
-  if (moveLockHandle !== null) return false;
-  moveLockHandle = takeFileLock(moveLockPath(variable), { timeout: 100 });
-  return moveLockHandle !== null;
-}
-
-// Releases the lock, if this process holds it.
-function releaseMoveLock() {
-  releaseFileLock(moveLockHandle);
-  moveLockHandle = null;
-}
-
 function isProcessAlive(pid) {
   ObjC.import("signal");
   return $.kill(pid, 0) === 0;
-}
-
-// The record of a failed move, { from, to, error, shown }, or null: `shown`
-// once a Script Filter has shown it. It stays until a move succeeds, so a
-// retry that fails the same way doesn't notify again (see move.js).
-function readMoveFailure(variable = workflowVariable) {
-  return readJsonObject(`${workflowCacheFolder(variable)}/move-failure.json`);
-}
-
-function writeMoveFailure(failure, variable = workflowVariable) {
-  const cache = workflowCacheFolder(variable);
-  ensureFolder(cache, true);
-  writeFileAtomically(`${cache}/move-failure.json`, JSON.stringify(failure) + "\n");
-}
-
-function removeMoveFailure(variable = workflowVariable) {
-  const path = `${workflowCacheFolder(variable)}/move-failure.json`;
-  if ($.NSFileManager.defaultManager.fileExistsAtPath(path)) removeFile(path);
 }
 
 // Asks the sticky windows of the notes with `ids` (by default, every sticky
@@ -1247,143 +1095,6 @@ function quitStickyNoteWindows({ ids = null, variable = workflowVariable, timeou
   }
 }
 
-// Moves everything Finder shows in the folder `from` into the folder `to`:
-// the notes with their sidecars, other files and subfolders. Returns
-// { moved, others, renamed, duplicates }: the number of notes moved, the
-// number of other items moved (counting a file already in `to`, as it's there
-// now), the [old name, new name] of the notes (by ID) and files renamed, and
-// the number of notes already in `to`. Hidden items (isHiddenItem) stay where
-// they are, apart from the sidecars in .scratchnstick.
-//
-// - The notes are the files the results list shows (see list in noteStore),
-//   with or without a sidecar. A note whose ID is taken in `to`, by a note in
-//   any extension case and Unicode normalization or by a sidecar, gets the
-//   next free suffix, as newId gives (foo-2, foo-3), keeping its extension's
-//   case, and its sidecar is renamed with it.
-// - A note with the same text as the note of the same ID in `to` is only
-//   deleted from `from`; its sidecar moves if that note has none.
-// - Any other file is treated the same way, by name: one whose name is taken
-//   in `to` by an identical file is only deleted from `from`; otherwise it
-//   gets the next free name (freeFileName: pic-2.png). A symbolic link moves
-//   as the link.
-// - A folder (a package too) moves whole. Folders aren't merged: the caller
-//   checks first that no folder's name is taken in `to` (notesFolderClashes),
-//   and moving one whose name is taken throws.
-// - Sidecars without a note are deleted, with the rest of `from`'s
-//   .scratchnstick, once every note has moved.
-//
-// It works one item at a time, and a note by copying its sidecar, then moving
-// the note, then deleting the old sidecar, so it can be stopped at any point
-// and run again to finish. A sidecar in `to` with exactly the text of the
-// note's own is the copy made by a move that was stopped, and doesn't count
-// as taking the note's ID; likewise a file stopped between its copy and its
-// deletion is identical to its copy. Within a volume a note, file or folder
-// is renamed, and a sidecar's copy is a hard link, made in one step; across
-// volumes they're copied (see copyFileTo), a folder by way of a hidden name
-// marking it in transit (see moveFolderTo). Throws on the first item it
-// can't move, naming it.
-function moveNotes(from, to) {
-  const fm = $.NSFileManager.defaultManager;
-  const fromMeta = `${from}/${META_FOLDER}`;
-  const toMeta = `${to}/${META_FOLDER}`;
-  const target = noteStore(to);
-  const sameVolume = volumeIdentity(from) === volumeIdentity(to);
-  removeMoveTemps(to);
-  removeMoveTemps(toMeta);
-
-  // The IDs of the notes in `to`, in NFC, so a note whose name is in the
-  // other normalization counts. fileExistsAtPath covers the rest on a
-  // case-insensitive volume, where Foo.md and foo.MD are one file.
-  const targetIds = new Set(
-    folderNames(to)
-      .map(noteIdFromFileName)
-      .filter((id) => id !== null)
-      .map((id) => id.normalize("NFC")),
-  );
-  const noteTaken = (id) => targetIds.has(id.normalize("NFC")) || fm.fileExistsAtPath(`${to}/${id}${NOTE_EXTENSION}`);
-  const freeId = (id, meta) => {
-    for (let n = 1; ; n++) {
-      const candidate = n === 1 ? id : `${id}-${n}`;
-      if (noteTaken(candidate)) continue;
-      const sidecar = `${toMeta}/${candidate}.json`;
-      if (!fm.fileExistsAtPath(sidecar) || (meta !== null && readText(sidecar) === readText(meta))) return candidate;
-    }
-  };
-  let toMetaReady = false;
-  const copySidecar = (meta, dest) => {
-    if (!toMetaReady) ensureFolder(toMeta, false);
-    toMetaReady = true;
-    if (!sameVolume) return copyFileTo(meta, dest);
-    const error = $();
-    if (!fm.linkItemAtPathToPathError(meta, dest, error))
-      throw new Error(`Can't copy ${meta} to ${dest}: ${errorText(error)}`);
-  };
-
-  const moveFile = (path, dest) => {
-    if (sameVolume) return moveFileTo(path, dest);
-    copyFileTo(path, dest);
-    removeFile(path);
-  };
-
-  const result = { moved: 0, others: 0, renamed: [], duplicates: 0 };
-  for (const name of folderNames(from)) {
-    const path = `${from}/${name}`;
-    if (name === META_FOLDER) continue;
-    if (name.startsWith(MOVE_TRANSIT_PREFIX)) {
-      finishFolderMove(path, `${to}/${name.slice(MOVE_TRANSIT_PREFIX.length)}`);
-      result.others++;
-      continue;
-    }
-    const id = noteIdFromFileName(name);
-    if (id === null || !isRegularFile(path)) {
-      if (isHiddenItem(path)) continue;
-      if (itemType(path) === "NSFileTypeDirectory") {
-        moveFolderTo(path, `${to}/${name}`, sameVolume);
-        result.others++;
-        continue;
-      }
-      const taken = `${to}/${name}`;
-      if (itemType(taken) !== null && fm.contentsEqualAtPathAndPath(path, taken)) {
-        removeFile(path);
-        result.others++;
-        continue;
-      }
-      const newName = freeFileName(to, name);
-      moveFile(path, `${to}/${newName}`);
-      result.others++;
-      if (newName !== name) result.renamed.push([name, newName]);
-      continue;
-    }
-    const meta = `${fromMeta}/${id}.json`;
-    const hasMeta = fm.fileExistsAtPath(meta);
-
-    if (noteTaken(id)) {
-      const text = readText(path);
-      if (text !== null && text === readText(target.notePath(id))) {
-        if (hasMeta && !fm.fileExistsAtPath(`${toMeta}/${id}.json`)) copySidecar(meta, `${toMeta}/${id}.json`);
-        removeFile(path);
-        if (hasMeta) removeFile(meta);
-        result.duplicates++;
-        continue;
-      }
-    }
-
-    const newId = freeId(id, hasMeta ? meta : null);
-    if (hasMeta && !fm.fileExistsAtPath(`${toMeta}/${newId}.json`)) copySidecar(meta, `${toMeta}/${newId}.json`);
-    moveFile(path, `${to}/${newId}${name.slice(id.length)}`);
-    if (hasMeta) removeFile(meta);
-    targetIds.add(newId.normalize("NFC"));
-    result.moved++;
-    if (newId !== id) result.renamed.push([id, newId]);
-  }
-
-  if (fm.fileExistsAtPath(fromMeta)) {
-    const error = $();
-    if (!fm.removeItemAtPathError(fromMeta, error)) throw new Error(`Can't delete ${fromMeta}: ${errorText(error)}`);
-  }
-  return result;
-}
-
 // Moves a file to `dest`, which must not exist: it fails rather than replace
 // a file.
 function moveFileTo(source, dest) {
@@ -1393,103 +1104,12 @@ function moveFileTo(source, dest) {
   }
 }
 
-// Moves the folder `source` to `dest`, which must not exist (moveNotes). On
-// the same volume (`sameVolume`) it's one rename. Across volumes it's first
-// renamed beside itself to a hidden name marking it in transit
-// (MOVE_TRANSIT_PREFIX), then copied and deleted (finishFolderMove), so a
-// move stopped part way finds the marker on its next run and finishes it.
-function moveFolderTo(source, dest, sameVolume) {
-  if (sameVolume) return moveFileTo(source, dest);
-  if (itemType(dest) !== null) throw new Error(`Can't move ${source} to ${dest}: something there has that name`);
-  const transit = `${$(source).stringByDeletingLastPathComponent.js}/${MOVE_TRANSIT_PREFIX}${$(source).lastPathComponent.js}`;
-  moveFileTo(source, transit);
-  finishFolderMove(transit, dest);
-}
-
-// Finishes moving a folder marked in transit, `transit` (see moveFolderTo),
-// to `dest`: copies it there (copyFileTo), then deletes it. A `dest` that's
-// already there is the copy made by a move stopped before the deletion if
-// its contents are the same, and then the folder is only deleted; anything
-// else there is the user's, so the folder goes back to its own name and the
-// move stops, leaving notesFolderClashes to name it.
-function finishFolderMove(transit, dest) {
-  if (itemType(dest) !== null) {
-    if (!$.NSFileManager.defaultManager.contentsEqualAtPathAndPath(transit, dest)) {
-      const name = $(transit).lastPathComponent.js.slice(MOVE_TRANSIT_PREFIX.length);
-      const source = `${$(transit).stringByDeletingLastPathComponent.js}/${name}`;
-      moveFileTo(transit, source);
-      throw new Error(`Can't move ${source} to ${dest}: something there has that name`);
-    }
-  } else {
-    copyFileTo(transit, dest);
-  }
-  removeFile(transit);
-}
-
-// The first of `name`, then `name` with -2, -3… before its extension
-// (pic-2.png, README-2), that nothing in `folder` has, by the rules of its
-// volume (case and Unicode normalization).
-function freeFileName(folder, name) {
-  const extension = $(name).pathExtension.js;
-  const stem = extension ? name.slice(0, -(extension.length + 1)) : name;
-  for (let n = 1; ; n++) {
-    const candidate = n === 1 ? name : `${stem}-${n}${extension ? `.${extension}` : ""}`;
-    if (itemType(`${folder}/${candidate}`) === null) return candidate;
-  }
-}
-
-// Whether Finder hides an item, which a move leaves where it is: a name
-// starting with ".", or the hidden flag (chflags hidden, as on a custom
-// folder icon's Icon\r file), as NSURLIsHiddenKey reports.
-function isHiddenItem(path) {
-  if ($(path).lastPathComponent.js.startsWith(".")) return true;
-  const value = Ref();
-  const url = $.NSURL.fileURLWithPath(path);
-  return Boolean(url.getResourceValueForKeyError(value, $.NSURLIsHiddenKey, null)) && ObjC.unwrap(value[0]) === true;
-}
-
 // An item's NSFileType ("NSFileTypeRegular", "NSFileTypeDirectory",
 // "NSFileTypeSymbolicLink"…), not following a symbolic link, or null if
 // there's nothing at `path`.
 function itemType(path) {
   const attributes = $.NSFileManager.defaultManager.attributesOfItemAtPathError(path, null);
   return attributes.isNil() ? null : attributes.objectForKey("NSFileType").js;
-}
-
-// The names of the folders in `from` that a move can't put in `to`, as
-// something there already has the name, by the rules of `to`'s volume (case
-// and Unicode normalization), sorted. Every visible folder moves (see
-// moveNotes), packages too, so each one is checked; hidden items stay, so
-// they never clash, nor does a folder a stopped move left in transit, whose
-// name is hidden. Names are first matched case- and normalization-blind
-// against a listing of `to`, so only likely clashes are checked on disk.
-function notesFolderClashes(from, to) {
-  const fold = (name) => name.normalize("NFC").toLowerCase();
-  const inTo = new Set(folderNames(to).map(fold));
-  return folderNames(from)
-    .filter((name) => inTo.has(fold(name)))
-    .filter((name) => {
-      const path = `${from}/${name}`;
-      return itemType(path) === "NSFileTypeDirectory" && !isHiddenItem(path) && itemType(`${to}/${name}`) !== null;
-    })
-    .sort((a, b) => a.localeCompare(b));
-}
-
-// Shows the folders blocking a move in Finder (see notesFolderClashes), for
-// ↩ on the results list's "Can't move the notes" (scripts/reveal-clash.js):
-// each one selected in both the old and the new notes folder, which opens a
-// Finder window for each. It works the move out afresh, so it shows what
-// blocks the move now, and nothing if nothing does. Returns the paths shown.
-function revealNotesFolderClashes(variable = workflowVariable) {
-  const from = readLastNotesFolder(variable);
-  const to = configuredNotesFolder(variable);
-  if (from === null || !isFolderPath(from) || !isFolderPath(to) || isSameFolder(from, to)) return [];
-  const paths = notesFolderClashes(from, to).flatMap((name) => [`${from}/${name}`, `${to}/${name}`]);
-  if (paths.length > 0) {
-    ObjC.import("AppKit");
-    $.NSWorkspace.sharedWorkspace.activateFileViewerSelectingURLs($(paths.map((path) => $.NSURL.fileURLWithPath(path))));
-  }
-  return paths;
 }
 
 // Copies a file or folder to `dest`, which must not exist, by way of a
@@ -1524,13 +1144,6 @@ function removeMoveTemps(folder) {
   for (const name of folderNames(folder)) {
     if (name.startsWith(MOVE_TEMP_PREFIX)) removeFile(`${folder}/${name}`);
   }
-}
-
-// Deletes `folder` if nothing is in it but Finder's .DS_Store.
-function removeFolderIfEmpty(folder) {
-  const names = folderNames(folder);
-  if (!isFolderPath(folder) || names.some((name) => name !== ".DS_Store")) return false;
-  return $.NSFileManager.defaultManager.removeItemAtPathError(folder, null);
 }
 
 // The names of the items in a folder, or [] if it can't be read.
@@ -4197,9 +3810,8 @@ function isSameFile(a, b) {
 // Filter's process group), so a lock is never left held by a process that's
 // gone. A process the holder starts doesn't inherit it. The lock files live
 // in `locks/` in the workflow's cache folder, on the local disk, where flock
-// is reliable, even when the notes are in a synced folder. Two locks: the
-// save lock (see noteStore) and the move lock (see "Moving the notes
-// folder").
+// is reliable, even when the notes are in a synced folder. There's one, the
+// save lock (see noteStore).
 
 const LOCK_EX = 2;
 const LOCK_NB = 4;

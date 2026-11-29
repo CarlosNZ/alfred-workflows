@@ -60,13 +60,13 @@ function run(argv) {
   // place of the list, as every result and window needs the palette.
   const paletteProblems = notePaletteProblemItems();
   if (paletteProblems.length) return output(paletteProblems);
-  const windows = windowStates();
-  const sticky = windows.open;
-  let store, notes, reopen;
+  let windows, sticky, store, notes, reopen;
   try {
-    // The notes may have to move to a newly configured folder first.
-    const move = checkNotesFolderMove({ workflowFolder, showFailure: true });
-    if (move.status !== "ready") return notesFolderMoveOutput(move, { canReveal: true });
+    // A change of notes folder closes the sticky windows, so it comes before
+    // reading which are open.
+    followNotesFolder();
+    windows = windowStates();
+    sticky = windows.open;
     store = noteStore();
     // The first run adds the example notes.
     attempt(() => installExamplesOnce(store, workflowFolder));
@@ -85,13 +85,16 @@ function run(argv) {
   const icon = (note) => attempt(() => noteResultIcon(workflowFolder, note, noteColour(note.meta, variable), variable));
   const item = (note) => noteItem(note, now, icon(note));
   const reopenResult = reopen.length ? reopenItem(reopen) : null;
+  // First of all, with no query: where the notes from before a change of
+  // notes folder are, then Reopen sticky notes.
+  const first = [!query && attempt(leftoverNotesFolder) ? leftoverNotesItem() : null, reopenResult].filter(Boolean);
   if (stickiesOnly) {
     const closedCount = notes.filter((note) => isClosedSticky(note, sticky)).length;
     const open = matches.filter((note) => sticky.has(note.id));
     const closed = matches.filter((note) => isClosedSticky(note, sticky));
     const listed = open.map((note) => stickiesListItem(note, item(note), true)).concat(closed.map((note) => stickiesListItem(note, item(note), false)));
     const items = stickiesListItems(listed, query, sticky.size, sticky.size + closedCount, variable);
-    return output(reopenResult ? [reopenResult, ...(sticky.size + closedCount ? items : [])] : items);
+    return output(first.length ? [...first, ...(sticky.size + closedCount ? items : [])] : items);
   }
 
   const quick = attempt(() => quickWindows(store, workflowFolder));
@@ -102,7 +105,7 @@ function run(argv) {
   const items = matches.map((note) => notesListItem(note, item(note), bundle(() => quick.bundleFor(note)), sticky.has(note.id), isClosedSticky(note, sticky)));
   if (!query && showNewNote(variable)) items.unshift(newNoteResult("New note", "Create a blank note", "", bundle(() => quick.bundleForNew(""))));
   else if (items.length === 0) items.push(newNoteResult(`New note: ${query}`, newNoteSubtitle(query), query, bundle(() => quick.bundleForNew(query))));
-  if (reopenResult) items.unshift(reopenResult);
+  items.unshift(...first);
   if (quick) attempt(() => quick.finish(notes));
   return output(items);
 }
@@ -124,6 +127,25 @@ function windowStates() {
   const ids = workflowVariable("scratchnstick_sticky_ids");
   if (ids) states.open = new Set(ids.split("\n").filter(isNoteId));
   return states;
+}
+
+// The notes left in the default notes folder, first in both lists with no
+// query after the `notes_folder` setting has changed from empty (see
+// leftoverNotesFolder in lib.js): ↩ shows them in Finder, through the lists'
+// Conditional, which sends the variable `show_old_notes` to
+// scripts/show-old-notes.js (in the notes list, the quick view's Alfred UI
+// object gets the empty arg too, and shows nothing). It's shown until then,
+// or until nothing is left there. The modifiers do nothing.
+function leftoverNotesItem() {
+  const subtitle = "↩ Show them in Finder, to move them to your notes folder";
+  const none = { subtitle, valid: false };
+  return {
+    title: "Your earlier notes are still in the workflow's own folder",
+    subtitle,
+    arg: "",
+    variables: { show_old_notes: "1" },
+    mods: { cmd: none, alt: none, ctrl: none },
+  };
 }
 
 // Reopen sticky notes, first in both lists with no query, for `notes`, the

@@ -6,29 +6,14 @@ The review read the code at commit `13fe4e6` on branch `scratchnotes`, with the 
 
 ## Verdict
 
-The code is in good shape. There is one real problem left, and a few design decisions worth a second look. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
+The code is in good shape. What's left is a few design decisions worth a second look and some smaller redundancies. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
 
 ## What was checked, and how
 
-- All three test suites pass, run from the workflow folder: `SKIP_TRASH=1 SKIP_VOLUME=1 dev/test-storage.sh`, `dev/test-list.sh`, `dev/test-window.sh`. The Trash and disk-image cases of the storage suite were skipped, so they are unverified.
+- All three test suites pass, run from the workflow folder: `SKIP_TRASH=1 dev/test-storage.sh`, `dev/test-list.sh`, `dev/test-window.sh`. The Trash case of the storage suite was skipped, so it is unverified.
 - Nothing else below was tested; it comes from reading the code.
 
-## Actual mistakes
-
-### Changing the notes folder moves everything visible in the old one, without asking
-
-This is as designed, and the setting's description says so, but it is the riskiest behaviour in the workflow. The move starts on the next run of a list after `notes_folder` changes, and takes every file and subfolder Finder shows in the old folder. If someone points the setting at `~/Desktop` or an Obsidian vault and later changes or clears it, all of that moves on the next keystroke; clearing it sends it into Alfred's Workflow Data folder.
-
-Fix, either of:
-
-- Replace the automatic start with a result such as "Move 12 notes and 340 other items to …? ↩", so the move runs only when asked for. A move started by ↩ runs as a Run Script, so the `setsid` step and the "Moving notes…" rerun loop are no longer needed.
-- Move only the notes, their sidecars and the files the notes link to.
-
 ## Design decisions worth questioning
-
-### The move machinery is large for a rare event
-
-Roughly 700 lines across `lib.js` (`checkNotesFolderMove`, `moveNotes`, `notesFolderClashes`, `moveFolderTo`, `finishFolderMove`, `copyFileTo`), `move.js`, `reveal-clash.js` and the clash results: cross-volume resume, transit markers, three record files. It is well built and tested, but it is the first thing to shrink before release. Confirm-before-move (above) removes some of it; moving only notes and sidecars removes more.
 
 ### Reopen after restart costs a lot for what it adds
 
@@ -76,6 +61,5 @@ Fix: keep each explanation once in `dev/docs/`, and let comments state the local
 
 ## Suggested order
 
-1. Confirm-before-move.
-2. The smaller redundancies.
-3. Decide on the reopen timers and on renaming at list time.
+1. The smaller redundancies.
+2. Decide on the reopen timers and on renaming at list time.

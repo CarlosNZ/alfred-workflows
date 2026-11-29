@@ -11,8 +11,6 @@
 //   test-storage.js hold-lock <file> <seconds>
 //                                           takes the lock and holds it
 //   test-storage.js trash <temp folder>     moves a note it creates to the Trash
-//   test-storage.js move-volume <temp folder> <volume folder>
-//                                           moves notes between two volumes
 
 ObjC.import("Foundation");
 ObjC.import("stdlib");
@@ -55,14 +53,9 @@ function run(argv) {
     timeList(freshStore(args[0], "timing"));
     timeListPrefixed(freshStore(args[0], "timing-prefixed"));
     timeSweep(freshStore(args[0], "timing-sweep"));
-    testMoveNotes(args[0]);
-    testMoveEverything(args[0]);
-    testMoveCheck(args[0]);
-    timeMove(args[0]);
+    testFolderChange(args[0]);
   } else if (command === "trash") {
     testTrash(freshStore(args[0], "trash"));
-  } else if (command === "move-volume") {
-    testMoveVolume(args[0], args[1]);
   } else {
     throw new Error(`Unknown command: ${command}`);
   }
@@ -895,334 +888,60 @@ function testTrash(store) {
   }
 }
 
-function testMoveNotes(root) {
-  section("Moving notes");
-  const from = `${root}/move/from`;
-  const to = `${root}/move/to`;
-  makeFolder(from);
-  makeFolder(`${to}/.scratchnstick`);
-  const note = (folder, name, text, meta) => {
-    writeRaw(`${folder}/${name}`, text);
-    if (meta) writeRaw(`${folder}/.scratchnstick/${noteIdFromFileName(name)}.json`, JSON.stringify(meta));
-  };
-  makeFolder(`${from}/.scratchnstick`);
-  note(from, "plain.md", "Plain", { colour: "blue" });
-  note(from, "bare.md", "No sidecar");
-  note(from, "Upper.MD", "Upper case extension", { colour: "green" });
-  note(from, "clash.md", "From clash", { colour: "green" });
-  note(from, "clash-2.md", "From clash-2");
-  note(from, "same.md", "Same text", { colour: "pink" });
-  note(from, "same2.md", "Same text 2", { colour: "pink" });
-  note(from, "sidecar.md", "Its ID is taken by a sidecar alone", { colour: "purple" });
-  note(from, "resumed.md", "Its sidecar was copied by a move that stopped", { colour: "blue" });
-  note(from, "Café.md".normalize("NFD"), "Decomposed name");
-  writeRaw(`${from}/.scratchnstick/orphan.json`, JSON.stringify({ colour: "grey" }));
-  writeRaw(`${from}/notes.txt`, "Not a note");
-  writeRaw(`${from}/.hidden.md`, "Hidden");
-  makeFolder(`${from}/sub`);
-  writeRaw(`${from}/sub/inside.md`, "In a subfolder");
-  const birth = new Date(2021, 0, 1, 12, 0, 0);
-  const modified = new Date(2022, 5, 1, 9, 30, 0);
-  setDate(`${from}/plain.md`, "NSFileCreationDate", birth);
-  setDate(`${from}/plain.md`, "NSFileModificationDate", modified);
-  setTags(`${from}/plain.md`, ["Red"]);
-
-  note(to, "clash.md", "To clash");
-  note(to, "clash-2.md", "To clash-2");
-  note(to, "upper.md", "Lower case, the same file name as Upper.MD on a case-insensitive volume");
-  note(to, "same.md", "Same text");
-  note(to, "same2.md", "Same text 2", { colour: "yellow" });
-  note(to, "Café.md".normalize("NFC"), "Composed name");
-  writeRaw(`${to}/.scratchnstick/sidecar.json`, JSON.stringify({ colour: "red" }));
-  writeRaw(`${to}/.scratchnstick/resumed.json`, JSON.stringify({ colour: "blue" }));
-  writeRaw(`${to}/.scratchnstick-move-stopped.tmp`, "A partial copy");
-  writeRaw(`${to}/.scratchnstick/.scratchnstick-move-stopped.tmp`, "A partial copy");
-
-  const result = moveNotes(from, to);
-  eq("only hidden files are left behind, without .scratchnstick", entries(from).sort(), [".hidden.md"]);
-  const notes = entries(to).filter((name) => !name.startsWith(".")).map((name) => name.normalize("NFC")).sort();
-  eq(
-    "the new folder's notes, and the other file and the subfolder",
-    notes,
-    ["Café-2.md", "Café.md", "Upper-2.MD", "bare.md", "clash-2-2.md", "clash-2.md", "clash-3.md", "clash.md", "notes.txt", "plain.md", "resumed.md", "same.md", "same2.md", "sidecar-2.md", "sub", "upper.md"],
-  );
-  const text = (name) => readText(`${to}/${name}`);
-  const meta = (id) => readJsonObject(`${to}/.scratchnstick/${id}.json`);
-  eq("a clash takes the next free suffix: clash-3, past the new folder's clash-2", [text("clash-3.md"), meta("clash-3")], ["From clash", { colour: "green" }]);
-  eq("a suffixed ID clashing gets its own suffix: clash-2-2", text("clash-2-2.md"), "From clash-2");
-  eq("the new folder's own notes are untouched", [text("clash.md"), text("clash-2.md"), meta("clash")], ["To clash", "To clash-2", null]);
-  eq("extension case is kept, and Upper.MD clashes with upper.md", [text("Upper-2.MD"), meta("Upper-2")], ["Upper case extension", { colour: "green" }]);
-  eq("a decomposed name clashes with the composed one", text("Café-2.md".normalize("NFD")) || text("Café-2.md"), "Decomposed name");
-  eq("same text: one copy kept, and the sidecar moves when it has none", [text("same.md"), meta("same")], ["Same text", { colour: "pink" }]);
-  eq("same text: the new folder's sidecar is kept", meta("same2"), { colour: "yellow" });
-  eq("an ID taken by a sidecar alone: renamed with its own sidecar", [text("sidecar-2.md"), meta("sidecar-2"), meta("sidecar")], ["Its ID is taken by a sidecar alone", { colour: "purple" }, { colour: "red" }]);
-  eq("a sidecar a stopped move copied doesn't take the ID", [text("resumed.md"), meta("resumed")], ["Its sidecar was copied by a move that stopped", { colour: "blue" }]);
-  eq("a note without a sidecar moves without one", [text("bare.md"), exists(`${to}/.scratchnstick/bare.json`)], ["No sidecar", false]);
-  eq("a sidecar without a note isn't moved", exists(`${to}/.scratchnstick/orphan.json`), false);
-  eq("modification and birth times, and Finder tags, are kept", [fileDate(`${to}/plain.md`, "NSFileModificationDate").getTime(), fileDate(`${to}/plain.md`, "NSFileCreationDate").getTime(), tags(`${to}/plain.md`)], [modified.getTime(), birth.getTime(), ["Red"]]);
-  eq("a stopped move's temporary files are deleted", entries(to).concat(entries(`${to}/.scratchnstick`)).filter((name) => name.startsWith(".scratchnstick-move-")), []);
-  eq("moved, others and duplicates", [result.moved, result.others, result.duplicates], [8, 2, 2]);
-  eq("renamed", result.renamed.map(([a, b]) => `${a.normalize("NFC")}→${b.normalize("NFC")}`).sort(), ["Café→Café-2", "Upper→Upper-2", "clash-2→clash-2-2", "clash→clash-3", "sidecar→sidecar-2"]);
-  eq("running it again moves nothing", moveNotes(from, to), { moved: 0, others: 0, renamed: [], duplicates: 0 });
-
-  // Notes named by time, whose IDs clash though their names differ.
-  const namedFrom = `${root}/move/named-from`;
-  const namedTo = `${root}/move/named-to`;
-  makeFolder(`${namedFrom}/.scratchnstick`);
-  makeFolder(`${namedTo}/.scratchnstick`);
-  note(namedFrom, "20261120-153012 Shopping.md", "# Shopping", { colour: "blue" });
-  note(namedTo, "20261120-153012 Ideas.md", "# Ideas", { colour: "red" });
-  note(namedFrom, "20261120-160000 Same.md", "# Same", { colour: "green" });
-  note(namedTo, "20261120-160000.md", "# Same");
-  const named = moveNotes(namedFrom, namedTo);
-  const namedMeta = (id) => readJsonObject(`${namedTo}/.scratchnstick/${id}.json`);
-  eq("named by time: IDs clashing, not names: the next free ID, keeping the title", [named.renamed, namedMeta("20261120-153012-2"), namedMeta("20261120-153012")], [[["20261120-153012", "20261120-153012-2"]], { colour: "blue" }, { colour: "red" }]);
-  eq("named by time: the same text under another name is a duplicate", [named.duplicates, namedMeta("20261120-160000")], [1, { colour: "green" }]);
-  eq("…the new folder's notes", entries(namedTo).filter((name) => !name.startsWith(".")).sort(), ["20261120-153012 Ideas.md", "20261120-153012-2 Shopping.md", "20261120-160000.md"]);
-
-  // A move stopped after a note was copied but before the old one was deleted.
-  note(from, "copied.md", "Copied, not yet deleted");
-  makeFolder(`${from}/.scratchnstick`);
-  writeRaw(`${from}/.scratchnstick/copied.json`, JSON.stringify({ colour: "orange" }));
-  note(to, "copied.md", "Copied, not yet deleted");
-  writeRaw(`${to}/.scratchnstick/copied.json`, JSON.stringify({ colour: "orange" }));
-  eq("a stopped move is finished: the copy left behind is deleted", [moveNotes(from, to).duplicates, exists(`${from}/copied.md`), exists(`${from}/.scratchnstick`), meta("copied")], [1, false, false, { colour: "orange" }]);
-
-  const before = entries(to).sort();
-  note(from, "taken.md", "Can't move");
-  const locked = `${root}/move/locked`;
-  makeFolder(locked);
-  $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFilePosixPermissions: 0o555 }), locked, null);
-  throws("a note that can't be moved: throws, naming it", () => moveNotes(from, locked), /taken\.md/);
-  check("…and it stays where it was", exists(`${from}/taken.md`));
-  $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFilePosixPermissions: 0o755 }), locked, null);
-  eq("…and nothing else changed", entries(to).sort(), before);
-
-  check("same folder: a path through a symlink", (() => {
-    $.NSFileManager.defaultManager.createSymbolicLinkAtPathWithDestinationPathError(`${root}/move/link`, to, null);
-    return isSameFolder(`${root}/move/link`, to);
-  })());
-  check("same folder: a path differing in case (a case-insensitive volume)", isSameFolder(`${root}/move/TO`, to));
-  check("different folders", !isSameFolder(from, to));
-  check("a missing folder is never the same", !isSameFolder(`${root}/move/missing`, `${root}/move/missing`));
-  eq("removeFolderIfEmpty: kept with a file in it, removed with only .DS_Store", [removeFolderIfEmpty(from), exists(from), (() => {
-    makeFolder(`${root}/move/empty`);
-    writeRaw(`${root}/move/empty/.DS_Store`, "");
-    return removeFolderIfEmpty(`${root}/move/empty`);
-  })(), exists(`${root}/move/empty`)], [false, true, true, false]);
-}
-
-function testMoveEverything(root) {
-  section("Moving other files and folders");
-  const fm = $.NSFileManager.defaultManager;
-  const from = `${root}/move-all/from`;
-  const to = `${root}/move-all/to`;
-  makeFolder(`${from}/.scratchnstick`);
-  makeFolder(to);
-  writeRaw(`${from}/note.md`, "A note");
-  writeRaw(`${from}/pic.png`, "From picture");
-  writeRaw(`${to}/pic.png`, "To picture");
-  writeRaw(`${from}/same.png`, "Same picture");
-  writeRaw(`${to}/same.png`, "Same picture");
-  writeRaw(`${from}/README`, "From readme");
-  writeRaw(`${to}/readme`, "To readme");
-  makeFolder(`${from}/docs/deeper`);
-  writeRaw(`${from}/docs/deeper/file.txt`, "Deep");
-  makeFolder(`${from}/Story.rtfd`);
-  writeRaw(`${from}/Story.rtfd/TXT.rtf`, "{\\rtf1}");
-  makeFolder(`${from}/.obsidian`);
-  writeRaw(`${from}/.obsidian/app.json`, "{}");
-  writeRaw(`${from}/flagged.txt`, "Hidden by its flag");
-  programOutput("/usr/bin/chflags", ["hidden", `${from}/flagged.txt`]);
-  fm.createSymbolicLinkAtPathWithDestinationPathError(`${from}/link`, "note.md", null);
-
-  check("isHiddenItem: a . name and the hidden flag, not a plain file", isHiddenItem(`${from}/.obsidian`) && isHiddenItem(`${from}/flagged.txt`) && !isHiddenItem(`${from}/pic.png`));
-  eq("notesFolderClashes: none", notesFolderClashes(from, to), []);
-  const result = moveNotes(from, to);
-  eq("hidden items stay", entries(from).sort(), [".obsidian", "flagged.txt"]);
-  eq("the new folder", entries(to).filter((name) => !name.startsWith(".")).sort(), ["README-2", "Story.rtfd", "docs", "link", "note.md", "pic-2.png", "pic.png", "readme", "same.png"]);
-  eq("a file whose name is taken: the next free name, and the new folder's file is kept", [readText(`${to}/pic-2.png`), readText(`${to}/pic.png`)], ["From picture", "To picture"]);
-  eq("…with no extension, taken in another case", [readText(`${to}/README-2`), readText(`${to}/readme`)], ["From readme", "To readme"]);
-  eq("an identical file is kept once", readText(`${to}/same.png`), "Same picture");
-  eq("a folder moves whole, with what's in it", readText(`${to}/docs/deeper/file.txt`), "Deep");
-  eq("a package moves as a folder", readText(`${to}/Story.rtfd/TXT.rtf`), "{\\rtf1}");
-  eq("a symbolic link moves as the link", [itemType(`${to}/link`), readText(`${to}/link`)], ["NSFileTypeSymbolicLink", "A note"]);
-  eq("the result", [result.moved, result.others, result.duplicates, result.renamed.map((pair) => pair.join("→")).sort()], [1, 6, 0, ["README→README-2", "pic.png→pic-2.png"]]);
-  eq("freeFileName: the name if it's free, past -2 if that's taken", [freeFileName(to, "new.png"), (writeRaw(`${to}/pic-3.png`, ""), freeFileName(to, "pic.png"))], ["new.png", "pic-4.png"]);
-
-  // Folders whose names are taken block a move.
-  const clashFrom = `${root}/move-all/clash-from`;
-  const clashTo = `${root}/move-all/clash-to`;
-  for (const name of ["attachments", "Shared", "fresh", ".git"]) makeFolder(`${clashFrom}/${name}`);
-  writeRaw(`${clashFrom}/pic.png`, "A file");
-  makeFolder(`${clashTo}/attachments`);
-  makeFolder(`${clashTo}/.git`);
-  writeRaw(`${clashTo}/shared`, "A file with the folder's name, in another case");
-  writeRaw(`${clashTo}/pic.png`, "Another file");
-  eq("notesFolderClashes: folders whose names are taken, by a folder or a file, in any case; not hidden folders, files or free names", notesFolderClashes(clashFrom, clashTo), ["attachments", "Shared"]);
-  eq("…a missing new folder: none", notesFolderClashes(clashFrom, `${root}/move-all/missing`), []);
-
-  // A folder a move left in transit (see moveFolderTo).
-  const transitFrom = `${root}/move-all/transit-from`;
-  const transitTo = `${root}/move-all/transit-to`;
-  const marker = `${transitFrom}/.scratchnstick-moving-docs`;
-  makeFolder(marker);
-  makeFolder(transitTo);
-  writeRaw(`${marker}/a.txt`, "A");
-  eq("notesFolderClashes: a folder in transit isn't one", notesFolderClashes(transitFrom, transitTo), []);
-  eq("in transit, not yet copied: copied, then the marker deleted", [moveNotes(transitFrom, transitTo).others, readText(`${transitTo}/docs/a.txt`), entries(transitFrom)], [1, "A", []]);
-  makeFolder(marker);
-  writeRaw(`${marker}/a.txt`, "A");
-  eq("…copied but not deleted (the same contents): only the marker is deleted", [moveNotes(transitFrom, transitTo).others, readText(`${transitTo}/docs/a.txt`), entries(transitFrom)], [1, "A", []]);
-  makeFolder(marker);
-  writeRaw(`${marker}/a.txt`, "Different");
-  throws("…something else there: throws, naming it", () => moveNotes(transitFrom, transitTo), /docs/);
-  eq("…and the folder goes back to its own name, which then clashes", [entries(transitFrom), notesFolderClashes(transitFrom, transitTo), readText(`${transitFrom}/docs/a.txt`), readText(`${transitTo}/docs/a.txt`)], [["docs"], ["docs"], "Different", "A"]);
-}
-
-function testMoveCheck(root) {
-  section("Noticing a move");
-  const data = `${root}/check/data`;
-  const cache = `${root}/check/cache`;
-  const a = `${root}/check/a`;
+function testFolderChange(root) {
+  section("A change of notes folder");
+  const data = `${root}/change/data`;
+  const cache = `${root}/change/cache`;
+  const a = `${root}/change/a`;
+  const b = `${root}/change/b`;
   makeFolder(a);
-  let started = [];
-  let notified = [];
+  makeFolder(b);
   const settings = (notesFolder) => (name) => ({ alfred_workflow_data: data, alfred_workflow_cache: cache, notes_folder: notesFolder })[name] || "";
-  const check_ = (notesFolder, showFailure = false) => {
-    started = [];
-    notified = [];
-    return checkNotesFolderMove({ workflowFolder: "/nowhere", showFailure, start: (from, to) => started.push([from, to]), notify: (text) => notified.push(text), variable: settings(notesFolder) });
-  };
+  let quits = 0;
+  const follow = (notesFolder) => followNotesFolder(settings(notesFolder), { quit: () => quits++ });
   const record = () => readLastNotesFolder(settings(""));
   const defaultFolder = `${data}/notes`;
+  const sidecars = (folder) => (exists(`${folder}/.scratchnstick`) ? entries(`${folder}/.scratchnstick`).sort() : null);
 
-  eq("first run: ready", check_("").status, "ready");
-  eq("…records the folder, the default one, which is created", [record(), isFolder(defaultFolder)], [defaultFolder, true]);
-  eq("the same folder again: ready, nothing started", [check_("").status, started], ["ready", []]);
-  eq("a new folder: a move from the recorded folder starts", [check_(a).status, started], ["moving", [[defaultFolder, a]]]);
-  eq("…and the record stays until the move finishes", record(), defaultFolder);
-  eq("a missing new folder: ready, nothing started (notesFolder then says it's missing)", [check_(`${root}/check/missing`).status, started, record()], ["ready", [], defaultFolder]);
+  eq("first run: no change, and the default folder is created and recorded", [follow(""), isFolder(defaultFolder), record(), quits], [false, true, defaultFolder, 0]);
+  eq("the same folder again: no change", [follow(""), quits], [false, 0]);
+  writeRaw(`${defaultFolder}/one.md`, "One");
+  makeFolder(`${defaultFolder}/.scratchnstick`);
+  writeRaw(`${defaultFolder}/.scratchnstick/one.json`, '{"colour":3}');
+  writeRaw(`${a}/.scratchnstick-move-stopped.tmp`, "half a copy");
+  eq("a new folder: a change, the sticky windows are closed, and the record follows", [follow(a), quits, record()], [true, 1, a]);
+  eq("…the notes stay where they are", [exists(`${defaultFolder}/one.md`), exists(`${a}/one.md`)], [true, false]);
+  eq("…their sidecars folder goes along, as the new folder had none", [sidecars(defaultFolder), sidecars(a), readText(`${a}/.scratchnstick/one.json`)], [null, ["one.json"], '{"colour":3}']);
+  eq("…and what a stopped copy left is deleted", entries(a).sort(), [".scratchnstick"]);
+  eq("the new folder again: no change", [follow(a), quits], [false, 1]);
+  makeFolder(`${b}/.scratchnstick`);
+  writeRaw(`${b}/.scratchnstick/two.json`, '{"colour":2}');
+  eq("a folder with sidecars of its own: a change, and both folders' sidecars stay as they are", [follow(b), record(), sidecars(a), sidecars(b)], [true, b, ["one.json"], ["two.json"]]);
+  eq("a configured folder that's missing: no change, and the record stays", [follow(`${root}/change/missing`), record(), quits], [false, b, 2]);
+  writeLastNotesFolder(`${root}/change/gone`, settings(b));
+  eq("an old folder that's gone: a change, and the record follows", [follow(b), record()], [true, b]);
+  const locked = `${root}/change/locked`;
+  makeFolder(locked);
+  $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFilePosixPermissions: 0o555 }), locked, null);
+  eq("a new folder that can't be written to: a change all the same, the sidecars left where they were", [follow(locked), record(), sidecars(b), sidecars(locked)], [true, locked, ["two.json"], null]);
+  $.NSFileManager.defaultManager.setAttributesOfItemAtPathError($({ NSFilePosixPermissions: 0o755 }), locked, null);
+  makeFolder(`${root}/change/real`);
+  $.NSFileManager.defaultManager.createSymbolicLinkAtPathWithDestinationPathError(`${root}/change/link`, `${root}/change/real`, null);
+  follow(`${root}/change/real`);
+  eq("the same folder by another path (a symlink): no change, the record takes the new path", [follow(`${root}/change/link`), record()], [false, `${root}/change/link`]);
 
-  writeMoveFailure({ from: defaultFolder, to: a, error: "The disk is full" }, settings(a));
-  eq("a failed move, in a Script Filter: the failure, nothing started", [check_(a, true), started], [{ status: "failed", error: "The disk is full" }, []]);
-  eq("…marked as shown, and kept, so move.js knows a retry failing the same way is no news", readMoveFailure(settings(a)), { from: defaultFolder, to: a, error: "The disk is full", shown: true });
-  eq("…then the next run tries again", [check_(a, true).status, started], ["moving", [[defaultFolder, a]]]);
-  writeMoveFailure({ from: defaultFolder, to: a, error: "The disk is full" }, settings(a));
-  eq("a failed move, elsewhere (open.js): tries again, and the failure stays for the list", [check_(a).status, started.length, readMoveFailure(settings(a)).error], ["moving", 1, "The disk is full"]);
-  writeMoveFailure({ from: defaultFolder, to: `${root}/check/other`, error: "Old" }, settings(a));
-  eq("a failure of a different move is ignored", [check_(a, true).status, started.length], ["moving", 1]);
-
-  check("the lock: taken", takeMoveLock(settings(a)));
-  eq("…while held: moving, nothing started", [check_(a).status, started], ["moving", []]);
-  check("…can't be taken twice", !takeMoveLock(settings(a)));
-  check("…still held after the second try", isMoveLockHeld(settings(a)));
-  releaseMoveLock();
-  check("…released", !isMoveLockHeld(settings(a)));
-  const holder = holdLockElsewhere(`${cache}/locks/move`);
-  check("held by another process: held, and can't be taken", isMoveLockHeld(settings(a)) && !takeMoveLock(settings(a)));
-  eq("…while held: moving, nothing started", [check_(a).status, started], ["moving", []]);
-  killProcess(holder);
-  check("…free once that process is killed with -9, and taken", !isMoveLockHeld(settings(a)) && takeMoveLock(settings(a)));
-  releaseMoveLock();
-
-  writeLastNotesFolder(`${root}/check/gone`, settings(a));
-  eq("a missing old folder: ready, nothing started, the record is the new folder", [check_(a).status, started, record()], ["ready", [], a]);
-  eq("…with a notification saying why", notified, [`Your notes are now kept in ${$(a).stringByAbbreviatingWithTildeInPath.js}. No notes were moved, as the old folder, ${$(`${root}/check/gone`).stringByAbbreviatingWithTildeInPath.js}, wasn't found.`]);
-  eq("…and no notification otherwise", [check_(a), notified], [{ status: "ready" }, []]);
-  $.NSFileManager.defaultManager.createSymbolicLinkAtPathWithDestinationPathError(`${root}/check/link`, a, null);
-  eq("the same folder by another path: ready, and the record takes the new path", [check_(`${root}/check/link`).status, started, record()], ["ready", [], `${root}/check/link`]);
-  const message = (moved, renamed, duplicates, to) => notesMovedMessage({ moved, renamed: Array(renamed).fill(["a", "a-2"]), duplicates }, to, settings(""));
-  eq("the message for a move: notes, and the default folder by name", message(1, 0, 0, defaultFolder), "Moved 1 note to the workflow's data folder.");
-  eq("…several, with ~ for the home folder, counting duplicates", message(40, 0, 2, `${$.NSHomeDirectory().js}/Notes`), "Moved 42 notes to ~/Notes.");
-  eq("…some renamed", message(5, 2, 0, "/Volumes/Disk/Notes"), "Moved 5 notes to /Volumes/Disk/Notes. 2 were renamed, as their names were taken there.");
-  eq("…one renamed", message(5, 1, 0, "/Volumes/Disk/Notes"), "Moved 5 notes to /Volumes/Disk/Notes. 1 was renamed, as its name was taken there.");
-  eq("…none to move", message(0, 0, 0, "/Volumes/Disk/Notes"), "Your notes are now kept in /Volumes/Disk/Notes. There were no notes to move.");
-  const others = (moved, others, duplicates) => notesMovedMessage({ moved, others, renamed: [], duplicates }, `${$.NSHomeDirectory().js}/Notes`, settings(""));
-  eq("…notes and other items", others(40, 3, 2), "Moved 42 notes and 3 other items to ~/Notes.");
-  eq("…one other item", others(1, 1, 0), "Moved 1 note and 1 other item to ~/Notes.");
-  eq("…other items alone", [others(0, 1, 0), others(0, 3, 0)], ["Moved 1 item to ~/Notes.", "Moved 3 items to ~/Notes."]);
-
-  const b = `${root}/check/b`;
-  const tilde = (path) => $(path).stringByAbbreviatingWithTildeInPath.js;
-  makeFolder(`${b}/attachments`);
-  makeFolder(`${a}/attachments`);
-  writeLastNotesFolder(b, settings(a));
-  const blockedText = `Can't move your notes to ${tilde(a)}: it already has a folder named “attachments”. Rename or remove one, and the move goes ahead.`;
-  eq("a folder in both, in a Script Filter: blocked, nothing started, and a notification", [check_(a, true), started, notified], [{ status: "blocked", from: b, to: a, clashes: ["attachments"] }, [], [blockedText]]);
-  eq("…not again on the next run", [check_(a, true).status, notified], ["blocked", []]);
-  makeFolder(`${b}/docs`);
-  makeFolder(`${a}/docs`);
-  eq("…but again for a different clash", [check_(a, true).status, notified], ["blocked", [`Can't move your notes to ${tilde(a)}: it already has folders named “attachments” and “docs”. Rename or remove one, and the move goes ahead.`]]);
-  removeFile(`${a}/docs`);
-  check_(a, true);
-  eq("elsewhere (open.js): blocked, with a notification every time, saying where to look", [check_(a).status, started, notified, check_(a).status, notified.length], ["blocked", [], [`${blockedText} The notes list can show both in Finder.`], "blocked", 1]);
-  eq("…and the record stays", record(), b);
-  const blockedItem = (canReveal, clashes) => JSON.parse(notesFolderMoveOutput({ status: "blocked", from: b, to: "/Volumes/Disk/Notes", clashes }, { canReveal })).items[0];
-  eq(
-    "the results list's item: ↩ reveals them, the other keys do nothing",
-    blockedItem(true, ["attachments"]),
-    { title: "Can't move the notes: “attachments” is in both folders", subtitle: "↩ Show them in Finder, then rename or remove one", arg: "", variables: { move_action: "reveal" }, mods: { cmd: { valid: false }, alt: { valid: false }, ctrl: { valid: false } } },
-  );
-  eq("…two folders, and three", [blockedItem(true, ["a", "b"]).title, blockedItem(true, ["a", "b", "c"]).title], ["Can't move the notes: “a” and “b” are in both folders", "Can't move the notes: “a” and 2 more are in both folders"]);
-  eq("the new-note list's item: says where to look", blockedItem(false, ["attachments"]), { title: "Can't move the notes: “attachments” is in both folders", subtitle: "Open the notes list to show them in Finder", valid: false });
-  removeFile(`${a}/attachments`);
-  eq("once it's sorted out, the move starts", [check_(a, true).status, started], ["moving", [[b, a]]]);
-  eq("…and the record of the clash notified goes", exists(`${cache}/move-blocked.json`), false);
-  eq("no record and a missing configured folder: nothing recorded", (() => {
-    removeFile(`${data}/state.json`);
-    check_(`${root}/check/missing`);
-    return record();
-  })(), null);
-}
-
-function timeMove(root) {
-  section("Timing a move");
-  const from = `${root}/timing-move/from`;
-  const to = `${root}/timing-move/to`;
-  makeFolder(`${from}/.scratchnstick`);
-  makeFolder(to);
-  for (let i = 0; i < 1000; i++) {
-    writeRaw(`${from}/note-${i}.md`, `# Note ${i}\nSome text.\n`);
-    writeRaw(`${from}/.scratchnstick/note-${i}.json`, JSON.stringify({ created: "2026-11-25T12:00:00+13:00", colour: "blue" }));
-  }
-  const start = Date.now();
-  const result = moveNotes(from, to);
-  const ms = Date.now() - start;
-  eq("1,000 notes with sidecars moved", [result.moved, entries(to).length, entries(`${to}/.scratchnstick`).length], [1000, 1001, 1000]);
-  print(`info moveNotes of 1,000 notes with sidecars, within a volume: ${ms} ms`);
-}
-
-// Moves notes from the temporary folder to a folder on another volume (a
-// disk image test-storage.sh attaches), and back.
-function testMoveVolume(root, volume) {
-  section("Moving notes to another volume");
-  const from = `${root}/volume-from`;
-  const to = `${volume}/notes`;
-  makeFolder(`${from}/.scratchnstick`);
-  makeFolder(to);
-  check("the two folders are on different volumes", volumeIdentity(from) !== volumeIdentity(to));
-  writeRaw(`${from}/plain.md`, "Plain");
-  writeRaw(`${from}/.scratchnstick/plain.json`, JSON.stringify({ colour: "blue" }));
-  writeRaw(`${from}/clash.md`, "From clash");
-  writeRaw(`${to}/clash.md`, "To clash");
-  const birth = new Date(2021, 0, 1, 12, 0, 0);
-  const modified = new Date(2022, 5, 1, 9, 30, 0);
-  setDate(`${from}/plain.md`, "NSFileCreationDate", birth);
-  setDate(`${from}/plain.md`, "NSFileModificationDate", modified);
-  setTags(`${from}/plain.md`, ["Red"]);
-  makeFolder(`${from}/attachments`);
-  writeRaw(`${from}/attachments/pic.png`, "Picture");
-  setDate(`${from}/attachments/pic.png`, "NSFileModificationDate", modified);
-  eq("moved", moveNotes(from, to), { moved: 2, others: 1, renamed: [["clash", "clash-2"]], duplicates: 0 });
-  eq("the old folder is empty", entries(from), []);
-  eq("the notes and sidecar are there", [readText(`${to}/plain.md`), readText(`${to}/clash-2.md`), readJsonObject(`${to}/.scratchnstick/plain.json`)], ["Plain", "From clash", { colour: "blue" }]);
-  eq("modification and birth times, and Finder tags, are kept", [fileDate(`${to}/plain.md`, "NSFileModificationDate").getTime(), fileDate(`${to}/plain.md`, "NSFileCreationDate").getTime(), tags(`${to}/plain.md`)], [modified.getTime(), birth.getTime(), ["Red"]]);
-  eq("no temporary files are left", entries(to).concat(entries(`${to}/.scratchnstick`)).filter((name) => name.startsWith(".scratchnstick-move-")), []);
-  eq("a folder is copied, with its files' times, leaving no marker or temporary copy", [readText(`${to}/attachments/pic.png`), fileDate(`${to}/attachments/pic.png`, "NSFileModificationDate").getTime(), entries(to).filter((name) => name.startsWith(".scratchnstick-mov"))], ["Picture", modified.getTime(), []]);
-  const back = moveNotes(to, from);
-  eq("and back again", [back.moved, back.others, readText(`${from}/attachments/pic.png`)], [3, 1, "Picture"]);
-  eq("…with the times kept", [fileDate(`${from}/plain.md`, "NSFileModificationDate").getTime(), fileDate(`${from}/plain.md`, "NSFileCreationDate").getTime()], [modified.getTime(), birth.getTime()]);
+  section("Notes left in the default folder");
+  const left = (notesFolder) => leftoverNotesFolder(settings(notesFolder));
+  eq("with the default folder in use: nothing", left(""), null);
+  eq("the notes kept elsewhere, and a note still in the default folder: that folder", left(a), defaultFolder);
+  eq("the setting naming the default folder itself: nothing", left(defaultFolder), null);
+  const opened = [];
+  showLeftoverNotes(settings(a), (path) => opened.push(path));
+  eq("shown: the folder is opened, and it isn't offered again", [opened, left(a)], [[defaultFolder], null]);
+  eq("…until the folder next changes", [follow(a), left(a)], [true, defaultFolder]);
+  removeFile(`${defaultFolder}/one.md`);
+  writeRaw(`${defaultFolder}/.DS_Store`, "");
+  eq("only hidden files left there: nothing", left(a), null);
 }
 
 // ---------------------------------------------------------------------------
