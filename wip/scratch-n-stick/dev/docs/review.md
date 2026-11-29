@@ -6,7 +6,7 @@ The review read the code at commit `13fe4e6` on branch `scratchnotes`, with the 
 
 ## Verdict
 
-The code is in good shape. What's left is a few design decisions worth a second look and some smaller redundancies. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
+The code is in good shape. What's left is one design decision worth a second look. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
 
 ## What was checked, and how
 
@@ -21,20 +21,6 @@ Each closed window sends an AppleEvent from a quitting helper and leaves a proce
 
 A cheaper version: keep `closed` in the state and let any list run in the same login session delete it, so only states left from an earlier session are offered. The catch is that a note closed on purpose just before a restart may be offered once, and it needs a reliable session start time, which wasn't tested. Leaving this as it is would be a reasonable decision.
 
-## Smaller redundancies
-
-| Where | What | Fix |
-|---|---|---|
-| Every script | Two `loadLib` calls (`lib.js` then `text-rules.js`), with the 9-line function copied into 9 scripts; forgetting the second call is a documented trap | Have `loadLib` load both files |
-| [window.js](../../scripts/window.js) | Nine handlers repeat the same state, form and mode guard; `setColour`, `setIcon` and `setFontSize` share a skeleton | Read state and mode once in `run` |
-| [lib.js:2856-2872](../../scripts/lib.js#L2856-L2872) | `noteWindowUi` builds all tokens (45 icon-picker buttons included) and rereads and parses a template nine times per bundle | Build tokens once per bundle and cache templates |
-| [lib.js:2261](../../scripts/lib.js#L2261), [3474](../../scripts/lib.js#L3474), [3595](../../scripts/lib.js#L3595) | Three copies of the check `workflowCacheFolder` already makes | Call `workflowCacheFolder` |
-| `lib.js` | `launchInBackground` only forwards to `runProgram`; `programOutput` repeats most of it | Fold them together |
-| `changed.sh`, `picker.sh`, `forget.sh` | They pattern-match state files as compact JSON, relying on `writeNoteState` writing no spaces | A comment at `writeNoteState` and a test that pins the format |
-| `ui/view.js` | `noteLinkAllowed` refuses only `javascript:`, `vbscript:` and non-image `data:`, so `file:` and `smb:` links open on click, including in text that arrived from the clipboard | A conscious call; perhaps an allow-list of `http(s)`, `mailto` and `file` within the notes folder and home |
-
-`place.js` having its own `ps` scan is deliberate (it doesn't load `lib.js`) and is fine.
-
 ## Lean and smart; leave alone
 
 - Pre-built quick bundles with fingerprints.
@@ -45,9 +31,5 @@ A cheaper version: keep `closed` in the state and let any list run in the same l
 - zsh for the per-event scripts.
 - The template directive system (`@form`, `@mode`, `@needs` and the rest).
 - `text-rules.js` as a separate file of tuned rules.
+- `place.js` having its own `ps` scan, as it doesn't load `lib.js`.
 - markdown-it with `html: false`.
-
-## Suggested order
-
-1. The smaller redundancies.
-2. Decide on the reopen timers.

@@ -790,14 +790,8 @@ function noteTrashFailedMessage(error) {
 }
 
 // Starts a program that runs on its own, with its input and output on
-// /dev/null, so nothing waits for it. It inherits the environment, and so
-// the workflow's variables.
-function launchInBackground(path, args) {
-  runProgram(path, args);
-}
-
-// Runs a program as launchInBackground does, and with `wait`, waits for it
-// to finish.
+// /dev/null, so nothing waits for it; with `wait`, waits for it to finish.
+// It inherits the environment, and so the workflow's variables.
 function runProgram(path, args, { wait = false } = {}) {
   const task = $.NSTask.alloc.init;
   task.launchPath = path;
@@ -2838,6 +2832,9 @@ function readNoteState(id, variable = workflowVariable) {
   return readJsonObject(noteStatePath(id, variable));
 }
 
+// Compact JSON, with nothing between a key, its colon and its value:
+// scripts/changed.sh, picker.sh and forget.sh read the state by matching
+// text such as `"mode":"edit"`.
 function writeNoteState(id, state, variable = workflowVariable) {
   const path = noteStatePath(id, variable);
   ensureFolder($(path).stringByDeletingLastPathComponent.js, true);
@@ -3236,14 +3233,14 @@ function stickyWindowRestorePoint(saved, screens) {
   return { x: Math.round(window.x), y: Math.round(primary.y + primary.height - (window.y + window.height)) };
 }
 
-// Starts scripts/place.js in the background (see launchInBackground) to move
+// Starts scripts/place.js in the background (see runProgram) to move
 // the sticky window about to open from the bundle at `bundlePath` back where
 // it was left, when it has a saved frame on a connected screen. Run before
 // the window opens, as AppKit saves over the frame when it does.
 function startStickyWindowPlacement(workflowFolder, bundlePath) {
   const point = stickyWindowRestorePoint(stickyWindowSavedFrame(bundlePath), screenFrames());
   if (!point) return;
-  launchInBackground("/usr/bin/osascript", [
+  runProgram("/usr/bin/osascript", [
     "-l",
     "JavaScript",
     `${workflowFolder}/scripts/place.js`,
