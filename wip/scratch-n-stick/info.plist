@@ -749,66 +749,6 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>conditions</key>
-				<array>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:sticky_action}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>close</string>
-						<key>outputlabel</key>
-						<string>Close all</string>
-						<key>uid</key>
-						<string>42668848-8394-4F81-B068-68F3AEE18377</string>
-					</dict>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:sticky_action}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>show</string>
-						<key>outputlabel</key>
-						<string>Show all</string>
-						<key>uid</key>
-						<string>10613DF5-A71B-4985-B69F-AE343F9CDF4D</string>
-					</dict>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:sticky_action}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>reopen</string>
-						<key>outputlabel</key>
-						<string>Reopen</string>
-						<key>uid</key>
-						<string>3D7623AD-42CF-4E63-8BDC-61A93E3E340E</string>
-					</dict>
-				</array>
-				<key>elselabel</key>
-				<string>else</string>
-				<key>hideelse</key>
-				<false/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.utility.conditional</string>
-			<key>uid</key>
-			<string>C2AE9D95-B129-45AB-8A55-12E926133EA7</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
 				<key>alfredfiltersresults</key>
 				<false/>
 				<key>alfredfiltersresultsmatchmode</key>
@@ -871,6 +811,66 @@
 			<string>alfred.workflow.userinterface.alfredui</string>
 			<key>uid</key>
 			<string>6A1D2C40-7B1E-4C3A-9F1E-5C0A1B2C3D01</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:sticky_action}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>close</string>
+						<key>outputlabel</key>
+						<string>Close all</string>
+						<key>uid</key>
+						<string>42668848-8394-4F81-B068-68F3AEE18377</string>
+					</dict>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:sticky_action}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>show</string>
+						<key>outputlabel</key>
+						<string>Show all</string>
+						<key>uid</key>
+						<string>10613DF5-A71B-4985-B69F-AE343F9CDF4D</string>
+					</dict>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:sticky_action}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>reopen</string>
+						<key>outputlabel</key>
+						<string>Reopen</string>
+						<key>uid</key>
+						<string>3D7623AD-42CF-4E63-8BDC-61A93E3E340E</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>else</string>
+				<key>hideelse</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>C2AE9D95-B129-45AB-8A55-12E926133EA7</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -1429,9 +1429,9 @@
 			<key>note</key>
 			<string>Show all, Close all or Reopen sticky notes; else a sticky note to bring to the front</string>
 			<key>xpos</key>
-			<real>413</real>
+			<real>403</real>
 			<key>ypos</key>
-			<real>360</real>
+			<real>390</real>
 		</dict>
 		<key>CB05C81B-79F9-44D1-AED7-DDE31D475167</key>
 		<dict>
