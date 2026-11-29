@@ -1607,9 +1607,7 @@ function steppedNoteFontSize(size, step) {
 // The folder of a form's window bundles in the cache: quick/ for quick views,
 // windows/ for sticky windows (see "Bundles" in dev/docs/windows.md).
 function noteWindowsFolder(form, variable = workflowVariable) {
-  const cache = variable("alfred_workflow_cache");
-  if (!cache) throw new Error("alfred_workflow_cache isn't set");
-  return `${expandPath(cache)}/${form === "quick" ? "quick" : "windows"}`;
+  return `${workflowCacheFolder(variable)}/${form === "quick" ? "quick" : "windows"}`;
 }
 
 function noteBundlePath(id, form, variable = workflowVariable) {
@@ -2751,9 +2749,7 @@ function toggleNoteTask(text, line, done) {
 // The theme stylesheet: <cache>/theme.css, linked by every quick view's page,
 // so a change of Alfred's theme rebuilds no bundles.
 function noteThemePath(variable = workflowVariable) {
-  const cache = variable("alfred_workflow_cache");
-  if (!cache) throw new Error("alfred_workflow_cache isn't set");
-  return `${expandPath(cache)}/theme.css`;
+  return `${workflowCacheFolder(variable)}/theme.css`;
 }
 
 // The lowest opacity a quick view's web view is shown at, and the alpha of
@@ -2830,9 +2826,7 @@ function escapeHtml(text) {
 const CLOSE_GRACE_SECONDS = 120;
 
 function noteStateFolder(variable = workflowVariable) {
-  const cache = variable("alfred_workflow_cache");
-  if (!cache) throw new Error("alfred_workflow_cache isn't set");
-  return `${expandPath(cache)}/state`;
+  return `${workflowCacheFolder(variable)}/state`;
 }
 
 function noteStatePath(id, variable = workflowVariable) {
