@@ -2903,7 +2903,9 @@ function noteWindowMode(requestedMode, note, text) {
 
 // Writes the window bundle of a note in `store` for a form ("quick" or
 // "sticky") and returns its path. `note` is the note as the store read it, or
-// null for a new note; `text` is the text the window opens with. `mode`
+// null for a note with no file yet, whose look then comes from its sidecar,
+// if it has one (a colour picked in a quick view before typing, then Stick);
+// `text` is the text the window opens with. `mode`
 // ("edit" or "view"), if given, is the mode to open in, as when a quick view
 // is sticky and its window carries on in the same mode; otherwise it's
 // noteOpenMode's. A blank note opens in Edit either way. `appearance`, if
@@ -2918,7 +2920,7 @@ function writeNoteWindow(
   variable = workflowVariable,
 ) {
   const mode = noteWindowMode(requestedMode, note, text);
-  const meta = note ? note.meta : {};
+  const meta = note ? note.meta : store.readMeta(id);
   const ownFontSize = noteOwnFontSize(meta);
   const defaultFontSize = noteDefaultFontSize(variable);
   const palette = notePalette(variable);
@@ -3095,11 +3097,14 @@ function updateNoteContext(id, form, changes, variable = workflowVariable) {
 }
 
 // Deletes a note's window bundles, quick and sticky, if it has them: for a
-// note that's gone (deleted on close, or moved to the Trash). Its sticky
-// window's saved frame stays in Alfred UI's defaults until the next daily
-// sweep (sweepStickyBundles).
-function removeNoteBundle(id, variable = workflowVariable) {
-  for (const form of ["quick", "sticky"]) {
+// note that's gone (deleted on close, or moved to the Trash). With `only`
+// ("quick" or "sticky"), deletes just that form's bundle: a quick view closing
+// on an empty note leaves the sticky bundle, as Stick may be opening a sticky
+// window from it at that moment (see quit in window.js). Its sticky window's
+// saved frame stays in Alfred UI's defaults until the next daily sweep
+// (sweepStickyBundles).
+function removeNoteBundle(id, only = null, variable = workflowVariable) {
+  for (const form of only ? [only] : ["quick", "sticky"]) {
     const bundle = noteBundlePath(id, form, variable);
     if ($.NSFileManager.defaultManager.fileExistsAtPath(bundle)) removeFile(bundle);
   }

@@ -39,7 +39,7 @@ Each note opens from a bundle generated for it:
 - `$alfred_workflow_cache/quick/<id>.alfredui` for its quick view, written by `list.js` (or `new.js`) when out of date;
 - `$alfred_workflow_cache/windows/<id>.alfredui` for its sticky window, rewritten by `open.js` every time it's stuck, and kept after the window closes only so its path, and with it the window's saved position, stays the same.
 
-The separate folders mean `list.js` never rewrites an open sticky window's bundle. Both are deleted when the workflow deletes the note (for being empty, or by trashing it). A note deleted some other way leaves its quick bundle to the next results list and its sticky bundle to the daily sweep, once its sidecar has gone too (see [Sweeping sidecars](storage.md#sweeping-sidecars)).
+The separate folders mean `list.js` never rewrites an open sticky window's bundle. Both are deleted when the workflow deletes the note (for being empty, or by trashing it), except that a quick view closing on an empty note deletes only its quick bundle (`removeNoteBundle(id, "quick")`), as Stick may be opening a sticky window from the other at that moment (see [Sticking from a quick view](#sticking-from-a-quick-view)). A sticky bundle left that way, or by a note deleted some other way (which also leaves its quick bundle to the next results list), goes in the daily sweep, once its sidecar has gone too (see [Sweeping sidecars](storage.md#sweeping-sidecars)).
 
 Generated bundles, rather than one shared bundle with the note passed in variables: some window settings need real JSON types (the font size is a number), and variables reach a UI only as strings, which Alfred ignores there. A `{file:…}` placeholder can insert typed JSON, but its path can't contain a placeholder, so it can't be per note. And AppKit saves a window's position per bundle path, so each note needs its own path anyway.
 
@@ -120,6 +120,14 @@ Alfred replaces the results with a quick view from one frame to the next only wh
 ## Sticking from a quick view
 
 Stick to the desktop runs `window.js stick`, which saves the editor's text and prints a `finish` with the variables `stick_note` (the ID) and `stick_mode` (the view's mode, which the sticky window opens in). It has to save first: Alfred runs the stick route without waiting for the view's `quit`, so `open.js` could read the note before `quit` saved it, and a new note with text not yet typed in (from a Universal Action, or New note with a query) opened blank, and closing that window then deleted the note.
+
+The view's `quit` and the stick route's `open.js` then run at the same time, in either order (`quit` takes about 70 ms and `open.js` about 155 ms, so `quit` is usually first). So `stick` marks the view's state `stick`, and a `quit` that finds the mark leaves the note to the sticky window:
+
+- It doesn't delete an empty note. A blank new note keeps its sidecar, with the colour, icon and font size picked before Stick, and `open.js` gives the sticky window that look: for a note with no file, `writeNoteWindow` reads the sidecar. The sticky window deletes the note if it closes still empty.
+- It removes only the quick bundle (of a note with no file), never the sticky one `open.js` may just have written. A sticky window whose bundle has gone can't save: every script it runs fails with "No window context".
+- It removes the state only if that's still the quick view's, as the sticky window's `launched` may have written its own since `quit` read it.
+
+A quick view with no state (its `launched` failed) can't be marked, which is why any quick view closing on an empty note leaves the sticky bundle.
 
 ## Saving from a window
 

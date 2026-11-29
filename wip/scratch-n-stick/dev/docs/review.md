@@ -6,13 +6,12 @@ The review read the code at commit `13fe4e6` on branch `scratchnotes`, with the 
 
 ## Verdict
 
-The code is in good shape. There are three real problems, a canvas that can be made simpler without losing anything, and a few design decisions worth a second look. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
+The code is in good shape. There are two real problems, a canvas that can be made simpler without losing anything, and a few design decisions worth a second look. There is no dead code in the shipping scripts (`noteIcons`, `noteButtonIconNames`, `noteLucideStroke` and `noteDropdownNames` are used only by the dev tools).
 
 ## What was checked, and how
 
 - All three test suites pass, run from the workflow folder: `SKIP_TRASH=1 SKIP_VOLUME=1 dev/test-storage.sh`, `dev/test-list.sh`, `dev/test-window.sh`. The Trash and disk-image cases of the storage suite were skipped, so they are unverified.
 - Mistake 1 was reproduced by running the scripts against a scratch notes folder.
-- Mistake 2 was reproduced by running the scripts in each order against a scratch folder (script at the end of this file). It was not reproduced in Alfred itself, so how often the bad ordering happens there is unknown.
 - Nothing else below was tested; it comes from reading the code.
 
 ## Actual mistakes
@@ -23,20 +22,7 @@ When a notes-folder move is blocked by a clash, both lists show "Can't move the 
 
 Fix: pass `canReveal: !stickiesOnly`. The canvas rewiring below removes the cause instead, so do one or the other.
 
-### 2. Sticking a blank new note from a quick view loses its look, and can break the sticky window
-
-Pressing Stick in a quick view on a new note that has no text yet runs two things: the quick view's `quit`, and the stick route's `open.js`. `quit` treats the note as empty, so `deleteIfEmpty` deletes its sidecar and `removeNoteBundle(id)` deletes both the quick and the sticky bundle ([window.js:529-533](../../scripts/window.js#L529-L533), [lib.js:3101](../../scripts/lib.js#L3101)). What goes wrong depends on which finishes first:
-
-- `quit` first: a colour or icon picked before Stick is lost. `open.js` builds the sticky bundle with `meta = {}` because the note was never saved ([lib.js:2921](../../scripts/lib.js#L2921)), so the window opens in the default colour.
-- `open.js` first: the sticky bundle it just wrote is deleted by `quit`. Every script the sticky window then runs throws `No window context for "<id>"`, so nothing typed in it would be saved. This is the less likely order, but `quit` can wait up to 2 s on the save lock.
-
-Fix, in three parts:
-
-- Have `stick` mark the window state as handed over, so `quit` skips `deleteIfEmpty`, removes only the quick state and quick bundle, and leaves the sidecar.
-- Give `removeNoteBundle` a form argument so a quick view can never remove a sticky bundle.
-- Have `writeNoteWindow` read the sidecar (`store.readMeta(id)`) when `note` is null, so a not-yet-saved note keeps its colour and icon.
-
-### 3. Changing the notes folder moves everything visible in the old one, without asking
+### 2. Changing the notes folder moves everything visible in the old one, without asking
 
 This is as designed, and the setting's description says so, but it is the riskiest behaviour in the workflow. The move starts on the next run of a list after `notes_folder` changes, and takes every file and subfolder Finder shows in the old folder. If someone points the setting at `~/Desktop` or an Obsidian vault and later changes or clears it, all of that moves on the next keystroke; clearing it sends it into Alfred's Workflow Data folder.
 
@@ -89,7 +75,7 @@ A larger option, not recommended ahead of the above: one `action` variable and o
 
 ### The move machinery is large for a rare event
 
-Roughly 700 lines across `lib.js` (`checkNotesFolderMove`, `moveNotes`, `notesFolderClashes`, `moveFolderTo`, `finishFolderMove`, `copyFileTo`), `move.js`, `reveal-clash.js` and the clash results: cross-volume resume, transit markers, three record files. It is well built and tested, but it is the first thing to shrink before release. Confirm-before-move (mistake 3) removes some of it; moving only notes and sidecars removes more.
+Roughly 700 lines across `lib.js` (`checkNotesFolderMove`, `moveNotes`, `notesFolderClashes`, `moveFolderTo`, `finishFolderMove`, `copyFileTo`), `move.js`, `reveal-clash.js` and the clash results: cross-volume resume, transit markers, three record files. It is well built and tested, but it is the first thing to shrink before release. Confirm-before-move (mistake 2) removes some of it; moving only notes and sidecars removes more.
 
 ### Reopen after restart costs a lot for what it adds
 
@@ -139,57 +125,7 @@ Fix: keep each explanation once in `dev/docs/`, and let comments state the local
 
 ## Suggested order
 
-1. Mistake 2 (Stick on a blank new note).
-2. The canvas rewiring, which also fixes mistake 1.
-3. Confirm-before-move (mistake 3).
-4. The smaller redundancies.
-5. Decide on the reopen timers and on renaming at list time.
-
-## Reproducing mistake 2
-
-Save this outside the repo and run it as `bash stickblank.sh <an existing scratch folder> <path to wip/scratch-n-stick> quit-first`, then again with `open-first`. Each run makes a fresh folder under the scratch folder and deletes nothing.
-
-Before the fix, `quit-first` ends with the sidecar gone and the sticky bundle on colour slot 1 where colour 3 was picked; `open-first` ends with the sticky bundle gone and the `launched` script failing with `No window context`.
-
-```bash
-#!/bin/bash
-# Simulates Stick on a blank new note in a quick view, with the quick view's
-# quit and the stick route's open.js in either order. Creates a fresh folder
-# per run under the scratch folder; deletes nothing.
-BASE="$1"
-W="$2"
-ORDER="$3"
-S="$BASE/stickblank-$ORDER-$$"
-mkdir -p "$S/data" "$S/cache" "$S/notes"
-cd "$S" || exit 1
-printf '{"lastNotesFolder":"%s/notes","examplesInstalled":"2026-11-29T00:00:00+13:00"}\n' "$S" > "$S/data/state.json"
-export alfred_workflow_data="$S/data"
-export alfred_workflow_cache="$S/cache"
-export notes_folder="$S/notes"
-
-bundle=$("$W/scripts/list.js" "" | python3 -c 'import json,sys; print(json.load(sys.stdin)["items"][0]["arg"])')
-id=$(basename "$bundle" .alfredui)
-"$W/scripts/window.js" launched "$id" quick edit > /dev/null
-"$W/scripts/window.js" colour "$id" quick 3 > /dev/null
-echo "[$ORDER] new blank note $id; sidecar after picking colour 3: $(tr -d '\n ' < "$S/notes/.scratchnstick/$id.json")"
-echo "[$ORDER] stick prints: $("$W/scripts/window.js" stick "$id" quick "")"
-if [ "$ORDER" = "quit-first" ]; then
-  "$W/scripts/window.js" quit "$id" quick ""
-  out=$(stick_note="$id" stick_mode=edit "$W/scripts/open.js" stick "")
-else
-  out=$(stick_note="$id" stick_mode=edit "$W/scripts/open.js" stick "")
-  "$W/scripts/window.js" quit "$id" quick ""
-fi
-echo "[$ORDER] open.js printed: $(printf '%s' "$out" | cut -c1-160)"
-if [ -e "$S/notes/.scratchnstick/$id.json" ]; then
-  echo "[$ORDER] sidecar now: $(tr -d '\n ' < "$S/notes/.scratchnstick/$id.json")"
-else
-  echo "[$ORDER] sidecar now: gone"
-fi
-if [ -e "$S/cache/windows/$id.alfredui/context.json" ]; then
-  echo "[$ORDER] sticky bundle: present, colour slot $(plutil -extract colour raw -o - "$S/cache/windows/$id.alfredui/context.json")"
-else
-  echo "[$ORDER] sticky bundle: gone"
-fi
-echo "[$ORDER] the sticky window's launched script: $("$W/scripts/window.js" launched "$id" sticky edit 2>&1 | cut -c1-160)"
-```
+1. The canvas rewiring, which also fixes mistake 1.
+2. Confirm-before-move (mistake 2).
+3. The smaller redundancies.
+4. Decide on the reopen timers and on renaming at list time.

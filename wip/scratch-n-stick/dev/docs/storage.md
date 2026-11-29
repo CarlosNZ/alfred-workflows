@@ -102,7 +102,7 @@ A note is empty when its text is only whitespace, whatever its sidecar holds.
 
 - A new note isn't written until its text isn't blank, so an abandoned new note leaves no files.
 - Saving blank text over an existing note does write it, so deleting everything and typing again keeps the note's file and sidecar.
-- A note that's empty when its window closes is deleted outright with its sidecar and bundles (`deleteIfEmpty`), not trashed, as there's nothing to recover.
+- A note that's empty when its window closes is deleted outright with its sidecar and bundles (`deleteIfEmpty`), not trashed, as there's nothing to recover. A quick view that closes because of Stick deletes nothing, as the note is then its sticky window's (see [Sticking from a quick view](windows.md#sticking-from-a-quick-view)).
 
 ## The Trash
 

@@ -427,6 +427,47 @@ window_js quit meeting quick ""
 window_js launched "$id3" quick edit >/dev/null; window_js toggle "$id3" quick "Sticky straight away" >/dev/null; window_js quit "$id3" quick ""
 expect "stick: the view's mode carries over, not the sidecar's" "$(json $notes/.scratchnstick/$id3.json d.mode) $(json "$(open_note stick_note=$id3 stick_mode=edit stick '')/ui.json" 'Boolean('$editor'.hidden)')" "view false"
 
+# Stick on a blank new note: the view's quit and the stick route run in either
+# order, so quit leaves the note's sidecar (the look picked before Stick) and
+# its sticky bundle to the sticky window.
+there() { [[ -e $1 ]] && print there || print gone }
+idb=$(basename "$(open_note new=1 quick '')" .alfredui)
+window_js launched "$idb" quick edit
+window_js colour "$idb" quick 3 >/dev/null
+window_js stick "$idb" quick "" >/dev/null
+expect "stick: marks the view's state" "$(json $cache/state/$idb.json d.stick)" "true"
+window_js quit "$idb" quick ""
+expect "stick on a blank new note, quit first: the sidecar stays, the view's state and bundle go" "$(json $notes/.scratchnstick/$idb.json d.colour) $(there $cache/state/$idb.json) $(there $cache/quick/$idb.alfredui)" "3 gone gone"
+bundle=$(open_note stick_note=$idb stick_mode=edit stick '')
+expect "stick on a blank new note: its sticky window has the colour picked in the view" "$(json $bundle/context.json d.colour)" "3"
+window_js launched "$idb" sticky edit >/dev/null
+window_js quit "$idb" sticky ""
+expect "a sticky window closing on that note, still blank: sidecar, state and bundle gone" "$(there $notes/.scratchnstick/$idb.json) $(there $cache/state/$idb.json) $(there $bundle)" "gone gone gone"
+idb=$(basename "$(open_note new=1 quick '')" .alfredui)
+window_js launched "$idb" quick edit
+window_js colour "$idb" quick 4 >/dev/null
+window_js stick "$idb" quick "" >/dev/null
+bundle=$(open_note stick_note=$idb stick_mode=edit stick '')
+window_js quit "$idb" quick ""
+expect "stick on a blank new note, the stick route first: quit leaves the sticky bundle and the sidecar" "$(there $bundle/ui.json) $(json $bundle/context.json d.colour) $(json $notes/.scratchnstick/$idb.json d.colour) $(there $cache/quick/$idb.alfredui)" "there 4 4 gone"
+expect "stick on a blank new note, the stick route first: the sticky window's scripts run" "$(window_js launched "$idb" sticky edit 2>&1 >/dev/null)" ""
+print -r -- '{"form":"quick","pid":1,"mode":"edit","stick":true}' > $cache/state/$idb.json
+window_js quit "$idb" sticky ""
+expect "quit with the other form's state marked stick: left alone" "$(json $cache/state/$idb.json d.form) $(there $bundle)" "quick there"
+rm $cache/state/$idb.json
+window_js launched "$idb" sticky edit >/dev/null
+window_js quit "$idb" sticky ""
+# With no state (the view's launched failed), stick can't mark it, and quit
+# deletes the blank note; a quick view still leaves the sticky bundle.
+idb=$(basename "$(open_note new=1 quick '')" .alfredui)
+window_js stick "$idb" quick "" >/dev/null
+bundle=$(open_note stick_note=$idb stick_mode=edit stick '')
+window_js quit "$idb" quick ""
+expect "stick with no state, the stick route first: quit removes only the quick bundle" "$(there $bundle/ui.json) $(there $cache/quick/$idb.alfredui)" "there gone"
+window_js launched "$idb" sticky edit >/dev/null
+window_js quit "$idb" sticky ""
+expect "a sticky window closing on an empty note removes its bundle" "$(there $bundle)" "gone"
+
 # launched in a quick view: the note as it is now, if it changed after its
 # bundle was written.
 bundle=$(open_note quick meeting)

@@ -482,11 +482,13 @@ function tick(store, context, id, form, line, to) {
 // has to come first, here: once the view finishes, Alfred runs the stick route
 // without waiting for the view's `quit`, so a note whose text was only in the
 // editor (a new note with text, or typing within the last second) would open
-// blank or stale in its sticky window.
+// blank or stale in its sticky window. It also marks the view's state `stick`,
+// so the view's `quit` leaves the note to the sticky window (see quit).
 function stick(store, id, form, text) {
   const state = windowState(id);
   save(store, id, form, text);
   const mode = state && state.form === form ? state.mode : "";
+  if (state && state.form === form) writeNoteState(id, Object.assign(state, { stick: true }));
   return JSON.stringify({ finish: { variables: { stick_note: escapeForAlfredUi(id), stick_mode: mode } } });
 }
 
@@ -517,6 +519,17 @@ function closeAndUnstick(id, form) {
 // handed over to the note's sticky window (see launched), so it leaves
 // everything alone. A note moved to the Trash from its window (see trashNote)
 // isn't saved back: its state and bundles are removed, and nothing else.
+//
+// A quick view that finished with Stick (its state has `stick`) runs this
+// while the stick route opens the note's sticky window, in either order. So
+// it never deletes the note, which is the sticky window's to delete if it
+// closes empty: a blank new note keeps its sidecar, with the colour, icon and
+// font size picked before Stick, for open.js to read. And it removes the
+// state only if that's still its own, as the sticky window's `launched` may
+// have written its state since this read it. A quick view closing on an empty
+// note for any other reason removes only its own bundle, for the same reason
+// (see removeNoteBundle); a sticky bundle left by a note deleted that way
+// goes in the daily sweep.
 function quit(store, id, form, text) {
   const state = windowState(id);
   if (state && state.form !== form) return;
@@ -526,9 +539,16 @@ function quit(store, id, form, text) {
     return;
   }
   if (isEditorText(state, form, text)) store.save(id, text);
+  if (state && state.stick) {
+    if (store.exists(id)) store.updateMeta(id, { mode: state.mode === "view" ? "view" : "edit" });
+    else removeNoteBundle(id, form);
+    const current = readNoteState(id);
+    if (current && current.form === form) removeNoteState(id);
+    return;
+  }
   if (store.deleteIfEmpty(id)) {
     removeNoteState(id);
-    removeNoteBundle(id);
+    removeNoteBundle(id, form === "quick" ? form : null);
     return;
   }
   const exists = store.exists(id);
