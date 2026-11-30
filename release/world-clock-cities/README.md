@@ -22,7 +22,9 @@ Your "Home" (🏠️) city is the first city in the Clock app in your Mac's curr
 - <kbd>⌘</kbd><kbd>↩</kbd> Open the detail view in a separate window
 - <kbd>⌥</kbd><kbd>↩</kbd> Edit your cities list in the Clock app
 - <kbd>⌃</kbd> _(held)_ Show the city's full time zone info, e.g. "Pacific/Auckland • New Zealand Standard Time (NZST) • UTC+12"
-- <kbd>⇧</kbd> Preview the city's picture with Quick Look
+- <kbd>⌘</kbd><kbd>Y</kbd> Quick Look the city's picture
+- <kbd>⌘</kbd><kbd>C</kbd> Copy the city's time, e.g. "2:00 PM Thursday in New York"
+- <kbd>⌘</kbd><kbd>L</kbd> Show the city's time in Large Type
 
 ![Auckland detail view](docs/wcc_detail_auckland_now.png)
 
@@ -40,7 +42,7 @@ Enter a time after the `wcc` keyword to switch to **meeting mode** and see who's
 
 ![World Clock Cities at a time](docs/wcc_results_time.png)
 
-As in clock mode, hold <kbd>⌃</kbd> to show the city's full time zone info for the entered time.
+As in clock mode, hold <kbd>⌃</kbd> to show the city's full time zone info for the entered time, and <kbd>⌘</kbd><kbd>C</kbd> copies the city's time at the entered time.
 
 The detail view also reflects the entered time:
 
