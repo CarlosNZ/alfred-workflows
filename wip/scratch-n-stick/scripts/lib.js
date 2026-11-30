@@ -126,6 +126,16 @@ function formatNoteId(date) {
   );
 }
 
+// When the note with the ID `id` was created, read back from an ID as
+// formatNoteId makes it (with or without newId's `-2`), or null for any other
+// ID, as a file added by hand has.
+function noteIdDate(id) {
+  const parts = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(?:-\d+)?$/.exec(id);
+  if (!parts) return null;
+  const [year, month, day, hours, minutes, seconds] = parts.slice(1).map(Number);
+  return new Date(year, month - 1, day, hours, minutes, seconds);
+}
+
 // Whether `id` can name a note: a single, non-hidden filename component. IDs
 // arrive as script arguments, so this keeps them inside the notes folder.
 function isNoteId(id) {
@@ -2431,18 +2441,27 @@ const NOTE_WINDOW_SOURCES = [
   "scripts/text-rules.js",
 ];
 
+// How long a new note's quick bundle is kept without being opened. The list
+// reruns every few seconds, offering a new note with a new ID each time, while
+// Alfred may still open the one from the run before: longer than a rerun and
+// the time a view takes to record its state.
+const NEW_NOTE_BUNDLE_GRACE_SECONDS = 10;
+
 // Quick views' bundles, for list.js, which must exist before the results are
 // shown, each rebuilt only when its fingerprint changes (see "Seamless quick
 // views" in dev/docs/windows.md). The fingerprints are in quick/.index.json.
 //
 //   bundleFor(note)     the quick bundle of a note from store.list(), rebuilt
-//                       if it's out of date
+//                       if it's out of date, unless the note has a window
+//                       open
 //   bundleForNew(seed)  a quick bundle for a new note starting with `seed`
 //                       (as newNoteText makes it), with a new ID, a
 //                       different one on each call in a run
 //   finish(notes)       removes the bundles and fingerprints of notes that
 //                       are gone, given every note in the folder, keeping any
-//                       that's open (has a window state), and saves the index
+//                       that's open (has a window state) or was offered as a
+//                       new note in the last NEW_NOTE_BUNDLE_GRACE_SECONDS,
+//                       and saves the index
 function quickWindows(store, workflowFolder, readVariable = workflowVariable) {
   const fm = $.NSFileManager.defaultManager;
   const variable = cachedVariables(readVariable);
@@ -2481,7 +2500,14 @@ function quickWindows(store, workflowFolder, readVariable = workflowVariable) {
         note.text,
       ].join("\0"),
     );
-    if (index.get(note.id) === fingerprint && bundles.has(`${note.id}.alfredui`))
+    // A bundle that's out of date is left alone while its note has a window
+    // open, whose scripts are changing its context.json (updateNoteContext);
+    // its fingerprint stays the old one, so the first run after the window
+    // closes rebuilds it.
+    if (
+      bundles.has(`${note.id}.alfredui`) &&
+      (index.get(note.id) === fingerprint || fm.fileExistsAtPath(noteStatePath(note.id, variable)))
+    )
       return `${folder}/${note.id}.alfredui`;
     const bundle = writeNoteWindow(
       { store, workflowFolder, id: note.id, form: "quick", note, text: note.text, appearance },
@@ -2494,7 +2520,7 @@ function quickWindows(store, workflowFolder, readVariable = workflowVariable) {
 
   // A new note's ID is the time the run started, so on each run within the
   // same second it's the same ID and bundle; a bundle from an earlier second
-  // is removed by the next finish. A second new note in the same run (New note
+  // is removed by a later finish. A second new note in the same run (New note
   // from the clipboard, beside New note) gets the next ID, -2, even if writing
   // the first bundle took the clock into the next second.
   const started = new Date();
@@ -2519,6 +2545,10 @@ function quickWindows(store, workflowFolder, readVariable = workflowVariable) {
       if (!name.endsWith(".alfredui")) continue;
       const id = name.slice(0, -".alfredui".length);
       if (ids.has(id) || newIds.has(id) || !isNoteId(id) || fm.fileExistsAtPath(noteStatePath(id, variable))) continue;
+      // A new note offered by an earlier run may still be the result on
+      // screen, or be opening, with no state yet.
+      const created = noteIdDate(id);
+      if (created && Math.abs(started - created) < NEW_NOTE_BUNDLE_GRACE_SECONDS * 1000) continue;
       removeFile(`${folder}/${name}`);
     }
     if (changed) {

@@ -5,8 +5,8 @@
 // keyword, only the sticky notes (see stickiesListItems).
 //
 // Each result's arg is its quick view's bundle, which ↩ opens with nothing in
-// between, so the bundles are written here, before the results are shown. See
-// dev/docs/results.md.
+// between, so the bundles are written here, before the results are shown. The
+// notes list reruns every RERUN_SECONDS. See dev/docs/results.md.
 
 ObjC.import("Foundation");
 
@@ -20,6 +20,12 @@ const SUBTITLE_SEPARATOR = " • ";
 // sleep sign.
 const STICKY_MARK = "📌";
 const CLOSED_MARK = "💤";
+
+// How often Alfred reruns the notes list while it's showing, a quick view
+// over it included, so the results follow what a quick view changes. Alfred
+// takes 0.1 to 5 seconds. Each rerun is a whole run of this script; see
+// "Reruns" in dev/docs/results.md.
+const RERUN_SECONDS = 1.5;
 
 function run(argv) {
   const workflowFolder = $(loadLib(argv, "lib.js")).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent.js;
@@ -57,7 +63,8 @@ function run(argv) {
   const reopenResult = reopen.length ? reopenItem(reopen) : null;
   // First of all, with no query: where the notes from before a change of
   // notes folder are, then Reopen sticky notes.
-  const first = [!query && attempt(leftoverNotesFolder) ? leftoverNotesItem() : null, reopenResult].filter(Boolean);
+  const leftover = !query && attempt(leftoverNotesFolder) ? leftoverNotesItem() : null;
+  const first = [leftover, reopenResult].filter(Boolean);
   if (stickiesOnly) {
     const closedCount = notes.filter((note) => isClosedSticky(note, sticky)).length;
     const open = matches.filter((note) => sticky.has(note.id));
@@ -73,11 +80,12 @@ function run(argv) {
   attempt(() => writeNoteTheme(workflowVariable("alfred_theme_background")));
   const bundle = (make) => (quick ? attempt(make) || "" : "");
   const items = matches.map((note) => notesListItem(note, item(note), bundle(() => quick.bundleFor(note)), sticky.has(note.id), isClosedSticky(note, sticky)));
-  if (!query && showNewNote(variable)) items.unshift(newNoteResult("New note", "Create a blank note", "", bundle(() => quick.bundleForNew(""))));
-  else if (items.length === 0) items.push(newNoteResult(`New note: ${query}`, newNoteSubtitle(query), query, bundle(() => quick.bundleForNew(query))));
-  items.unshift(...first);
+  const newNote = (title, subtitle, text) => ({ uid: "new", ...newNoteResult(title, subtitle, text, bundle(() => quick.bundleForNew(text))) });
+  if (!query && showNewNote(variable)) items.unshift(newNote("New note", "Create a blank note", ""));
+  else if (items.length === 0) items.push(newNote(`New note: ${query}`, newNoteSubtitle(query), query));
+  items.unshift(...[leftover && { uid: "leftover", ...leftover }, reopenResult && { uid: "reopen", ...reopenResult }].filter(Boolean));
   if (quick) attempt(() => quick.finish(notes));
-  return output(items);
+  return rerunOutput(items);
 }
 
 // Whether the list starts with New note when there's no query: the
@@ -183,19 +191,22 @@ function isClosedSticky(note, open) {
   return note.meta.sticky === true && !open.has(note.id);
 }
 
-// A note's result in the notes list, from `base` (noteItem): ↩ opens `bundle`,
-// its quick view, and ⌘↩ sets `stick`. A sticky note, `open` or `closed`, is
-// marked 📌 (and 💤 if closed) and has no arg, so ↩ shows no quick view and sets
-// `stick` and `stick_note` instead; its ⌘↩ sets `sticky_action` "close" or
-// "unstick". See "The routes" in dev/docs/windows.md.
+// A note's result in the notes list, from `base` (noteItem), with the uid
+// that rerunOutput's results need: ↩ opens `bundle`, its quick view, and ⌘↩
+// sets `stick`. A sticky note, `open` or `closed`, is marked 📌 (and 💤 if
+// closed) and has no arg, so ↩ shows no quick view and sets `stick` and
+// `stick_note` instead; its ⌘↩ sets `sticky_action` "close" or "unstick". See
+// "The routes" in dev/docs/windows.md.
 function notesListItem(note, base, bundle, open, closed) {
   const cmd = open
     ? { subtitle: "Close this sticky note", arg: note.id, variables: { sticky_action: "close" } }
     : closed
       ? { subtitle: "Unstick", arg: note.id, variables: { sticky_action: "unstick" } }
       : { subtitle: "Stick to the desktop", arg: note.id, variables: { stick: "1" } };
-  if (!open && !closed) return { ...base, arg: bundle, mods: { ...base.mods, cmd } };
+  const uid = `note:${note.id}`;
+  if (!open && !closed) return { uid, ...base, arg: bundle, mods: { ...base.mods, cmd } };
   return {
+    uid,
     ...base,
     subtitle: `${closed ? `${STICKY_MARK}${CLOSED_MARK}` : STICKY_MARK} ${base.subtitle}`,
     arg: "",
@@ -282,12 +293,20 @@ function formatEditedTime(date, now) {
   return date.toLocaleDateString(undefined, options);
 }
 
-// The items have no uid, so Alfred keeps them in this order: a uid would let
-// its learning move notes chosen often above New note and above more recently
-// edited notes. A uid is only worth adding with `rerun`, to keep the selection
-// on the same item, and would then need `skipknowledge: true`.
+// Results Alfred shows once. The items have no uid, so Alfred keeps them in
+// this order.
 function output(items) {
   return JSON.stringify({ items });
+}
+
+// The notes list's results, which Alfred reruns the script for every
+// RERUN_SECONDS. Each item has a uid, which keeps the selection on the same
+// result from one run to the next (a note's is "note:" and its ID, as an ID
+// can be any file name). `skipknowledge` stops Alfred's learning, which a uid
+// would otherwise let move notes chosen often above New note and above more
+// recently edited notes.
+function rerunOutput(items) {
+  return JSON.stringify({ rerun: RERUN_SECONDS, skipknowledge: true, items });
 }
 
 // Runs lib.js from this script's own folder, wherever the script is run from

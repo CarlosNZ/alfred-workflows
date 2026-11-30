@@ -764,7 +764,7 @@
 				<key>path</key>
 				<string>{query}</string>
 				<key>stackview</key>
-				<false/>
+				<true/>
 			</dict>
 			<key>type</key>
 			<string>alfred.workflow.userinterface.alfredui</string>

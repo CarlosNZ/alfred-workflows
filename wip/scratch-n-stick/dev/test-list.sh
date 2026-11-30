@@ -65,6 +65,17 @@ expect_exact() {
   if [[ $actual == "$expected" ]]; then print -r -- "ok    $label"; else print -r -- "FAIL  $label"$'\n'"      got:      ${actual//$'\n'/$'\n'                }"$'\n'"      expected: $expected"; (( failures++ )) || true; fi
 }
 
+# Evaluates a JavaScript expression with `d` the JSON on stdin.
+json() {
+  osascript -l JavaScript -e '
+    ObjC.import("Foundation");
+    function run(argv) {
+      const d = JSON.parse($.NSString.alloc.initWithDataEncoding($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile, $.NSUTF8StringEncoding).js);
+      const value = new Function("d", `return (${argv[1]});`)(d);
+      return typeof value === "string" ? value : JSON.stringify(value);
+    }' "$@"
+}
+
 all=$(items "$notes")
 expect "no query: New note first, then notes last edited first" "$(print -r -- $all | cut -d'|' -f1 | sed 's/ $//')" $'New note\nJust written\nCafé ideas\nShopping\nOld note'
 expect "New note: arg a quick bundle, ⌘ arg empty with new=1, ⌥ and ⌃ do nothing" "$(print -r -- $all | head -1)" "New note | Create a blank note | $quick/20*.alfredui |  |  | - | - | 1"
@@ -78,7 +89,11 @@ expect "query matches text, not just the title" "$(items "$notes" milk | cut -d'
 expect "query ignores case and accents" "$(items "$notes" CAFE | cut -d'|' -f1)" "Café ideas "
 expect "every word must match" "$(items "$notes" "milk eggs" | cut -d'|' -f1)" "Shopping "
 expect "words can match in any order and place" "$(items "$notes" "black flat" | cut -d'|' -f1)" "Café ideas "
-expect "no uid on any result, so Alfred keeps the order" "$(notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $list "" | grep -c '"uid"' || true)" "0"
+# list.js's whole output for a query, as Alfred reads it.
+list_json() { notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $list "$@" }
+expect_exact "the notes list reruns, with Alfred's learning off and a uid on every result" "$(list_json "" | json - '[d.rerun, d.skipknowledge, d.items.map((i) => i.uid).join(" ")]')" '[1.5,true,"new note:recent note:cafe note:shopping note:old"]'
+expect_exact "… and with a query that matches nothing" "$(list_json "buy bread" | json - '[d.rerun, d.skipknowledge, d.items.map((i) => i.uid).join(" ")]')" '[1.5,true,"new"]'
+expect_exact "the sticky notes list doesn't rerun, and has no uids" "$(scratchnstick_sticky_ids=cafe list_json "" stickies | json - '[d.rerun === undefined, d.skipknowledge === undefined, d.items.filter((i) => "uid" in i).length]')" '[true,true,0]'
 expect "no match: New note with the query, as a heading" "$(items "$notes" "buy  bread ")" "New note: buy  bread | Create a note with this heading | $quick/20*.alfredui |  | buy  bread | - | - | 1"
 expect "show_new_note off: no New note with no query" "$(show_new_note=0 items "$notes" | cut -d'|' -f1 | sed 's/ $//')" $'Just written\nCafé ideas\nShopping\nOld note'
 expect "show_new_note off: a query that matches nothing still offers New note" "$(show_new_note=0 items "$notes" "buy bread" | cut -d'|' -f1)" "New note: buy bread "
@@ -130,6 +145,23 @@ mv "$notes/recent.md" "$tmp/"
 items "$notes" >/dev/null
 expect "gone notes' and old new notes' bundles are removed, open ones kept" "$(ls $quick | grep -v '^20' | tr '\n' ' ')$(ls $quick | grep -c '^2020' || true)" "cafe.alfredui old.alfredui open.alfredui shopping.alfredui 0"
 expect "the index drops gone notes" "$(grep -c recent $quick/.index.json || true)" "0"
+# A note with a window open (a state), edited: its bundle waits for the window
+# to close.
+print -r -- '{"form":"quick","pid":1,"mode":"edit"}' > "$cache/state/cafe.json"
+before_cafe=$(mtime cafe)
+print -rn -- $'Café ideas\nMacchiato\n' > "$notes/cafe.md"
+items "$notes" >/dev/null
+expect "an open note's bundle isn't rewritten" "$(mtime cafe) $(text_of cafe)" "$before_cafe "$'Café ideas\nCortado'
+rm "$cache/state/cafe.json"
+items "$notes" >/dev/null
+expect "… and is once its window has closed" "$([[ $(mtime cafe) != $before_cafe ]] && print rewritten) $(text_of cafe)" "rewritten "$'Café ideas\nMacchiato'
+# New notes offered by earlier runs: kept for a few seconds, as Alfred may
+# still be showing or opening them.
+recent_new=$(date -v-4S +%Y%m%d-%H%M%S) old_new=$(date -v-60S +%Y%m%d-%H%M%S)
+mkdir -p "$quick/$recent_new.alfredui" "$quick/$old_new-2.alfredui"
+items "$notes" >/dev/null
+expect_exact "a new note's unopened bundle is kept for a few seconds, then removed" "$([[ -d $quick/$recent_new.alfredui ]] && print kept) $([[ -d $quick/$old_new-2.alfredui ]] || print removed)" "kept removed"
+rm -rf "$quick/$recent_new.alfredui"
 new1=$(items "$notes" | head -1 | cut -d'|' -f3 | xargs basename)
 expect "a New note bundle has a new ID and opens in Edit" "$new1 $(grep -c '"textarea"' $quick/$new1/ui.json)" "20[0-9][0-9][01][0-9][0-3][0-9]-[0-2][0-9][0-5][0-9][0-5][0-9].alfredui 1"
 
@@ -286,16 +318,6 @@ scripts=${here:h}/scripts
 true & dead=$!; wait $dead
 state() { print -r -- "$2" > "$cache/state/$1.json" }
 has_state() { [[ -e $cache/state/$1.json ]] && print there || print gone }
-# Evaluates a JavaScript expression with `d` the JSON on stdin.
-json() {
-  osascript -l JavaScript -e '
-    ObjC.import("Foundation");
-    function run(argv) {
-      const d = JSON.parse($.NSString.alloc.initWithDataEncoding($.NSFileHandle.fileHandleWithStandardInput.readDataToEndOfFile, $.NSUTF8StringEncoding).js);
-      const value = new Function("d", `return (${argv[1]});`)(d);
-      return typeof value === "string" ? value : JSON.stringify(value);
-    }' "$@"
-}
 reopen_one="Reopen “Shopping” | Put the sticky note back on the desktop |  |  |  | - | - | "
 state shopping '{"form":"sticky","pid":'$dead',"mode":"edit","collapsed":false,"closed":1}'
 expect_exact "a closed sticky state whose forget timer has gone: Reopen, first, ↩ and ⌘ with no arg, ⌥ and ⌃ doing nothing" "$(items "$notes" "" | head -1)" "$reopen_one"

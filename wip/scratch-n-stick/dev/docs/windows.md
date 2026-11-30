@@ -6,7 +6,7 @@ How a note's window is opened, built and kept: its two forms, the generated bund
 
 Every note window is an Alfred UI, in one of two forms:
 
-- **Quick view**: ↩ on a note opens it inside Alfred's window ("Open within Alfred"), replacing the results from one frame to the next. It runs in Alfred's process, has no ⌘-Tab entry, and goes when Alfred closes.
+- **Quick view**: ↩ on a note opens it inside Alfred's window ("Open within Alfred"), over the results from one frame to the next, and ⎋ goes back to them (see [Going back to the results](#going-back-to-the-results)). It runs in Alfred's process, has no ⌘-Tab entry, and goes when Alfred closes.
 - **Sticky note**: ⌘↩ on a note, or Stick to the desktop (⌘D, or its button) in a quick view, opens it as its own window on the desktop (launched externally), in its own `Alfred UI.app` helper process, with its own saved position.
 
 A note is never open in both: ↩ on a sticky note brings its window to the front.
@@ -93,10 +93,19 @@ Alfred replaces the results with a quick view seamlessly only when the Script Fi
 
 - **Fingerprints.** A bundle is rebuilt only when its fingerprint changes, a hash of the note's text, mode, colour, icon and own font size, the font size setting, the palette, the button icons' appearance, whether the Mac can show note icons, the notes and workflow folders, and the modification times of `NOTE_WINDOW_SOURCES` (the `ui/` files, `lib.js`, `text-rules.js`). They're kept in `quick/.index.json`, read once per run. So most keystrokes rebuild nothing, an edited note rebuilds its bundle once, and a workflow update or changed setting rebuilds them all once. Images aren't in it: Alfred UI reads them by path when the window opens.
 - **Speed.** With 300 notes, a run with nothing to rebuild takes about 0.2 s, mostly reading the notes; rebuilding all about 1.5 s (5 ms a bundle). Variables and the bundle folder are read once per run (per note, the ObjC bridge added 0.1 s). Reading the templates once per run rather than per bundle would save about 0.2 s of a full rebuild.
+- **An open note's bundle is left alone.** The list reruns while a quick view is open (see [Results](results.md#the-results-list)), and the view's scripts change its `context.json` as they go, so a note with a window state isn't rebuilt, and keeps its old fingerprint; the first run after the view closes rebuilds it, with the colour, icon, font size and mode the view left.
 - **Clean-up.** Each run removes the quick bundles of notes that have gone and of New notes never opened, keeping any with a state.
-- **New note.** `list.js` gives it the time as its ID and writes its bundle with the query as text on every run; within one second it's the same ID and bundle.
+- **New note.** `list.js` gives it the time as its ID and writes its bundle with the query as text on every run; within one second it's the same ID and bundle, and each rerun offers a new one. An unopened one is kept for `NEW_NOTE_BUNDLE_GRACE_SECONDS` (10, by the time in its ID), as Alfred may still be showing the result of the run before, or opening it, with no state yet.
 - **A note changed since the list**: `launched` compares the note with `textHash` and gives the window the note as it is now (an `update` of the editor in Edit, a page reload in Preview), so stale text can't be saved over it.
 - **A note stuck since the list**: its quick view opens for about 130 ms, then `launched` finishes as Stick does, with `stick_note`, so Alfred carries on to the stick route. It records no state, and its `quit` sees the sticky window's state and leaves everything alone.
+
+## Going back to the results
+
+The quick view's Alfred UI object has Stacking on (`stackview`), so the view opens over the results it came from and ⎋ takes it away again, leaving the results with their query; a second ⎋ closes Alfred. That needs the same direct connection as the seamless swap (see [Alfred UI](alfred-ui.md#stacking)), so the New scratch note Universal Action's view, which opens through a Run Script, has nothing under it and ⎋ closes Alfred.
+
+- ⎋ fires the view's `quit` as any close does, so the note is saved, or deleted if it's empty.
+- Stick, Close and Move to Trash end with `finish`, which closes Alfred's window whether or not the view is stacked.
+- Alfred doesn't run the Script Filter again as the view closes, so the results list reruns on a timer to follow what the view changed (see [Results](results.md#the-results-list)). The new-note keywords' results don't, so ↩ on one again after ⎋ opens the note it made.
 
 ## Sticking from a quick view
 

@@ -24,7 +24,7 @@ What Alfred and Alfred UI do that the workflow depends on, mostly undocumented, 
 - The root view's `events` take `launched` and `quit`; a top-level `events` key doesn't fire.
 - **`quit` fires however a window closes**, with nothing to tell the ways apart: its close button, ⌘W, an Esc shortcut followed by `finish`, a `finish`, `NSRunningApplication`'s `terminate` (the process exits about 100 ms later, after the `quit` script's writes), ⌘Q and Quit from the helper's menu or Dock (as `terminate`), and for a quick view Alfred's window closing for any reason. `{value:<id>.text}` still holds the final text. It doesn't fire when the process is killed.
 - **`typingstopped`** on a `textarea` fires about a second after typing stops, with the whole text, newlines included, in `{value:editor.text}`. It still fires for a `textarea` just removed from the window, with empty text.
-- **Esc in a quick view** is handled by Alfred, which closes; a `⎋` shortcut doesn't run there, but `quit` does.
+- **Esc in a quick view** is handled by Alfred, which closes, or goes back to the results under a stacked view (see [Stacking](#stacking)); a `⎋` shortcut doesn't run there, but `quit` does.
 - A quick view's `finish` carries on down the Alfred UI object's output connection, with the variables it set.
 
 ## Windows
@@ -119,6 +119,7 @@ Alfred UI expands `{var:…}` and `{const:…}` in every string it's given: `ui.
 
 - **Seamless quick views**: only a Script Filter connected straight to an Alfred UI object swaps the results for the view from one frame to the next. Anything between (a Run Script, even one that only echoes, or a Conditional) makes Alfred hide its window on ↩ and fade the view in over about 170 ms.
 - **`queuemode` 2** stops the run in progress on each keystroke with SIGTERM to its whole process group, so background children die too, even disowned with `&!`. A JXA script that calls `setsid()` (`ObjC.import("unistd")`) survives. AppleScript's `search` with a new query doesn't stop the previous run, so it can't test this.
+- **`rerun`** (0.1 to 5 seconds) keeps running the script at that interval while its results are showing, and while a stacked view is open over them. With `uid`s, the selection stays on the same result from one run to the next, and after going into a stacked view and back.
 - **`uid` and learning**: with `uid`s, Alfred's knowledge reorders results; `skipknowledge: true` stops new learning but still sorts by old entries (rows of `knowledge` in `~/Library/Application Support/Alfred/Databases/knowledge.alfdb` with `item` `<Script Filter object uid>.<item uid>`).
 - **`mods`** can change a result's subtitle, icon, arg and variables, but not its title.
 - **Universal Actions**: every Keyword and Script Filter that takes an argument is offered as an action on text unless "Treat Input as Universal Action" is off (`skipuniversalaction`).
@@ -130,6 +131,15 @@ Alfred UI expands `{var:…}` and `{const:…}` in every string it's given: `ui.
 - **Alfred's window opens without making Alfred the active app**: the app in front stays active. Alfred closes when it loses focus to an app being activated, so activating the already active app doesn't close it.
 - **An action that also reaches an "Open within Alfred" UI object keeps Alfred's window open.** With a Script Filter's modifier connected both to a Run Script and straight to such an object, with an empty arg (which shows nothing), Alfred ran the script and stayed open with the results unchanged (no rerun). It still closed when an app was activated, as when the script quit the app in front and macOS activated another: ⌘↩ closing a sticky window left Alfred open unless that window was in front. Unused here; a way to keep Alfred open after an action, with stale results.
 - `alfred://runtrigger/<bundle id>/<trigger>/?argument=…` runs an External Trigger (with `availableviaurlhandler`) without an AppleEvent.
+
+### Stacking
+
+An Alfred UI object set to "Open within Alfred" has "Stack Alfred UI view on top of active Alfred window" (`stackview`), which Alfred's settings say "defines the Esc behaviour": Esc goes back to the previous view.
+
+- **With a Script Filter connected straight to the object**, the view opens over the results, as seamlessly as without stacking. Esc closes the view, firing its `quit` with the final text, and the results are there again with the same query; another Esc closes Alfred. Alfred doesn't run the Script Filter again as the view closes (though a `rerun` carries on throughout). Seen with a view whose text area had the focus, and in this workflow's Preview.
+- **With anything between them** (tried with an Arg and Vars), the view has nothing under it and Esc closes Alfred, as with stacking off.
+- **A `finish`** from a stacked view closes Alfred's window and carries on down the object's connection, as from one that isn't stacked.
+- Nothing in Alfred's AppleScript dictionary runs a Script Filter again in place: `search` starts a new search, selecting the first result.
 
 ### Quick Look
 
