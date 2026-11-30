@@ -36,7 +36,18 @@ const MACOS_TOO_OLD = {
   subtitle: "It reads its cities from the Clock app, which macOS 12 doesn't have",
 };
 
+// Any error becomes a single result giving its message, since a Script Filter
+// that fails shows nothing at all. The stack goes to the debugger.
 function run(argv) {
+  try {
+    return cityResults(argv);
+  } catch (error) {
+    console.log(`${error}\n${error.stack || ""}`);
+    return output([{ title: "World Clock Cities hit an error", subtitle: String(error.message || error), valid: false }]);
+  }
+}
+
+function cityResults(argv) {
   // Checked before the libraries load, so nothing else runs on an older macOS.
   if (macOSMajorVersion() < MINIMUM_MACOS) return output([{ ...MACOS_TOO_OLD, valid: false }]);
   LIBS.forEach(loadLib);

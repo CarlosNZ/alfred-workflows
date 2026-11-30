@@ -458,6 +458,8 @@ Requests carry a User-Agent naming the workflow, its version and a URL to get in
 
 `results.js` reads the cities (see [Reading it](#reading-it)), keeps them in Clock's order unless they're sorted by time zone (see [Configuration](#configuration)), and filters them in the script: every word typed must start a word of the city's name or country, ignoring case and accents. Alfred's own filtering is off, because it would hide every city when a time is typed. Each item's `uid` is Clock's `identifier` for the city: on a rerun, Alfred keeps the selection on the item with the selected item's `uid`, where without one it jumps back to the first item. `skipknowledge: true` in the output stops Alfred reordering the items by usage, which `uid`s would otherwise allow, so they stay in Clock's order.
 
+An error anywhere in the run gives a single result, "World Clock Cities hit an error", with its message as the subtitle, and the stack to the debugger (`run` in `results.js`): a Script Filter that throws gives Alfred no output, so it would show nothing at all. Errors aren't caught city by city, as a city that can't be described (a zone `NSTimeZone` or `Intl` rejects) would also break finding the local city, anchoring a typed time and sorting, and Clock's zones come from the same macOS time zone data, so it shouldn't happen.
+
 Every result defines ⌘, ⌥ and ⌃ modifiers (`withInertMods` in `results.js`); those without an action of their own are inert (`valid: false`, with the result's own subtitle). Without them Alfred applies its own modifiers, ⌥ "Search in Finder" and ⌃ "Search with default fallback", which the `strictmods` flag in the JSON doesn't stop. ⇧ is left alone for Quick Look.
 
 #### Action keys
@@ -498,6 +500,7 @@ Run `results.js` from the workflow folder, with the query as its argument. In Al
 ```zsh
 WCC_CITIES_PLIST=test/cities.plist ./results.js "new"
 WCC_CITIES_PLIST=/nonexistent ./results.js          # the "can't find" result
+WCC_NOW=x WCC_CITIES_PLIST=test/cities.plist ./results.js   # the error result
 ```
 
 User Configuration values come from the environment, as Alfred passes them, e.g. `time_format=24 WCC_CITIES_PLIST=test/cities.plist ./results.js`.
