@@ -273,29 +273,18 @@ function utcOffsetMinutes(timeZone, moment) {
   return nsTimeZone(timeZone).secondsFromGMTForDate(nsDate(moment)) / 60;
 }
 
-const partsFormatters = {};
-
 // The calendar date and time of day at a moment in a time zone, as numbers:
 // { year, month (1–12), day, weekday (0 Sunday – 6 Saturday), hour (0–23), minute }.
 function zonedParts(timeZone, moment) {
-  if (!partsFormatters[timeZone]) {
-    partsFormatters[timeZone] = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      hourCycle: "h23",
-    });
-  }
-  const parts = {};
-  for (const { type, value } of partsFormatters[timeZone].formatToParts(moment)) {
-    if (type !== "literal") parts[type] = Number(value);
-  }
-  const { year, month, day, hour, minute } = parts;
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  return { year, month, day, weekday, hour, minute };
+  const wall = new Date(moment.getTime() + utcOffsetMinutes(timeZone, moment) * 60000);
+  return {
+    year: wall.getUTCFullYear(),
+    month: wall.getUTCMonth() + 1,
+    day: wall.getUTCDate(),
+    weekday: wall.getUTCDay(),
+    hour: wall.getUTCHours(),
+    minute: wall.getUTCMinutes(),
+  };
 }
 
 // Whole days between the calendar dates in two time zones at a moment: 1 when
