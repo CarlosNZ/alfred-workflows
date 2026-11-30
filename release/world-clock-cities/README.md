@@ -74,7 +74,7 @@ The following preferences can be tailored to your needs in the workflow's config
 
 Alfred should have asked for these permissions when you first set it up, but the workflow requires:
 
-- **Full Disk Access** to read Clock's list of cities (macOS 15 and later)
+- **Full Disk Access** to read Clock's list of cities (on macOS 15 and later)
 - **Accessibility access** and **Automation access to System Events** to open the Clock app to its World Clock tab
 
 If missing, grant them in System Settings > Privacy & Security.
