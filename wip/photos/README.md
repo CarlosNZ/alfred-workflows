@@ -24,7 +24,7 @@ Combine them: `photos fav 2019` shows your favourites from 2019. The newest matc
 The grid shows up to 3,000 photos, the newest first for a search and in the album's own order for an album. Thumbnails appear as you scroll; the first time an album is opened, they're made as you go, and after that they're saved.
 
 - <kbd>↩</kbd> Show the photo in Photos
-- <kbd>⇧</kbd> or <kbd>⌘</kbd><kbd>Y</kbd> Quick Look
+- <kbd>⌘</kbd><kbd>Y</kbd> Quick Look the photo
 - Type to filter by date
 
 Photos kept only in iCloud (with "Optimise Mac Storage" turned on) may show a blurry thumbnail, as the workflow uses what's stored on your Mac and doesn't download from iCloud.
