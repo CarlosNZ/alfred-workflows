@@ -244,12 +244,13 @@ const SUBTITLE_DIVIDER = " | ";
 const DAY_OFFSET_WORDS = { "-1": "Yesterday", 1: "Tomorrow" };
 
 // Clock mode's title: the time, "Yesterday" or "Tomorrow" when the city's date
-// differs from the Mac's, the city, and the country's flag. E.g. "11:33 PM
+// differs from the Mac's (its weekday when it's two days away, as between
+// UTC−11 and UTC+14), the city, and the country's flag. E.g. "11:33 PM
 // Yesterday • Los Angeles • 🇺🇸". The flag is in the title rather than the
 // subtitle so that it's shown at a readable size.
 function clockTitle(info) {
-  const day = DAY_OFFSET_WORDS[info.dayOffset] ? ` ${DAY_OFFSET_WORDS[info.dayOffset]}` : "";
-  return [`${formatTime(info.moment, info.timeZone)}${day}`, info.name, flagEmoji(info.countryCode)]
+  const day = DAY_OFFSET_WORDS[info.dayOffset] || (info.dayOffset ? formatWithTemplate(info.moment, info.timeZone, "EEEE") : "");
+  return [`${formatTime(info.moment, info.timeZone)}${day && ` ${day}`}`, info.name, flagEmoji(info.countryCode)]
     .filter(Boolean)
     .join(TITLE_DIVIDER);
 }
