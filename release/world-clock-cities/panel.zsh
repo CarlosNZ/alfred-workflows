@@ -43,6 +43,8 @@ clock_change=${detail_clock_change:-0}
 
 workflow=${0:A:h}
 cache=${alfred_workflow_cache:-$HOME/Library/Caches/net.smithnz.carl.worldclockcities}
+# As workflowCacheDir in lib/pictures.js.
+[[ -n ${WCC_CITIES_PLIST:-} ]] && cache=$cache/override
 package=$cache/panels/$slug-window.alfredui
 images=$cache/images
 

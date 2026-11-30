@@ -1109,6 +1109,8 @@ Canary Islands: File:Roque_Cinchado_und_Teide.jpg</string>
 	</array>
 	<key>variables</key>
 	<dict>
+		<key>WCC_CITIES_PLIST</key>
+		<string></string>
 		<key>WCC_NOW</key>
 		<string></string>
 		<key>WCC_TZ</key>
@@ -1116,6 +1118,7 @@ Canary Islands: File:Roque_Cinchado_und_Teide.jpg</string>
 	</dict>
 	<key>variablesdontexport</key>
 	<array>
+		<string>WCC_CITIES_PLIST</string>
 		<string>WCC_NOW</string>
 		<string>WCC_TZ</string>
 	</array>

@@ -405,7 +405,7 @@ Whatever the source, `sips` converts it to a JPEG no wider than 960px, as for th
 
 `results.js` keeps the cache in step with the setting (`updateOverrides`, called by `updatePictureCache` before it lists `images/`): `images/.overrides.json` records each city's custom picture, by slug, as the cache was made from them, and a city whose entry was added, changed or removed loses its files, so the usual check finds it missing and fetches it again. The file is only written when it changes. Each city's record for the fetcher (`pictureFetchRecord`) carries its custom picture as `override`, so the fetch for a view gets it too. A fetch that started before a change could put back a picture just deleted, so before saving a picture or a `.none`, the fetcher checks the city's entry in `.overrides.json` still matches its record (`overrideIsCurrent`), and saves nothing if not. A consequence: running `fetch-pictures.zsh` directly with an `override` in a city's record saves nothing unless `.overrides.json` has it too.
 
-**The cache.** `$alfred_workflow_cache/images/`, with each city's files named after its slug (`citySlug` in `lib/cities.js`, Clock's identifier made safe for a file name, which also names its detail view package):
+**The cache.** `$alfred_workflow_cache/images/` (under `override/` while `WCC_CITIES_PLIST` is set; see [The cache for another city list](#the-cache-for-another-city-list)), with each city's files named after its slug (`citySlug` in `lib/cities.js`, Clock's identifier made safe for a file name, which also names its detail view package):
 
 | File              | Meaning                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -557,7 +557,7 @@ To try the picture cache, point the cache at a scratch folder. `results.js` star
 ```zsh
 export alfred_workflow_cache=/tmp/wcc-test WCC_CITIES_PLIST=test/cities.plist
 ./results.js > /dev/null                 # starts the fetcher if a picture is missing
-cat /tmp/wcc-test/pictures.log; ls /tmp/wcc-test/images
+cat /tmp/wcc-test/override/pictures.log; ls /tmp/wcc-test/override/images
 ./fetch-pictures.zsh '[{"slug":"999","name":"Paris","latitude":48.86,"longitude":2.35}]'
 download_thumbnails=0 ./results.js > /dev/null   # deletes the cache and the log
 https_proxy=http://127.0.0.1:9 ./results.js      # curl fails, as when offline: sets .backoff
@@ -566,6 +566,14 @@ https_proxy=http://127.0.0.1:9 ./results.js      # curl fails, as when offline: 
 A city that isn't in the list (like slug 999 above) is deleted from the cache by the next run of `results.js`. To end a backoff early, delete `images/.backoff`.
 
 `test/` and `resources/` are in `.wfignore`, so they aren't shipped.
+
+#### The cache for another city list
+
+While `WCC_CITIES_PLIST` is set, the workflow keeps its cache (pictures, the fetcher's log and the detail view packages) in `override/` inside its cache folder, so the real list's cache is left alone. Otherwise switching lists would cost the real cities their pictures and packages, since each run deletes those of cities not in the list it read, and switching back would fetch every picture again. `workflowCacheDir` in `lib/pictures.js`, `panel.zsh` and `fetch-pictures.zsh` each apply the rule, as each is started with Alfred's variables. The exception is the fetch an inline view's pulse starts, which is given the folder its package is in: it's started with `WCC_CITIES_PLIST` empty, so the rule isn't applied twice.
+
+#### Screenshots
+
+The user guide's screenshots use `test/demo-cities.plist`, a list of familiar cities (Auckland, Sydney, Tokyo, Paris, London, New York, San Francisco), rather than anyone's own list. To take them, set `WCC_CITIES_PLIST` to `test/demo-cities.plist` in the [𝒙] sheet, with `WCC_NOW` and `WCC_TZ` for a particular moment or home city, and empty it afterwards. Its entries come from Clock's database as the test list's do (see [The test city list](#the-test-city-list)); Auckland, London and New York are the test list's.
 
 #### The test city list
 

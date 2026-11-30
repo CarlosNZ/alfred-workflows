@@ -26,9 +26,12 @@
 const BUNDLE_ID = "net.smithnz.carl.worldclockcities";
 
 // The workflow's cache folder: Alfred's, or the same fallback as panel.zsh
-// outside Alfred.
+// outside Alfred, with override/ added while WCC_CITIES_PLIST is set, as in
+// panel.zsh and fetch-pictures.zsh (see "The cache for another city list" in
+// DEVELOPMENT.md).
 function workflowCacheDir() {
-  return environmentValue("alfred_workflow_cache") || $(`~/Library/Caches/${BUNDLE_ID}`).stringByExpandingTildeInPath.js;
+  const cache = environmentValue("alfred_workflow_cache") || $(`~/Library/Caches/${BUNDLE_ID}`).stringByExpandingTildeInPath.js;
+  return environmentValue("WCC_CITIES_PLIST") ? `${cache}/override` : cache;
 }
 
 function picturesDir() {
@@ -221,7 +224,8 @@ const VIEW_FETCH_RETRY_SECONDS = 30;
 // come, every second, so the package's picture-fetch file marks when one was
 // last started. The city's record is the package's picture-city.json (see
 // inlinePackages in lib/detail.js). The cache folder is given to the fetcher,
-// worked out from the package, as the pulse may not have Alfred's variables.
+// worked out from the package, as the pulse may not have Alfred's variables;
+// WCC_CITIES_PLIST is cleared so the fetcher takes that folder as it is.
 // Errors are logged rather than thrown: the picture never stops the view.
 function startViewPictureFetch(packageDir, workflowDir) {
   try {
@@ -231,7 +235,7 @@ function startViewPictureFetch(packageDir, workflowDir) {
     if (record.isNil() || !record.js) return;
     $("").writeToFileAtomicallyEncodingError(marker, true, $.NSUTF8StringEncoding, null);
     const cacheDir = $(`${packageDir}/../..`).stringByStandardizingPath.js;
-    launchPictureFetcher(workflowDir, ["--view", record.js], { alfred_workflow_cache: cacheDir });
+    launchPictureFetcher(workflowDir, ["--view", record.js], { alfred_workflow_cache: cacheDir, WCC_CITIES_PLIST: "" });
   } catch (error) {
     console.log(`City picture: ${error}`);
   }

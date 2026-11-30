@@ -19,6 +19,8 @@ emulate -L zsh
 zmodload zsh/system
 
 cache=${alfred_workflow_cache:-$HOME/Library/Caches/net.smithnz.carl.worldclockcities}
+# As workflowCacheDir in lib/pictures.js.
+[[ -n ${WCC_CITIES_PLIST:-} ]] && cache=$cache/override
 images=$cache/images
 log=$cache/pictures.log
 mkdir -p $images
