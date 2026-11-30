@@ -300,8 +300,9 @@ function loadLib(file) {
 // the view go back to the results (see "Keys" in DEVELOPMENT.md). So with the
 // inline view on ↩ alone, the item has no city_action, and the Conditional
 // leaves it to the direct connection; with another action there, its arg is
-// empty, for which the object shows nothing. The arg being taken, the city's
-// name is in `text` and `action`, for ⌘C, Large Type and Universal Actions.
+// empty, for which the object shows nothing. The arg being taken, ⌘C and
+// Large Type get `text` (copyText), and Universal Actions the city's name in
+// `action`.
 //
 // ⇧ (Quick Look) shows the city's picture, when it has one
 // (`context.pictureOf`).
@@ -335,7 +336,7 @@ function clockCityItem(info, city, { keys, typed, now, packages, pictureOf, hasS
     title: typed ? meetingTitle(info) : clockTitle(info),
     subtitle: clockSubtitle(info, Boolean(typed)),
     arg: plain ? plain.arg : "",
-    text: { copy: info.name, largetype: info.name },
+    text: { copy: copyText(info), largetype: copyText(info) },
     action: info.name,
     ...(picture && { quicklookurl: picture }),
     ...(info.dayPhase && { icon: { path: `icons/phase-${info.dayPhase}.png` } }),

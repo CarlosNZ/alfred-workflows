@@ -280,8 +280,19 @@ function formatOffsets(info) {
 // country's flag, e.g. "2:00 PM Thursday • New York • 🇺🇸". Always the weekday,
 // since crossing into another day is the main risk when planning a meeting.
 function meetingTitle(info) {
-  const time = `${formatTime(info.moment, info.timeZone)} ${formatWithTemplate(info.moment, info.timeZone, "EEEE")}`;
-  return [time, info.name, flagEmoji(info.countryCode)].filter(Boolean).join(TITLE_DIVIDER);
+  return [timeWithWeekday(info), info.name, flagEmoji(info.countryCode)].filter(Boolean).join(TITLE_DIVIDER);
+}
+
+// What ⌘C copies and Large Type shows for a city, in either mode: a line that
+// still makes sense once pasted, e.g. "2:00 PM Thursday in New York". Always
+// the weekday, as "Tomorrow" would be read on another day.
+function copyText(info) {
+  return `${timeWithWeekday(info)} in ${info.name}`;
+}
+
+// The city's time with its full weekday, e.g. "2:00 PM Thursday".
+function timeWithWeekday(info) {
+  return `${formatTime(info.moment, info.timeZone)} ${formatWithTemplate(info.moment, info.timeZone, "EEEE")}`;
 }
 
 // Meeting mode's subtitle: 🏠 for the local city, country, working status, and
