@@ -206,10 +206,17 @@ function sortedByTimeZone(rows) {
   return [...rows].sort((a, b) => direction * (a.info.utcOffsetMinutes - b.info.utcOffsetMinutes));
 }
 
+// Whether Alfred's debugger is open for the workflow (alfred_debug is 1), so
+// what's written to stderr is seen. Outside it, Alfred discards stderr.
+function debugging() {
+  return environmentValue("alfred_debug") === "1";
+}
+
 // Writes the cities' computed values to stderr as one JSON array, which Alfred
 // shows in the workflow's debugger, for checking the raw values behind the
-// results. Dates appear as UTC ISO strings.
+// results. Dates appear as UTC ISO strings. Only while debugging.
 function logCityInfos(infos) {
+  if (!debugging()) return;
   console.log(JSON.stringify(infos, null, 2));
 }
 
@@ -238,8 +245,9 @@ function typedTimeMessage(typed, query) {
 
 // Writes what a time query was read as to stderr, for the workflow's debugger,
 // as one line: readTypedTime's result, with the moment also shown in the zone it
-// was read in.
+// was read in. Only while debugging.
 function logTypedTime(typed) {
+  if (!debugging()) return;
   const shown = typed.moment && formatWithTemplate(typed.moment, typed.timeZone, "EEE d MMM y jj:mm z");
   console.log(`Typed time: ${JSON.stringify({ ...typed, ...(shown && { shown }) })}`);
 }

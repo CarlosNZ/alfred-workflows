@@ -483,7 +483,7 @@ Alfred's connections have fixed modifiers, set in the workflow editor, so the ke
 
 The Script Filter runs 0.2s after typing pauses (Run Behaviour › Custom delay; in `info.plist`, `queuedelaymode` 2 and `queuedelaycustom` 2, in tenths of a second), and immediately for the first character. That skips most partly typed times without slowing down filtering, which "Automatic after last character typed" (`queuedelaymode` 1) did.
 
-Each result is laid out as in [Clock mode](#clock-mode), and the output asks Alfred to rerun the script every second. The computed values for the listed cities are also written to stderr as one JSON array (`logCityInfos`), which Alfred shows in the workflow's debugger.
+Each result is laid out as in [Clock mode](#clock-mode), and the output asks Alfred to rerun the script every second. While the workflow's debugger is open (`alfred_debug` is 1), the computed values for the listed cities are also written to stderr as one JSON array (`logCityInfos`), and a typed time as what it was read as (`logTypedTime`).
 
 A query starting with a digit, `+`, `-` or `−` is a time (see [Time input](#time-input)). One that gives a moment lists the cities at that moment, laid out as in [Meeting mode](#meeting-mode), or as in [Clock mode](#clock-mode) with the mode switch (see [Switching modes](#switching-modes)), and in the same order as now, including with an anchor city (`9am London` doesn't move London to the top); the text after a relative time narrows the list. One that doesn't give a moment shows a single message. What the query was read as goes to stderr first, on one line starting "Typed time:" (`logTypedTime`), with the moment also shown in the zone it was read in. Only now and relative times rerun every second: a clock time is a fixed moment, while a relative time moves with the clock.
 
@@ -505,7 +505,7 @@ WCC_CITIES_PLIST=/nonexistent ./results.js          # the "can't find" result
 WCC_NOW=x WCC_CITIES_PLIST=test/cities.plist ./results.js   # the error result
 ```
 
-User Configuration values come from the environment, as Alfred passes them, e.g. `time_format=24 WCC_CITIES_PLIST=test/cities.plist ./results.js`.
+User Configuration values come from the environment, as Alfred passes them, e.g. `time_format=24 WCC_CITIES_PLIST=test/cities.plist ./results.js`. Add `alfred_debug=1` for the logs the debugger shows (see [Behaviour](#behaviour)).
 
 To pretend it's another time, set `WCC_NOW` to an ISO 8601 date and time, e.g. to try a time just before New Zealand's clocks go forward:
 
