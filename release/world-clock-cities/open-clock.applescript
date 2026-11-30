@@ -6,7 +6,8 @@
 -- scripting interface to pick one, so this presses the menu item for the tab
 -- through System Events: the item whose key is ⌘1 (View › World Clock). It's
 -- found by its key rather than its name or position, which depend on the
--- language and on Clock's menus. The press is the accessibility AXPress action
+-- language and on Clock's menus, and Clock by its bundle ID, as its name is
+-- localized ("Uhr" in German). The press is the accessibility AXPress action
 -- on the item, which works whether or not Clock is in front, unlike a
 -- keystroke; JXA's equivalent (actions.byName("AXPress").perform()) silently
 -- does nothing, hence AppleScript.
@@ -19,12 +20,12 @@
 on run argv
 	-- reopen gives Clock a window if it's running with none, as clicking its
 	-- Dock icon does.
-	tell application "Clock"
+	tell application id "com.apple.clock"
 		reopen
 		activate
 	end tell
 	try
-		tell application "System Events" to tell process "Clock"
+		tell application "System Events" to tell (first process whose bundle identifier is "com.apple.clock")
 			-- On launch, the menus aren't set up until the window is.
 			repeat 50 times
 				if (count of windows) > 0 then exit repeat

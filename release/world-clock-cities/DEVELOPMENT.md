@@ -669,7 +669,7 @@ plutil -extract cities json -o - ~/Library/Containers/com.apple.clock/Data/Libra
 
 Clock reopens on the last-used tab (`LAST_SELECTED_VIEW` in Clock's preferences). ⌥↩ runs `open-clock.applescript`, which gets to the World Clock tab through Clock's View menu:
 
-1. `reopen` and `activate` Clock. `reopen` gives a running Clock a window, as clicking its Dock icon does. Closing Clock's last window quits it (⌘W did, in testing), so "running with no window" rarely happens anyway.
+1. `reopen` and `activate` Clock. It's addressed by its bundle ID (`com.apple.clock`), here and in System Events, as its name is localized ("Uhr" in German, "Horloge" in French). `reopen` gives a running Clock a window, as clicking its Dock icon does. Closing Clock's last window quits it (⌘W did, in testing), so "running with no window" rarely happens anyway.
 2. Through System Events, wait up to 5 seconds for Clock's window, since the menus aren't set up before it on launch.
 3. Find the menu item whose key is ⌘ alone with `1` (`AXMenuItemCmdChar` "1", `AXMenuItemCmdModifiers` 0), looking through every menu but the Apple menu, and perform its `AXPress` action. On macOS 27.2 that's View › World Clock; Alarms, Stopwatch and Timers are ⌘2 to ⌘4. The key doesn't depend on the language, unlike the item's name, and doesn't depend on Clock's menus staying in the same order, unlike a position.
 
