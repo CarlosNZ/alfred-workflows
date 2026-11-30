@@ -40,8 +40,9 @@
 //
 // No article or no image: the city gets a .none marker and isn't tried again.
 // A failure particular to the city gets a .failed marker, retried later. A
-// network failure (no connection, a timeout, or Wikimedia answering 429 or
-// 5xx) would fail the next city too, so it stops the run and sets .backoff.
+// network failure (no connection, a timeout, Wikimedia answering 429 or 5xx,
+// or an API error saying it's busy) would fail the next city too, so it stops
+// the run and sets .backoff.
 
 ObjC.import("Foundation");
 
@@ -371,17 +372,27 @@ function commonsImageInfo(file) {
   return (pages && pages[0] && pages[0].imageinfo && pages[0].imageinfo[0]) || null;
 }
 
-// A Wikimedia API request, with the format parameters added, parsed.
+// A Wikimedia API request, with the format parameters added, parsed. The API
+// answers many errors with HTTP 200 and an `error` object in place of results,
+// which would read as "nothing found", so they throw: NetworkError for the
+// codes that mean Wikimedia is busy or failing, CityError for the rest.
 function requestJson(api, params) {
   const query = Object.entries({ ...params, format: "json", formatversion: 2 })
     .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
     .join("&");
   const text = request(`${api}?${query}`);
+  let reply;
   try {
-    return JSON.parse(text);
+    reply = JSON.parse(text);
   } catch (error) {
     throw new CityError(`unreadable reply from ${api}`);
   }
+  if (reply.error) {
+    const { code = "", info = "" } = reply.error;
+    const busy = ["ratelimited", "readonly"].includes(code) || code.startsWith("internal_api_error");
+    throw new (busy ? NetworkError : CityError)(`API error ${code}: ${info}`);
+  }
+  return reply;
 }
 
 // Requests a URL with curl, saving the body to `out`, or returning it as text
