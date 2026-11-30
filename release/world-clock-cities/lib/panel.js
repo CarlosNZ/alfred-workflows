@@ -151,6 +151,16 @@ function panelShortcuts(inWindow, windowKey) {
   return [{ shortcut: "↩", action: openWindow }, modifier && { shortcut: `${modifier}↩`, action: openWindow }].filter(Boolean);
 }
 
+// The views' pulse: detail.js, run PULSE_FAST or PULSE_SLOW seconds after its
+// previous run ends. The layout's is fast and runs as the view opens; each run
+// sends it back, fast or slow (pulseIsFast in detail.js).
+const PULSE_FAST = 1;
+const PULSE_SLOW = 5;
+
+function pulseSettings(fast) {
+  return { src: "./detail.js", interval: fast ? PULSE_FAST : PULSE_SLOW, intervalmode: "delay" };
+}
+
 // The ui.json for a variant of the view (see the top of this file).
 function panelUi({ launch, picture, clockChange, windowPrefs, windowKey }) {
   const inWindow = launch === "window";
@@ -170,7 +180,7 @@ function panelUi({ launch, picture, clockChange, windowPrefs, windowKey }) {
     // switchers: the package's link to appicon.png (see panel.zsh). Only the
     // detail window needs one; the inline view is inside Alfred's window.
     ...(inWindow && { iconpath: "appicon.png" }),
-    pulse: { src: "./detail.js", interval: 1, intervalmode: "delay", now: true },
+    pulse: { ...pulseSettings(true), now: true },
     window: {
       ...WINDOW_SETTINGS,
       ...(borderless && { borderless: true, cornerradius: windowPrefs.cornerRadius }),

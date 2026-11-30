@@ -28,7 +28,7 @@ const DETAIL_CLOCK_CHANGE_DAYS = 7;
 // panel.zsh and inlinePackages use these to pick the city's package and its
 // layout. detail_city is the city's record, as JSON, which they save in the
 // package for the pulse script: the Clock record and isLocal. Handing over
-// the record spares the pulse reading Clock's list every second, which also
+// the record spares the pulse reading Clock's list on every run, which also
 // needs Full Disk Access that the view's own process may not have.
 // detail_picture_city is the city's record for the picture fetcher
 // (pictureFetchRecord), which is started for this city alone when its view
@@ -69,7 +69,7 @@ function detailVariables(city, info, typed, now) {
 // panels/layouts/, built when missing (see updatePanelCache for when they're
 // cleared).
 //
-// The list reruns every second, so a run writes nothing when nothing has
+// The list reruns every few seconds, so a run writes nothing when nothing has
 // changed: panels/inline-packages.json holds what each package was written
 // from, and the folders are read once.
 function inlinePackages(workflowDir, windowKey) {
@@ -247,7 +247,7 @@ function shownTimePath() {
 // UI helper, which doesn't get the workflow's variables. results.js calls it whenever a query gives a moment, not
 // while a typed time is incomplete or unreadable, so views keep the last
 // time until the query gives another. Only written when it changes, since the
-// list reruns every second; written to a temporary file and moved into
+// list reruns every few seconds; written to a temporary file and moved into
 // place, so a pulse never reads half a file. Errors are logged rather than
 // thrown: the views never stop the results.
 function saveShownTime(typed, meeting, now) {

@@ -109,10 +109,10 @@ function cityResults(argv) {
   );
   logCityInfos(rows.map((row) => row.info));
 
-  // Rerunning every second keeps the times and countdowns current while
-  // Alfred is open; a run takes about a tenth of a second. A typed clock time
-  // is a fixed moment, so it doesn't rerun, in either mode, but a relative
-  // time moves with the clock. skipknowledge stops Alfred reordering the items
+  // Rerunning keeps the times and countdowns current while Alfred is open
+  // (rerunSeconds). A typed clock time is a fixed moment, so it doesn't
+  // rerun, in either mode, but a relative time moves with the clock.
+  // skipknowledge stops Alfred reordering the items
   // by usage, which their uids would otherwise allow, so they stay in the
   // order given.
   const rerun = !typed || typed.kind === "relative";
@@ -125,7 +125,15 @@ function cityResults(argv) {
   const cityItem = meeting ? meetingCityItem : clockCityItem;
   const items = rows.map(({ city, info }) => cityItem(info, city, context));
   packages.save();
-  return output([...clashes.map(keyClashItem), ...items], { ...(rerun && { rerun: 1 }), skipknowledge: true });
+  return output([...clashes.map(keyClashItem), ...items], { ...(rerun && { rerun: rerunSeconds() }), skipknowledge: true });
+}
+
+// Seconds until the results' next run: a tenth of a second after the next
+// minute starts, when the times they show change, so the run lands in the new
+// minute; or 5, Alfred's longest rerun, if that's sooner. To the tenth of a
+// second, to keep the output tidy.
+function rerunSeconds(now = Date.now()) {
+  return Math.min(5, Math.ceil((60000 - (now % 60000) + 100) / 100) / 10);
 }
 
 // The keys a city result's actions can be set to in the User Configuration:

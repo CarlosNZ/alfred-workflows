@@ -1,7 +1,8 @@
 #!/usr/bin/osascript -l JavaScript
 
 // Pulse script for a city's detail view: prints the JSON update that fills in
-// the view, run when the view opens and every second while it's open.
+// the view, run when the view opens and every few seconds while it's open
+// (pulseIsFast).
 //
 // It's run through the link to it in the city's package (see panel.zsh, and
 // inlinePackages in lib/detail.js): the package, the folder the link is in,
@@ -73,7 +74,20 @@ function run(argv) {
     iconsDir: `${workflowDir}/icons`,
     layout: { picture: layoutHasComponent(ui, "picture") },
   });
-  return JSON.stringify({ ...update, ...windowResize(packageDir, ui) });
+  const pulse = pulseSettings(pulseIsFast(packageDir, picture));
+  return JSON.stringify({ ...update, ...windowResize(packageDir, ui), pulse });
+}
+
+// Whether the view pulses fast (see pulseSettings in lib/panel.js): while
+// there's something to follow closely, its picture arriving or the results'
+// time or mode changing as a query is typed (shown-time.json written in the
+// last FOLLOW_RESULTS_MS). Otherwise slow, as the text changes on the minute.
+// Alfred applies the change a run late (see "The pulse" in DEVELOPMENT.md).
+const FOLLOW_RESULTS_MS = 30000;
+
+function pulseIsFast(packageDir, picture) {
+  if (picture.state === "loading") return true;
+  return Date.now() - modificationTime(`${packageDir}/../shown-time.json`) < FOLLOW_RESULTS_MS;
 }
 
 // Opens the city's picture's page, or shows its file in Finder (see
