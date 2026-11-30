@@ -30,6 +30,8 @@
 //    first titled with its name (as "Phoenix, Arizona" is), or failing that
 //    the first. The search ranks the city's own article first ("New York"
 //    finds New York City), and the distance rules out namesakes elsewhere.
+//    When none is close enough, a second search adds the country, for a city
+//    whose better-known namesakes fill the results (Hamilton, Bermuda).
 // 2. Take the article's page image (its lead image), which editors choose to
 //    stand for the city, so it's usually its best-known sight (the Opera House
 //    for Sydney). Failing that, or when it's a flag or map rather than a
@@ -38,7 +40,8 @@
 // 3. Download a PICTURE_WIDTH thumbnail of it from Commons, convert it to JPEG
 //    with sips, and move it into place, so a reader never sees half a file.
 //
-// No article or no image: the city gets a .none marker and isn't tried again.
+// No article or no image: the city gets a .none marker, and is tried again
+// after NONE_RETRY_DAYS.
 // A failure particular to the city gets a .failed marker, retried later. A
 // network failure (no connection, a timeout, Wikimedia answering 429 or 5xx,
 // or an API error saying it's busy) would fail the next city too, so it stops
@@ -56,6 +59,9 @@ const PICTURE_WIDTH = 960;
 // each failure up to the most.
 const RETRY_DELAY_FIRST = 5 * 60;
 const RETRY_DELAY_MOST = 24 * 60 * 60;
+// How long a city with no picture (.none) waits before it's tried again, in
+// case Wikipedia has changed.
+const NONE_RETRY_DAYS = 30;
 // Wikimedia's User-Agent policy asks for a way to get in touch: the repo,
 // where issues can be opened.
 const USER_AGENT = "WorldClockCities/%VERSION% (Alfred workflow; https://github.com/CarlosNZ/alfred-workflows)";
@@ -245,6 +251,7 @@ function savePicture(city, dir, from, details, ErrorType) {
   const record = { city: city.name, country: city.country, ...details, fetched: new Date().toISOString() };
   writeText(`${dir}/${city.slug}.json`, JSON.stringify(record, null, 2));
   moveFile(converted, `${dir}/${city.slug}.jpg`);
+  removeFile(`${dir}/${city.slug}.none`);
   removeFile(`${dir}/${city.slug}.failed`);
   return true;
 }
@@ -289,11 +296,24 @@ function isPhotograph(file) {
 // no result close enough is titled with the city's name, the coordinates of
 // those that are titled with it but have none come from their Wikidata items,
 // with one more request.
+// When nothing is close enough, the city's name is searched for again with its
+// country ("Hamilton Bermuda"): a name shared with better-known places
+// (Hamilton, Ontario; Alexander Hamilton) can fill the first SEARCH_LIMIT
+// results without the city's own article.
 function matchWikipediaArticle(city) {
+  const byName = chooseArticle(city, searchWikipedia(city.name));
+  if (byName.title || !city.country) return byName;
+  const byCountry = chooseArticle(city, searchWikipedia(`${city.name} ${city.country}`));
+  return byCountry.title ? byCountry : byName;
+}
+
+// The search results for `text`, in search order, with their coordinates,
+// page images and Wikidata items.
+function searchWikipedia(text) {
   const reply = requestJson(WIKIPEDIA_API, {
     action: "query",
     generator: "search",
-    gsrsearch: city.name,
+    gsrsearch: text,
     gsrlimit: SEARCH_LIMIT,
     prop: "coordinates|pageimages|pageprops",
     ppprop: "wikibase_item|disambiguation",
@@ -301,7 +321,12 @@ function matchWikipediaArticle(city) {
     pilimit: "max",
     colimit: "max",
   });
-  const pages = ((reply.query && reply.query.pages) || []).sort((a, b) => a.index - b.index);
+  return ((reply.query && reply.query.pages) || []).sort((a, b) => a.index - b.index);
+}
+
+// The article chosen for the city from search results (searchWikipedia), as
+// matchWikipediaArticle describes, or { reason }.
+function chooseArticle(city, pages) {
   if (pages.length === 0) return { reason: `no English Wikipedia article for “${city.name}”` };
 
   const name = foldText(city.name);
@@ -493,20 +518,23 @@ function recordRetry(path, retryAfter = 0) {
   return seconds;
 }
 
+// Records that the city has no picture: its .none holds the reason, and its
+// modification time is when to try again, NONE_RETRY_DAYS on.
 function recordNone(dir, city, reason) {
   if (!overrideIsCurrent(dir, city)) return log(`${city.slug} ${city.name}: its custom picture changed while fetching; not saved`);
   writeText(`${dir}/${city.slug}.none`, reason);
+  setModificationTime(`${dir}/${city.slug}.none`, Date.now() + NONE_RETRY_DAYS * 86400000);
   removeFile(`${dir}/${city.slug}.failed`);
   log(`${city.slug} ${city.name}: none (${reason})`);
 }
 
-// Whether a city has its picture, has none, or isn't due for a retry.
+// Whether a city has its picture, or isn't due for a retry (.none or .failed).
 function isSettled(dir, slug) {
-  const fm = $.NSFileManager.defaultManager;
+  const now = Date.now();
   return (
-    fm.fileExistsAtPath(`${dir}/${slug}.jpg`) ||
-    fm.fileExistsAtPath(`${dir}/${slug}.none`) ||
-    modificationTime(`${dir}/${slug}.failed`) > Date.now()
+    $.NSFileManager.defaultManager.fileExistsAtPath(`${dir}/${slug}.jpg`) ||
+    modificationTime(`${dir}/${slug}.none`) > now ||
+    modificationTime(`${dir}/${slug}.failed`) > now
   );
 }
 

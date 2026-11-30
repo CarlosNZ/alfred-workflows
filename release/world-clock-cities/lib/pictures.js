@@ -11,7 +11,9 @@
 //                  that's smaller)
 //   <slug>.json    where the picture came from: Wikidata item, Commons file,
 //                  artist and licence
-//   <slug>.none    no picture found, holding the reason; never retried
+//   <slug>.none    no picture found, holding the reason; retried at the
+//                  file's modification time (NONE_RETRY_DAYS in
+//                  fetch-pictures.js)
 //   <slug>.failed  a failure particular to the city, retried at the file's
 //                  modification time; it holds the current delay in seconds
 //   .backoff       a network failure: nothing is fetched until the file's
@@ -72,7 +74,7 @@ function updatePictureCache(cities) {
 
     const settled = new Set(
       files
-        .filter((name) => /\.(jpg|none)$/.test(name) || (name.endsWith(".failed") && modificationTime(`${dir}/${name}`) > now))
+        .filter((name) => name.endsWith(".jpg") || (/\.(none|failed)$/.test(name) && modificationTime(`${dir}/${name}`) > now))
         .map(slugOfFile)
     );
     const missing = cities.filter((city) => !settled.has(citySlug(city)));
@@ -251,7 +253,8 @@ function launchPictureFetcher(workflowDir, args, environment = {}) {
 
 // Whether a city's picture can be shown, for the detail view, from the cache
 // in `dir`: { state: "shown", path } when it's there; "loading" while a fetch
-// can still bring it; "none" when there's no picture to find, the city's
+// can still bring it; "none" when there's no picture to find (until its
+// .none is due for a retry), the city's
 // fetch failed or the whole cache is backing off (it's not coming soon), or
 // the cache is gone because the setting is off. pictureSlots makes the same
 // call for a whole list, which decides whether each view has a picture slot.
@@ -259,9 +262,9 @@ function pictureState(dir, slug) {
   const fm = $.NSFileManager.defaultManager;
   const path = `${dir}/${slug}.jpg`;
   if (fm.fileExistsAtPath(path)) return { state: "shown", path };
-  if (!fm.fileExistsAtPath(dir) || fm.fileExistsAtPath(`${dir}/${slug}.none`)) return { state: "none" };
+  if (!fm.fileExistsAtPath(dir)) return { state: "none" };
   const now = Date.now();
-  const waiting = [".backoff", `${slug}.failed`].some((name) => modificationTime(`${dir}/${name}`) > now);
+  const waiting = [`${slug}.none`, ".backoff", `${slug}.failed`].some((name) => modificationTime(`${dir}/${name}`) > now);
   return { state: waiting ? "none" : "loading" };
 }
 
@@ -277,7 +280,7 @@ function pictureSlots(dir) {
   const backingOff = waiting(".backoff");
   return (slug) => {
     if (names.has(`${slug}.jpg`)) return true;
-    return present && !names.has(`${slug}.none`) && !backingOff && !waiting(`${slug}.failed`);
+    return present && !waiting(`${slug}.none`) && !backingOff && !waiting(`${slug}.failed`);
   };
 }
 
