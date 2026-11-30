@@ -136,33 +136,37 @@ function pictureOverride(city) {
 //   "File:…" alone. Fetched through Commons, so it comes with its artist and
 //   licence.
 // - { url } for any other http or https URL, downloaded as it is.
-// - { path } for a file:// URL, or a path starting with / or ~.
+// - { path } for a file:// URL, or a path starting with / or ~. A file:// URL
+//   is read here rather than by NSURL, which on macOS 13 returns nil for one
+//   with a space or other character left unencoded.
 function parsePictureSource(value) {
   if (!value) return null;
   if (/^file:[^/]/i.test(value)) return { commons: value.slice(5).trim() };
   if (/^file:\/\//i.test(value)) {
-    const path = $.NSURL.URLWithString(value).path;
-    return path.isNil() || !path.js ? null : { path: path.js };
+    const path = percentDecoded(value.replace(/^file:\/\/(?:localhost)?/i, ""));
+    return path.startsWith("/") ? { path } : null;
   }
   if (/^[/~]/.test(value)) return { path: $(value).stringByExpandingTildeInPath.js };
 
   const url = value.match(/^https?:\/\/([^/?#]+)([^?#]*)(?:\?[^#]*)?(#.*)?$/i);
   if (!url) return null;
   const [, host, path, fragment] = url;
-  const decode = (text) => {
-    try {
-      return decodeURIComponent(text);
-    } catch (error) {
-      return text;
-    }
-  };
   if (/(^|\.)(wikipedia|wikimedia)\.org$/i.test(host)) {
-    const page = decode(`${path}${fragment || ""}`).match(/(?:^|[/:])File:([^/?#]+)$/);
+    const page = percentDecoded(`${path}${fragment || ""}`).match(/(?:^|[/:])File:([^/?#]+)$/);
     if (page) return { commons: page[1] };
     const upload = path.match(/^\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/]+)/i);
-    if (/^upload\.wikimedia\.org$/i.test(host) && upload) return { commons: decode(upload[1]) };
+    if (/^upload\.wikimedia\.org$/i.test(host) && upload) return { commons: percentDecoded(upload[1]) };
   }
   return { url: value };
+}
+
+// Text with its %-escapes decoded, or as it is if they aren't valid.
+function percentDecoded(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch (error) {
+    return text;
+  }
 }
 
 // Keeps .overrides.json in step with the setting: a city whose custom picture
