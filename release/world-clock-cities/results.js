@@ -16,7 +16,10 @@ ObjC.import("CoreFoundation");
 const LIBS = ["lib/cities.js", "lib/time.js", "lib/sun.js", "lib/format.js", "lib/detail.js", "lib/pictures.js"];
 
 const LOAD_ERRORS = {
-  missing: { title: "Can't find Clock's city list", subtitle: "Open Clock and add a city in World Clock, then try again" },
+  missing: {
+    title: "Can't find Clock's city list",
+    subtitle: "Open Clock and add a city in World Clock, then try again",
+  },
   unreadable: {
     title: "Can't read Clock's city list",
     subtitle: "Give Alfred Full Disk Access in System Settings › Privacy & Security",
@@ -127,7 +130,13 @@ const CITY_ACTIONS = [
   { id: "detail", variable: "key_detail", keys: ACTION_KEYS, default: "none", label: "Show detail view" },
   { id: "window", variable: "key_detail_window", keys: ACTION_KEYS, default: "cmd", label: "Open detail window" },
   { id: "clock", variable: "key_edit_cities", keys: ACTION_KEYS, default: "alt", label: "Edit cities in Clock app" },
-  { id: "otherDetails", variable: "key_other_details", keys: ["cmd", "alt", "ctrl"], default: "ctrl", label: "Show alternative result detail" },
+  {
+    id: "otherDetails",
+    variable: "key_other_details",
+    keys: ["cmd", "alt", "ctrl"],
+    default: "ctrl",
+    label: "Show alternative result detail",
+  },
 ];
 
 // Which action each key has, from the User Configuration, as { keys: { none:
@@ -199,6 +208,11 @@ function typedTimeMessage(typed, query) {
       return { title: "Keep typing…", subtitle: query };
     case "invalid":
       return { title: "Can't read that time", subtitle: `“${query}” isn't a time. Try 3pm, 15:30, 9am tu or +2` };
+    case "tooFar":
+      return {
+        title: "🤯 Too much!",
+        subtitle: `You can only go up to ${typed.maxHours} hours forward or back (a year and a bit).`,
+      };
     case "unknownCity":
       return {
         title: `No city matches “${typed.place}”`,
@@ -261,7 +275,12 @@ function loadLib(file) {
 // In `context`, `typed` is the typed time (readTypedTime), or null for now.
 function clockCityItem(info, city, { keys, typed, now, packages }) {
   const variables = detailVariables(city, info, typed, now);
-  const action = (id, subtitle, extra = {}) => ({ subtitle, valid: true, arg: "", variables: { ...variables, ...extra, city_action: id } });
+  const action = (id, subtitle, extra = {}) => ({
+    subtitle,
+    valid: true,
+    arg: "",
+    variables: { ...variables, ...extra, city_action: id },
+  });
   const actions = {
     detail: { ...action("detail", `Show ${info.name} in Alfred`), arg: packages.packageFor(variables) },
     window: action("window", `Open ${info.name} in its own window`, { detail_launch: "window" }),
@@ -270,7 +289,9 @@ function clockCityItem(info, city, { keys, typed, now, packages }) {
   };
   const plain = actions[keys.none];
   const direct = keys.none === "detail";
-  const mods = Object.fromEntries(MODIFIERS.filter((key) => actions[keys[key]]).map((key) => [key, actions[keys[key]]]));
+  const mods = Object.fromEntries(
+    MODIFIERS.filter((key) => actions[keys[key]]).map((key) => [key, actions[keys[key]]]),
+  );
   return {
     // On a rerun, Alfred keeps the selection on the item with the selected
     // item's uid; without uids it jumps back to the first item.

@@ -79,6 +79,7 @@ const DAY_ALIASES = { weds: 3 };
 // - { kind: "incomplete" }: not a time yet, but typing more could make it one
 //   ("3:2", "8am t"), including a city that matches cities in different zones.
 // - { kind: "invalid" }: typing more can't make it a time ("25:00", "13pm").
+// - { kind: "tooFar", maxHours }: a relative time more than maxHours away.
 // - { kind: "unknownCity", place }: the text after the time matches no city.
 // - { kind: "clock" | "relative", moment, timeZone, anchor, anchorCountry,
 //   filter }: the moment (a Date); the zone a clock time was read in, and the
@@ -118,7 +119,7 @@ function relativeTypedTime(minutes, filter, now, macZone = macTimeZone()) {
 }
 
 // The syntax of a time query, without working out a moment. Returns
-// { kind: "incomplete" }, { kind: "invalid" },
+// { kind: "incomplete" }, { kind: "invalid" }, { kind: "tooFar", maxHours },
 // { kind: "clock", hour (0–23), minute, weekday (0–6, or null), place } where
 // place is the text after the time and day ("" if none), or
 // { kind: "relative", minutes (negative for the past), filter }.
@@ -126,6 +127,10 @@ function parseTimeInput(query) {
   const relative = query.match(/^([+\-−])(\S*)\s*(.*)$/);
   return relative ? parseRelativeTime(...relative.slice(1)) : parseClockTime(query);
 }
+
+// The furthest a relative time can be from now, either way (see "Time input"
+// in DEVELOPMENT.md for why there's a limit).
+const MAX_RELATIVE_HOURS = 9999;
 
 // A time relative to now: "+5", "+5h", "+90m", "+1:30", "-3". A sign alone
 // is now ("+", "+ lon").
@@ -143,6 +148,7 @@ function parseRelativeTime(sign, amount, rest) {
   } else {
     minutes = Number(number) * (unit && unit.toLowerCase() === "m" ? 1 : 60);
   }
+  if (minutes > MAX_RELATIVE_HOURS * 60) return { kind: "tooFar", maxHours: MAX_RELATIVE_HOURS };
   return { kind: "relative", minutes: sign === "+" ? minutes : -minutes, filter: rest };
 }
 

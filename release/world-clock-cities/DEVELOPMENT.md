@@ -227,6 +227,7 @@ Rules:
 - A sign alone is now (`+0`), which shows meeting mode now and keeps typing `+5` from passing through "Keep typing…". `+lon`, with no space, can't be read.
 - `−` (U+2212) is accepted as well as `-`.
 - The result is exactly that far from now, not rounded: at 10:33, `+5` is 15:33.
+- It goes up to 9999 hours (about 14 months) either way, in any unit (`MAX_RELATIVE_HOURS` in `lib/time.js`). Without a limit, a large enough amount makes an invalid date, which stops the script with no results, and well before that, finding the clock changes in between for every city takes longer than the second between reruns (about 2 seconds at 1,100 years).
 - Relative times are the one way to reach the past, for "what time was it there when they sent that?".
 - A relative time is the same moment everywhere, so it takes no day name and needs no city to anchor it. Text after it narrows the list instead, as a city search does (`wcc +5 new`).
 
@@ -234,6 +235,7 @@ Input that doesn't give a moment shows a single result in place of the cities (`
 
 - **Not resolved yet** (`3:2`, `8am t`, `9am lon`): "Keep typing…", with the input as the subtitle. It's usually only seen briefly, since the script waits for typing to pause.
 - **Can't become valid by typing more** (`25:00`, `13pm`, `3:75`): "Can't read that time", with examples of times it can read.
+- **A relative time beyond the limit** (`+10000`, `-600000m`): "Too much!", with the limit. Typing more digits keeps it, so it says why there are no cities.
 - **Text after the time that matches no city** (`9am xyz`): "No city matches “xyz”".
 
 ### Configuration
