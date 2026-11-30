@@ -169,7 +169,7 @@ function phaseSvg(phase, look) {
     // Brightest at the horizon, fading down the water. In user space, since
     // the reflection's shape reaches above the horizon, where it's clipped.
     `<linearGradient id="reflection" gradientUnits="userSpaceOnUse" x1="0" y1="${HORIZON}" x2="0" y2="${HORIZON + depth}">${stop(0, reflection.colour)}${stop(0.6, reflection.colour, 0.3)}${stop(1, reflection.colour, 0)}</linearGradient>`,
-    // A glossy sheen over the top half, as on the workflow's icon.
+    // A faint sheen over the top half, a hint of the workflow's glossy icon.
     `<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">${stop(0, "#ffffff", FINISH.sheen)}${stop(0.5, "#ffffff", 0)}</linearGradient>`,
     // Blurred so the reflection's edges melt into the water. CoreSVG ignores
     // separate horizontal and vertical amounts, so it's one for both.

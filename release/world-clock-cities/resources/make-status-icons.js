@@ -2,7 +2,7 @@
 
 // Draws the icon for each working status, saved as icons/status-<status>.png.
 // Every icon is the same tile as the phases of the day (make-phase-icons.js),
-// with its glossy sheen and thin light edge, but filled with a single colour
+// with its thin light edge, but filled with a single colour
 // rather than a scene: a traffic light for scanning which cities a time suits,
 // with a white symbol for the status in the middle. Having no horizon keeps
 // them from being read as phases. The colours and symbols are set for each
@@ -25,10 +25,12 @@ const SIZE = 256; // pixels; the detail view's tile is 88pt, 176px on Retina
 const TILE = { inset: 1.5, radius: 22 };
 // The tile's finish. `sheen` and `edge` are as in make-phase-icons.js: the
 // opacity of the white sheen over the top half (0 for none) and of the thin
-// light edge. `spread` scales each status's gradient: 1 runs between the two
-// colours in LOOKS, 0 is flat at their midpoint. `shadow` is the opacity of the
-// symbol's shadow (0 for none).
-const FINISH = { sheen: 0, edge: 0.18, spread: 0.6, shadow: 0.35 };
+// light edge. `gradient` is how much lighter the tile's top is than its
+// bottom, in OKLab lightness (0 to 1; 0 is flat), centred on the status's
+// colour. `shadow` is the opacity of the symbol's shadow (0 for none), which is
+// the status's colour made 0.25 darker in OKLab lightness, whatever the
+// gradient.
+const FINISH = { sheen: 0, edge: 0.18, gradient: 0.1, shadow: 0.2 };
 
 // The symbols, in the same viewBox, centred on the tile. Each is white
 // `shapes`, which cast a shadow, and `details` drawn over them, filled by
@@ -91,18 +93,21 @@ const SYMBOLS = {
   },
 };
 
-// Each status's look: the tile's colour at the top and bottom, and its symbol.
-// The colours are a traffic light: green during work, amber before it, orange
-// after it and red while asleep, so amber, orange and red run through the day,
-// clear of the phases' purples at sunset and dusk. The weekend is a royal blue,
-// as strong as the working green, with a hue between the phases' sky blues and
-// the violet of dawn and dusk.
+// Each status's look: the tile's colour, and its symbol. The tile is shaded
+// lighter at the top by FINISH.gradient, or by the look's own `gradient` where
+// it has one (see "Working statuses" in DEVELOPMENT.md). The colours are a traffic light: green during work, amber
+// before it, orange after it and red while asleep, so amber, orange and red run
+// through the day, clear of the phases' purples at sunset and dusk. The weekend
+// is a royal blue, as strong as the working green, with a hue between the
+// phases' sky blues and the violet of dawn and dusk.
 const LOOKS = {
-  morning: { colours: ["#ffc53d", "#e8890c"], symbol: "cup" },
-  working: { colours: ["#4fcf6f", "#1f8f45"], symbol: "briefcase" },
-  evening: { colours: ["#ff9a45", "#e2580f"], symbol: "lamp" },
-  asleep: { colours: ["#f2625a", "#b8231f"], symbol: "bed" },
-  weekend: { colours: ["#4f7acf", "#1f488e"], symbol: "umbrella" },
+  morning: { colour: "#f4a726", symbol: "cup" },
+  working: { colour: "#37af5a", symbol: "briefcase" },
+  evening: { colour: "#f1792b", symbol: "lamp" },
+  // A saturated red looks lighter than OKLab measures, so its gradient looked
+  // stronger than the others' at the same step.
+  asleep: { colour: "#d5433d", symbol: "bed", gradient: 0.07 },
+  weekend: { colour: "#3761ae", symbol: "umbrella" },
 };
 
 function run(argv) {
@@ -131,10 +136,10 @@ function run(argv) {
 }
 
 // The SVG for a status's icon.
-function statusSvg({ colours: [top, bottom], symbol: name }) {
+function statusSvg({ colour, symbol: name, gradient = FINISH.gradient }) {
   const symbol = SYMBOLS[name];
-  const toward = (1 - FINISH.spread) / 2;
-  const colours = [mix(top, bottom, toward), mix(bottom, top, toward)];
+  const colours = [lighten(colour, gradient / 2), lighten(colour, -gradient / 2)];
+  const shade = lighten(colour, -0.25);
   const { inset, radius } = TILE;
   const side = 100 - 2 * inset;
   const stop = (offset, colour, opacity = 1) =>
@@ -144,7 +149,7 @@ function statusSvg({ colours: [top, bottom], symbol: name }) {
     `<clipPath id="tile"><rect x="${inset}" y="${inset}" width="${side}" height="${side}" rx="${radius}"/></clipPath>`,
     // In user space, so a detail filled with it matches the tile behind it.
     `<linearGradient id="paint" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${stop(0, colours[0])}${stop(1, colours[1])}</linearGradient>`,
-    // A glossy sheen over the top half, as on the phases and the workflow's icon.
+    // A sheen over the top half, if FINISH.sheen is above 0.
     `<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">${stop(0, "#ffffff", FINISH.sheen)}${stop(0.5, "#ffffff", 0)}</linearGradient>`,
     // The symbol's shadow. CoreSVG ignores separate horizontal and vertical
     // blur amounts, so it's one for both.
@@ -156,8 +161,8 @@ function statusSvg({ colours: [top, bottom], symbol: name }) {
   const shapes = place(symbol.shapes.join(""));
   const scene = [
     `<rect width="100" height="100" fill="url(#paint)"/>`,
-    `<g transform="translate(0 2)" fill="${colours[1]}" opacity="${FINISH.shadow}" filter="url(#shadow)">` +
-      shapes.replace(/#ffffff/g, colours[1]) +
+    `<g transform="translate(0 2)" fill="${shade}" opacity="${FINISH.shadow}" filter="url(#shadow)">` +
+      shapes.replace(/#ffffff/g, shade) +
       `</g>`,
     `<g fill="#ffffff">${shapes}</g>`,
     `<g fill="url(#paint)">${place((symbol.details || []).join(""))}</g>`,
@@ -174,17 +179,55 @@ function statusSvg({ colours: [top, bottom], symbol: name }) {
   );
 }
 
-// The colour `amount` of the way from `from` to `to`, both "#rrggbb".
-function mix(from, to, amount) {
-  const channels = (colour) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
-  const [a, b] = [channels(from), channels(to)];
-  return `#${a
-    .map((v, i) =>
-      Math.round(v + (b[i] - v) * amount)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
+// `colour` ("#rrggbb") with its OKLab lightness raised by `amount` (lowered if
+// negative), keeping its hue. Where that falls outside sRGB, as a bright
+// yellow made lighter does, its saturation is reduced until it fits, rather
+// than each channel being clipped, which would shift the hue.
+function lighten(colour, amount) {
+  const [L, a, b] = oklab([1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16) / 255));
+  const at = (saturation) => srgb([L + amount, a * saturation, b * saturation]);
+  const fits = (rgb) => rgb.every((v) => v >= 0 && v <= 1);
+  let saturation = 1;
+  if (!fits(at(1))) {
+    let [low, high] = [0, 1];
+    while (high - low > 0.001) {
+      const middle = (low + high) / 2;
+      if (fits(at(middle))) low = middle;
+      else high = middle;
+    }
+    saturation = low;
+  }
+  const channel = (v) =>
+    Math.round(Math.min(1, Math.max(0, v)) * 255)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${at(saturation).map(channel).join("")}`;
+}
+
+// sRGB channels (0 to 1) to OKLab, and back, from
+// https://bottosson.github.io/posts/oklab/
+function oklab(rgb) {
+  const [r, g, b] = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function srgb([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const linear = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  return linear.map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
 }
 
 function writeText(path, text) {
