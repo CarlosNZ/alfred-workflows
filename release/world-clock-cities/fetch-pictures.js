@@ -449,6 +449,17 @@ function request(url, out, { external = false } = {}) {
 const lastRequestTimes = {};
 let requestInterval = REQUEST_INTERVAL_SECONDS;
 
+// The workflow's version, from Alfred's variable or else its info.plist (the
+// fetcher runs in the workflow folder), as the inline view's pulse doesn't
+// have Alfred's variables to pass on.
+function workflowVersion() {
+  const fromAlfred = environmentValue("alfred_workflow_version");
+  if (fromAlfred) return fromAlfred;
+  const info = $.NSDictionary.dictionaryWithContentsOfFile("info.plist");
+  const version = info.isNil() ? null : info.objectForKey("version");
+  return version && !version.isNil() ? version.js : "dev";
+}
+
 // One request, spaced requestInterval seconds after the one before to the same
 // host. Wikimedia's rate limits are per service, so a request to another host
 // (Wikidata, Wikipedia, Commons, the thumbnail server) goes straight away.
@@ -460,7 +471,7 @@ function requestOnce(url, out, external) {
   const dir = picturesDir();
   const body = out || `${dir}/${temporaryName("body")}`;
   const headers = `${dir}/${temporaryName("headers")}`;
-  const userAgent = USER_AGENT.replace("%VERSION%", environmentValue("alfred_workflow_version") || "dev");
+  const userAgent = USER_AGENT.replace("%VERSION%", workflowVersion());
   const curl = runTask("/usr/bin/curl", [
     "-sS",
     "-L",
