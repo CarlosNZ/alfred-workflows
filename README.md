@@ -5,7 +5,7 @@ Carl's workflows for [Alfred](https://www.alfredapp.com).
 ## Published workflows
 
 - [Now Playing](release/now-playing): see the status of currently playing media, and launch a mini player panel.
-- [World Clock Cities](release/world-clock-cities): see the status of currently playing media, and launch a mini player panel.
+- [World Clock Cities](release/world-clock-cities): view the current time around the world, using cities from your Clock app, or set a specific time or offset (e.g. "+6") to plan for meetings.
 
 ## Layout
 
@@ -108,11 +108,11 @@ An Alfred UI runs in a helper app with no icon of its own, so a workflow with a 
 - **A flat image**: a tile filling its canvas, like a workflow's `icon.png`. Use the largest original there is: the tile is cropped and scaled to cover the icon shape with 3% to spare, which cuts off its own corners. Its lighting is in the image already, so no glass is added.
 - **An Icon Composer document** (`.icon`), for artwork made of layers: a folder holding `icon.json` (the fill, and the layers with their glass and shadow) and the layer images in `Assets/`. Edit it in Icon Composer (in `Xcode.app/Contents/Applications/`), which previews it in every style.
 
-| Workflow | Artwork | App icon |
-|---|---|---|
-| Now Playing | `release/now-playing/icon-candidates/icon_play_disc_pink_blue.png` (flat) | `release/now-playing/nowplaying.alfredui/appicon.png` |
-| World Clock | `release/world-clock-cities/resources/icon.png` (flat) | `release/world-clock-cities/appicon.png` |
-| Scratch'n'Stick | `wip/scratch-n-stick/dev/appicon.icon` (layers) | `wip/scratch-n-stick/ui/appicon.png` |
+| Workflow        | Artwork                                                                   | App icon                                              |
+| --------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Now Playing     | `release/now-playing/icon-candidates/icon_play_disc_pink_blue.png` (flat) | `release/now-playing/nowplaying.alfredui/appicon.png` |
+| World Clock     | `release/world-clock-cities/resources/icon.png` (flat)                    | `release/world-clock-cities/appicon.png`              |
+| Scratch'n'Stick | `wip/scratch-n-stick/dev/appicon.icon` (layers)                           | `wip/scratch-n-stick/ui/appicon.png`                  |
 
 To update a workflow's app icon (each workflow's developer notes give its commands, with anything else made from the same artwork):
 
