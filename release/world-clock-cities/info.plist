@@ -12,6 +12,16 @@
 		<array>
 			<dict>
 				<key>destinationuid</key>
+				<string>AC30014C-8E82-48F3-BAD2-00D8A93307A1</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
 				<string>789B1AAC-380F-49CF-AE33-775660633C67</string>
 				<key>modifiers</key>
 				<integer>0</integer>
@@ -51,11 +61,37 @@
 				<false/>
 			</dict>
 		</array>
+		<key>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A01</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>7CB28A0E-5746-43F9-8FD9-C8A7729DC5B1</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A02</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>065CC617-27CE-4D07-A331-249902CF8816</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>789B1AAC-380F-49CF-AE33-775660633C67</key>
 		<array>
 			<dict>
 				<key>destinationuid</key>
-				<string>D5C16EFE-115C-4460-AE71-C46F5A173AAE</string>
+				<string>AC30014C-8E82-48F3-BAD2-00D8A93307A1</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -67,7 +103,7 @@
 			</dict>
 			<dict>
 				<key>destinationuid</key>
-				<string>7CB28A0E-5746-43F9-8FD9-C8A7729DC5B1</string>
+				<string>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A01</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -79,7 +115,7 @@
 			</dict>
 			<dict>
 				<key>destinationuid</key>
-				<string>065CC617-27CE-4D07-A331-249902CF8816</string>
+				<string>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A02</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -129,19 +165,6 @@
 				<false/>
 			</dict>
 		</array>
-		<key>D5C16EFE-115C-4460-AE71-C46F5A173AAE</key>
-		<array>
-			<dict>
-				<key>destinationuid</key>
-				<string>AC30014C-8E82-48F3-BAD2-00D8A93307A1</string>
-				<key>modifiers</key>
-				<integer>0</integer>
-				<key>modifiersubtext</key>
-				<string></string>
-				<key>vitoclose</key>
-				<false/>
-			</dict>
-		</array>
 	</dict>
 	<key>createdby</key>
 	<string>Carl Smith (@CarlosNZ)</string>
@@ -153,29 +176,6 @@
 	<string>World Clock Cities</string>
 	<key>objects</key>
 	<array>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>concurrently</key>
-				<false/>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>script</key>
-				<string></string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string>panel.zsh</string>
-				<key>type</key>
-				<integer>8</integer>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.action.script</string>
-			<key>uid</key>
-			<string>D5C16EFE-115C-4460-AE71-C46F5A173AAE</string>
-			<key>version</key>
-			<integer>2</integer>
-		</dict>
 		<dict>
 			<key>config</key>
 			<dict>
@@ -221,46 +221,6 @@
 			<string>alfred.workflow.trigger.hotkey</string>
 			<key>uid</key>
 			<string>95658810-9A7C-478C-BD30-2AD0748E50B8</string>
-			<key>version</key>
-			<integer>2</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>launchmode</key>
-				<integer>1</integer>
-				<key>path</key>
-				<string>{query}</string>
-				<key>stackview</key>
-				<false/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.userinterface.alfredui</string>
-			<key>uid</key>
-			<string>3AEB871A-2F8B-48EA-BC8C-A1D659E3FF39</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>concurrently</key>
-				<false/>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>script</key>
-				<string></string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string>panel.zsh</string>
-				<key>type</key>
-				<integer>8</integer>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.action.script</string>
-			<key>uid</key>
-			<string>7CB28A0E-5746-43F9-8FD9-C8A7729DC5B1</string>
 			<key>version</key>
 			<integer>2</integer>
 		</dict>
@@ -378,6 +338,59 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>unstackview</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.hidealfred</string>
+			<key>uid</key>
+			<string>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A01</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>launchmode</key>
+				<integer>1</integer>
+				<key>path</key>
+				<string>{query}</string>
+				<key>stackview</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.userinterface.alfredui</string>
+			<key>uid</key>
+			<string>3AEB871A-2F8B-48EA-BC8C-A1D659E3FF39</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string></string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string>panel.zsh</string>
+				<key>type</key>
+				<integer>8</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>7CB28A0E-5746-43F9-8FD9-C8A7729DC5B1</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>concurrently</key>
 				<false/>
 				<key>escaping</key>
@@ -397,6 +410,19 @@
 			<string>065CC617-27CE-4D07-A331-249902CF8816</string>
 			<key>version</key>
 			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>unstackview</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.hidealfred</string>
+			<key>uid</key>
+			<string>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A02</string>
+			<key>version</key>
+			<integer>1</integer>
 		</dict>
 	</array>
 	<key>readme</key>
@@ -421,7 +447,7 @@ Your "Home" (🏠️) city is determined by the first city in the Clock app that
 
 ![Auckland detail view](docs/wcc_detail_auckland_now.png)
 
-From the detail view, &lt;kbd&gt;↩&lt;/kbd&gt; or &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; open its detail window; &lt;kbd&gt;⎋&lt;/kbd&gt; closes it, and &lt;kbd&gt;⌫&lt;/kbd&gt; returns to Alfred's results.
+From the detail view, &lt;kbd&gt;↩&lt;/kbd&gt; or &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;↩&lt;/kbd&gt; opens its detail window, and &lt;kbd&gt;⎋&lt;/kbd&gt; returns to Alfred's results. In the detail window, &lt;kbd&gt;⎋&lt;/kbd&gt; closes it.
 
 ## Meeting mode
 
@@ -487,9 +513,9 @@ Pictures in the screenshots above:
 		<key>065CC617-27CE-4D07-A331-249902CF8816</key>
 		<dict>
 			<key>xpos</key>
-			<real>555</real>
+			<real>635</real>
 			<key>ypos</key>
-			<real>360</real>
+			<real>385</real>
 		</dict>
 		<key>2708C946-AF32-4037-BDA4-3EBEE9654D1D</key>
 		<dict>
@@ -501,9 +527,23 @@ Pictures in the screenshots above:
 		<key>3AEB871A-2F8B-48EA-BC8C-A1D659E3FF39</key>
 		<dict>
 			<key>xpos</key>
-			<real>750</real>
+			<real>840</real>
 			<key>ypos</key>
-			<real>205</real>
+			<real>265</real>
+		</dict>
+		<key>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A01</key>
+		<dict>
+			<key>xpos</key>
+			<real>500</real>
+			<key>ypos</key>
+			<real>235</real>
+		</dict>
+		<key>5B1D6A2E-3C4F-4A70-9E21-7F0C8D4B1A02</key>
+		<dict>
+			<key>xpos</key>
+			<real>500</real>
+			<key>ypos</key>
+			<real>415</real>
 		</dict>
 		<key>789B1AAC-380F-49CF-AE33-775660633C67</key>
 		<dict>
@@ -515,9 +555,9 @@ Pictures in the screenshots above:
 		<key>7CB28A0E-5746-43F9-8FD9-C8A7729DC5B1</key>
 		<dict>
 			<key>xpos</key>
-			<real>550</real>
+			<real>630</real>
 			<key>ypos</key>
-			<real>205</real>
+			<real>265</real>
 		</dict>
 		<key>95658810-9A7C-478C-BD30-2AD0748E50B8</key>
 		<dict>
@@ -529,16 +569,9 @@ Pictures in the screenshots above:
 		<key>AC30014C-8E82-48F3-BAD2-00D8A93307A1</key>
 		<dict>
 			<key>xpos</key>
-			<real>750</real>
+			<real>840</real>
 			<key>ypos</key>
-			<real>45</real>
-		</dict>
-		<key>D5C16EFE-115C-4460-AE71-C46F5A173AAE</key>
-		<dict>
-			<key>xpos</key>
-			<real>550</real>
-			<key>ypos</key>
-			<real>45</real>
+			<real>40</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>

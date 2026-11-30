@@ -1,8 +1,9 @@
 // The detail view's layout: the constants that set its look, and the builder
 // that turns them into the view's ui.json. Loaded by detail.js, which writes
-// a variant of the layout when panel.zsh asks for one (see panel.zsh), and
-// fills in the view's components, by id, on every pulse (detailUpdate in
-// lib/detail.js).
+// a detail window's variant of the layout when panel.zsh asks for one (see
+// panel.zsh) and fills in the view's components, by id, on every pulse
+// (detailUpdate in lib/detail.js), and by results.js when an inline view's
+// variant needs building (inlinePackages in lib/detail.js).
 //
 // Clock and meeting modes share the layout, so an open detail window can
 // switch between them when its city is opened again from the other mode: only
@@ -137,22 +138,17 @@ const WINDOW_SETTINGS = {
 const MODIFIER_SYMBOLS = { cmd: "⌘", alt: "⌥", ctrl: "⌃" };
 
 // The root view's shortcuts. In the detail window, ⎋ closes it. In the inline
-// view, Alfred takes ⎋ before the view sees it, and hides; ⌫ goes back to the
-// results the view was opened from (`detail.js back`), since Alfred's stacking
-// can't: the results are gone by the time the view opens. ↩ opens the city's
-// detail window, and so does the key that opens it from the results
-// (`windowKey`) with ↩, so ⌘↩ by default: finishing hands detail_launch to the
-// inline view's Alfred UI object, which connects to the detail window's Run
-// Script, with the city's other variables still in the stream from its result.
+// view, Alfred takes ⎋ before the view sees it (see "Keys" in
+// DEVELOPMENT.md). ↩ opens the city's detail window, and so does the key that
+// opens it from the results (`windowKey`) with ↩, so ⌘↩ by default: finishing
+// hands detail_launch to the inline view's Alfred UI object, which connects to
+// the detail window's Run Script, with the city's other variables still in the
+// stream from its result.
 function panelShortcuts(inWindow, windowKey) {
   if (inWindow) return [{ shortcut: "⎋", action: { type: "json", src: { finish: {} } } }];
   const openWindow = { type: "json", src: { finish: { variables: { detail_launch: "window" } } } };
   const modifier = MODIFIER_SYMBOLS[windowKey];
-  return [
-    { shortcut: "⌫", action: { type: "script", src: "./detail.js", args: ["back"], async: true } },
-    { shortcut: "↩", action: openWindow },
-    modifier && { shortcut: `${modifier}↩`, action: openWindow },
-  ].filter(Boolean);
+  return [{ shortcut: "↩", action: openWindow }, modifier && { shortcut: `${modifier}↩`, action: openWindow }].filter(Boolean);
 }
 
 // The ui.json for a variant of the view (see the top of this file).

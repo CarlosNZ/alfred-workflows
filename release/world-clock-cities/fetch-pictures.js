@@ -10,7 +10,7 @@
 //   fetch-pictures.zsh holds the lock, so only one runs at a time, and its
 //   requests to each host are REQUEST_INTERVAL_SECONDS apart.
 // - For one city whose detail view has just opened (argv[1] "view"), started
-//   by panel.zsh, so its picture arrives within seconds rather than when the
+//   by panel.zsh or the inline view's pulse, so its picture arrives within seconds rather than when the
 //   fetcher gets to it. It runs alongside the fetcher, without the lock, and
 //   sends its few requests without a pause. If the fetcher reaches the same
 //   city meanwhile, both fetch it; the picture is moved into place whole, so

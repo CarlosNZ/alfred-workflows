@@ -1,8 +1,9 @@
 // The city detail view, in two versions: the inline view, inside Alfred, on
-// ↩, and the detail window, a window of its own, on ⌘↩. Loaded by results.js, which hands each city to the view through
-// workflow variables, and by detail.js, the view's pulse script, which fills
-// it in. Its layout is in lib/panel.js. Uses format.js, pictures.js and, in the
-// pulse, panel.js.
+// ↩, and the detail window, a window of its own, on ⌘↩. Loaded by results.js,
+// which builds each listed city's inline view (inlinePackages) and hands the
+// city to a detail window through workflow variables, and by detail.js, the
+// view's pulse script, which fills it in. Its layout is in lib/panel.js. Uses
+// format.js, pictures.js and panel.js.
 
 // The fields of a Clock city record that describeCity reads.
 const DETAIL_CITY_FIELDS = [
@@ -24,17 +25,17 @@ const DETAIL_CLOCK_CHANGE_DAYS = 7;
 // detail_slug names the city (citySlug, from Clock's identifier);
 // detail_title is the detail window's title; detail_clock_change is "1" when the
 // view has a line for a clock change (detailClockChange), "0" otherwise.
-// panel.zsh uses these to pick the city's package and its layout.
-// detail_city is the city's record,
-// as JSON, which panel.zsh saves in the package for the pulse script: the
-// Clock record and isLocal. Handing over the record spares the pulse reading Clock's
-// list every second, which also needs Full Disk Access that the view's own
-// process may not have. detail_picture_city is the city's record for the
-// picture fetcher (pictureFetchRecord), which panel.zsh starts for this city
-// alone if it has no picture yet. ⌘ adds detail_launch (see clockCityItem in
-// results.js). The mode and typed time aren't in the record: every view
-// follows the results' latest (see saveShownTime). `typed` is the typed time
-// (readTypedTime), or null for now.
+// panel.zsh and inlinePackages use these to pick the city's package and its
+// layout. detail_city is the city's record, as JSON, which they save in the
+// package for the pulse script: the Clock record and isLocal. Handing over
+// the record spares the pulse reading Clock's list every second, which also
+// needs Full Disk Access that the view's own process may not have.
+// detail_picture_city is the city's record for the picture fetcher
+// (pictureFetchRecord), which is started for this city alone when its view
+// opens without its picture. The detail window's key adds detail_launch (see
+// clockCityItem in results.js). The mode and typed time aren't in the record:
+// every view follows the results' latest (see saveShownTime). `typed` is the
+// typed time (readTypedTime), or null for now.
 function detailVariables(city, info, typed, now) {
   const record = Object.fromEntries(DETAIL_CITY_FIELDS.filter((key) => city[key] != null).map((key) => [key, city[key]]));
   return {
@@ -44,6 +45,126 @@ function detailVariables(city, info, typed, now) {
     detail_city: JSON.stringify({ city: record, isLocal: info.isLocal }),
     detail_picture_city: JSON.stringify(pictureFetchRecord(city)),
   };
+}
+
+// The inline views' packages, for results.js, which gives each listed city's
+// as its result's arg: ↩ opens it with nothing in between, so it has to be
+// there before the results are shown (see "Detail views" in DEVELOPMENT.md).
+// `workflowDir` is the workflow folder and `windowKey` the key that opens a
+// detail window from the results, which the layout binds (see panelShortcuts
+// in lib/panel.js).
+//
+//   packageFor(variables)  the path of the package for the city with these
+//                          detailVariables, written if it's missing or out of
+//                          date; "" if it can't be written, logging why, so
+//                          the views never stop the results
+//   save()                 records what was written
+//
+// A package is panels/<slug>-<variant>.alfredui in the cache: a link to the
+// variant's layout, a link to detail.js (the pulse script), the city's record
+// in city.json, and its record for the picture fetcher in picture-city.json.
+// The variant is in its name, so a view that's open keeps its layout when the
+// city's variant changes under it (its picture turning out not to exist,
+// say): the pulse reads the layout the view opened with. The layouts are in
+// panels/layouts/, built when missing or older than lib/panel.js or
+// lib/format.js.
+//
+// The list reruns every second, so a run writes nothing when nothing has
+// changed: panels/inline-packages.json holds what each package was written
+// from, and the folders are read once.
+function inlinePackages(workflowDir, windowKey) {
+  const fm = $.NSFileManager.defaultManager;
+  const panelsDir = `${workflowCacheDir()}/panels`;
+  const indexPath = `${panelsDir}/inline-packages.json`;
+  const layouts = {};
+  let index, existing, hasSlot;
+  let changed = false;
+
+  function writeFile(path, text) {
+    const error = $();
+    if (!$(text).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, error)) {
+      throw new Error(`Can't write ${path}: ${error.localizedDescription.js}`);
+    }
+  }
+
+  function makeFolder(path) {
+    const error = $();
+    if (!fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(path, true, $(), error)) {
+      throw new Error(`Can't make ${path}: ${error.localizedDescription.js}`);
+    }
+  }
+
+  function link(path, target) {
+    fm.removeItemAtPathError(path, null);
+    const error = $();
+    if (!fm.createSymbolicLinkAtPathWithDestinationPathError(path, target, error)) {
+      throw new Error(`Can't link ${path}: ${error.localizedDescription.js}`);
+    }
+  }
+
+  function readState() {
+    if (index) return;
+    const text = $.NSString.stringWithContentsOfFileEncodingError(indexPath, $.NSUTF8StringEncoding, null);
+    try {
+      index = (text.isNil() ? null : JSON.parse(text.js)) || {};
+    } catch (error) {
+      index = {};
+    }
+    existing = new Set(directoryNames(panelsDir));
+    hasSlot = pictureSlots(picturesDir());
+  }
+
+  // The variant's name and its layout's path, with the layout built if needed.
+  function layoutFor(picture, clockChange) {
+    const variant = `inline-${picture ? 1 : 0}-${clockChange ? 1 : 0}-${windowKey || "nokey"}`;
+    if (layouts[variant]) return layouts[variant];
+    const path = `${panelsDir}/layouts/${variant}.json`;
+    const built = modificationTime(path);
+    if (!built || ["panel.js", "format.js"].some((file) => built < modificationTime(`${workflowDir}/lib/${file}`))) {
+      // The layout measures its text with AppKit, and only this needs
+      // lib/panel.js, so neither is loaded on a run that builds nothing.
+      ObjC.import("AppKit");
+      if (typeof panelUi !== "function") loadLib("lib/panel.js");
+      makeFolder(`${panelsDir}/layouts`);
+      const ui = panelUi({ launch: "inline", picture, clockChange, windowPrefs: false, windowKey });
+      writeFile(path, JSON.stringify(ui, null, 2));
+    }
+    return (layouts[variant] = { variant, path });
+  }
+
+  function packageFor(variables) {
+    try {
+      readState();
+      const layout = layoutFor(hasSlot(variables.detail_slug), variables.detail_clock_change === "1");
+      const name = `${variables.detail_slug}-${layout.variant}.alfredui`;
+      const path = `${panelsDir}/${name}`;
+      const contents = [layout.path, workflowDir, variables.detail_city, variables.detail_picture_city].join("\n");
+      if (index[name] === contents && existing.has(name)) return path;
+      makeFolder(path);
+      link(`${path}/ui.json`, layout.path);
+      link(`${path}/detail.js`, `${workflowDir}/detail.js`);
+      writeFile(`${path}/city.json`, variables.detail_city);
+      writeFile(`${path}/picture-city.json`, variables.detail_picture_city);
+      index[name] = contents;
+      existing.add(name);
+      changed = true;
+      return path;
+    } catch (error) {
+      console.log(`Inline view: ${error}`);
+      return "";
+    }
+  }
+
+  function save() {
+    if (!changed) return;
+    try {
+      writeFile(indexPath, JSON.stringify(index));
+    } catch (error) {
+      console.log(`Inline view: ${error}`);
+    }
+  }
+
+  return { packageFor, save };
 }
 
 // The User Configuration variables the detail views' text depends on, saved

@@ -1,8 +1,10 @@
 // The cache of city pictures for the detail view, in images/ in the
 // workflow's cache folder. results.js keeps it in step with Clock's list and
 // starts the fetcher (fetch-pictures.zsh, which runs fetch-pictures.js) when a
-// city has no picture yet; the fetcher fills it. Uses environmentValue and
-// citySlug from lib/cities.js; needs Foundation imported.
+// city has no picture yet; the fetcher fills it, and an inline view that opens
+// without its picture starts a fetch for its city alone
+// (startViewPictureFetch). Uses environmentValue and citySlug from
+// lib/cities.js; needs Foundation imported.
 //
 // Files, named after the city's slug (citySlug):
 //   <slug>.jpg     the picture, 960px wide (or the original's width when
@@ -200,11 +202,43 @@ function recordedOverrides(dir) {
 // new one exits at once (see fetch-pictures.zsh).
 function startPictureFetcher(cities) {
   const records = cities.map(pictureFetchRecord);
-  const workflowDir = $.NSFileManager.defaultManager.currentDirectoryPath.js;
+  launchPictureFetcher($.NSFileManager.defaultManager.currentDirectoryPath.js, [JSON.stringify(records)]);
+}
+
+// How long an inline view waits for the fetch it started before starting
+// another, in seconds. A fetch for one city takes a few seconds.
+const VIEW_FETCH_RETRY_SECONDS = 30;
+
+// Starts a fetch for the one city of the inline view in `packageDir`, so its
+// picture arrives within seconds rather than when the fetcher gets to it (see
+// fetch-pictures.js). Called by the view's pulse while the picture is still to
+// come, every second, so the package's picture-fetch file marks when one was
+// last started. The city's record is the package's picture-city.json (see
+// inlinePackages in lib/detail.js). The cache folder is given to the fetcher,
+// worked out from the package, as the pulse may not have Alfred's variables.
+// Errors are logged rather than thrown: the picture never stops the view.
+function startViewPictureFetch(packageDir, workflowDir) {
+  try {
+    const marker = `${packageDir}/picture-fetch`;
+    if (Date.now() - modificationTime(marker) < VIEW_FETCH_RETRY_SECONDS * 1000) return;
+    const record = $.NSString.stringWithContentsOfFileEncodingError(`${packageDir}/picture-city.json`, $.NSUTF8StringEncoding, null);
+    if (record.isNil() || !record.js) return;
+    $("").writeToFileAtomicallyEncodingError(marker, true, $.NSUTF8StringEncoding, null);
+    const cacheDir = $(`${packageDir}/../..`).stringByStandardizingPath.js;
+    launchPictureFetcher(workflowDir, ["--view", record.js], { alfred_workflow_cache: cacheDir });
+  } catch (error) {
+    console.log(`City picture: ${error}`);
+  }
+}
+
+// Runs fetch-pictures.zsh in `workflowDir` with `args`, and `environment`
+// added to this process's, in the background.
+function launchPictureFetcher(workflowDir, args, environment = {}) {
   const task = $.NSTask.alloc.init;
   task.launchPath = `${workflowDir}/fetch-pictures.zsh`;
-  task.arguments = $([JSON.stringify(records)]);
+  task.arguments = $(args);
   task.currentDirectoryPath = workflowDir;
+  task.environment = $({ ...ObjC.deepUnwrap($.NSProcessInfo.processInfo.environment), ...environment });
   task.standardInput = $.NSFileHandle.fileHandleWithNullDevice;
   task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
   task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
@@ -216,7 +250,8 @@ function startPictureFetcher(cities) {
 // can still bring it; "none" when there's no picture to find, the city's
 // fetch failed or the whole cache is backing off (it's not coming soon), or
 // the cache is gone because the setting is off. panel.zsh makes the same
-// call, in zsh, when the view opens, to decide whether it has a picture slot.
+// call, in zsh, when a detail window opens, to decide whether it has a
+// picture slot, and pictureSlots makes it for a whole list.
 function pictureState(dir, slug) {
   const fm = $.NSFileManager.defaultManager;
   const path = `${dir}/${slug}.jpg`;
@@ -225,6 +260,22 @@ function pictureState(dir, slug) {
   const now = Date.now();
   const waiting = [".backoff", `${slug}.failed`].some((name) => modificationTime(`${dir}/${name}`) > now);
   return { state: waiting ? "none" : "loading" };
+}
+
+// Whether each city's view has a picture slot, from the cache in `dir`: a
+// function from a slug to true unless pictureState would say "none". It reads
+// the folder once, for results.js, which asks about every listed city on every
+// run.
+function pictureSlots(dir) {
+  const names = new Set(directoryNames(dir));
+  const now = Date.now();
+  const waiting = (name) => names.has(name) && modificationTime(`${dir}/${name}`) > now;
+  const present = names.size > 0 || $.NSFileManager.defaultManager.fileExistsAtPath(dir);
+  const backingOff = waiting(".backoff");
+  return (slug) => {
+    if (names.has(`${slug}.jpg`)) return true;
+    return present && !names.has(`${slug}.none`) && !backingOff && !waiting(`${slug}.failed`);
+  };
 }
 
 // A city's <slug>.json in `dir`, where its picture came from (see

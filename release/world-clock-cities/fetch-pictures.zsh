@@ -4,8 +4,9 @@
 # cities that need one, as JSON (see startPictureFetcher).
 #
 # With --view, $2 is one city whose detail view has just opened, as JSON:
-# panel.zsh starts this so its picture arrives straight away, alongside any
-# fetcher already running and without the lock (see fetch-pictures.js).
+# panel.zsh (a detail window) or the view's pulse (the inline view) starts
+# this so its picture arrives straight away, alongside any fetcher already
+# running and without the lock (see fetch-pictures.js).
 #
 # Otherwise, this script is here for its lock: JXA can't call flock(2), and a
 # lock made of a file or folder (NSDistributedLock, mkdir) is left behind if

@@ -100,13 +100,15 @@ function run(argv) {
   // by usage, which their uids would otherwise allow, so they stay in the
   // order given.
   const rerun = !typed || typed.kind === "relative";
-  // The search that shows these results, for ⌫ in a city's inline view to go
-  // back to (see panel.zsh). On each item's variables, beside the city's.
-  const search = `${environmentValue("keyword") || "wcc"} ${query}`;
   const { keys, clashes } = cityActionKeys();
-  const context = { keys, search, typed, now };
+  // The key that opens a detail window from the results, or "" when none does.
+  const windowKey = ACTION_KEYS.find((key) => keys[key] === "window") || "";
+  // Each listed city's inline view, built before the results are shown.
+  const packages = inlinePackages($.NSFileManager.defaultManager.currentDirectoryPath.js, windowKey);
+  const context = { keys, typed, now, packages };
   const cityItem = meeting ? meetingCityItem : clockCityItem;
   const items = rows.map(({ city, info }) => cityItem(info, city, context));
+  packages.save();
   return output([...clashes.map(keyClashItem), ...items], { ...(rerun && { rerun: 1 }), skipknowledge: true });
 }
 
@@ -246,21 +248,28 @@ function loadLib(file) {
 // Each key's variables name its action as city_action, which the Conditional
 // after the Script Filter routes on, since Alfred's connections have fixed
 // modifiers. A modifier's variables replace the item's, so each repeats the
-// city's (see detailVariables) and the search. detail_window_key is the
-// detail window's key, for the inline view's shortcut that opens it (see
-// panel.zsh). In `context`, `typed` is the typed time (readTypedTime), or
-// null for now.
-function clockCityItem(info, city, { keys, search, typed, now }) {
-  const windowKey = ACTION_KEYS.find((key) => keys[key] === "window") || "";
-  const variables = { ...detailVariables(city, info, typed, now), detail_search: search, detail_window_key: windowKey };
-  const action = (id, subtitle, extra = {}) => ({ subtitle, valid: true, variables: { ...variables, ...extra, city_action: id } });
+// city's (see detailVariables). The inline view's arg is the city's package
+// (`context.packages`, see inlinePackages in lib/detail.js), which the
+// Conditional hands to the inline view's Alfred UI object.
+//
+// ↩ alone is also connected straight to that object, which is what lets ⎋ in
+// the view go back to the results (see "Keys" in DEVELOPMENT.md). So with the
+// inline view on ↩ alone, the item has no city_action, and the Conditional
+// leaves it to the direct connection; with another action there, its arg is
+// empty, for which the object shows nothing. The arg being taken, the city's
+// name is in `text` and `action`, for ⌘C, Large Type and Universal Actions.
+// In `context`, `typed` is the typed time (readTypedTime), or null for now.
+function clockCityItem(info, city, { keys, typed, now, packages }) {
+  const variables = detailVariables(city, info, typed, now);
+  const action = (id, subtitle, extra = {}) => ({ subtitle, valid: true, arg: "", variables: { ...variables, ...extra, city_action: id } });
   const actions = {
-    detail: action("detail", `Show ${info.name} in Alfred`),
+    detail: { ...action("detail", `Show ${info.name} in Alfred`), arg: packages.packageFor(variables) },
     window: action("window", `Open ${info.name} in its own window`, { detail_launch: "window" }),
     clock: action("clock", "Edit cities in Clock app"),
     otherDetails: { subtitle: formatZoneLine(info), valid: false },
   };
   const plain = actions[keys.none];
+  const direct = keys.none === "detail";
   const mods = Object.fromEntries(MODIFIERS.filter((key) => actions[keys[key]]).map((key) => [key, actions[keys[key]]]));
   return {
     // On a rerun, Alfred keeps the selection on the item with the selected
@@ -268,9 +277,11 @@ function clockCityItem(info, city, { keys, search, typed, now }) {
     uid: info.id,
     title: typed ? meetingTitle(info) : clockTitle(info),
     subtitle: clockSubtitle(info, Boolean(typed)),
-    arg: info.name,
+    arg: plain ? plain.arg : "",
+    text: { copy: info.name, largetype: info.name },
+    action: info.name,
     ...(info.dayPhase && { icon: { path: `icons/phase-${info.dayPhase}.png` } }),
-    variables: plain ? plain.variables : variables,
+    variables: plain && !direct ? plain.variables : variables,
     // With no action on ↩ alone, ↩ does nothing rather than closing Alfred.
     ...(!plain && { valid: false }),
     mods,

@@ -25,7 +25,7 @@ Your "Home" (🏠️) city is determined by the first city in the Clock app that
 
 ![Auckland detail view](docs/wcc_detail_auckland_now.png)
 
-From the detail view, <kbd>↩</kbd> or <kbd>⌘</kbd><kbd>↩</kbd> open its detail window; <kbd>⎋</kbd> closes it, and <kbd>⌫</kbd> returns to Alfred's results.
+From the detail view, <kbd>↩</kbd> or <kbd>⌘</kbd><kbd>↩</kbd> opens its detail window, and <kbd>⎋</kbd> returns to Alfred's results. In the detail window, <kbd>⎋</kbd> closes it.
 
 ## Meeting mode
 
