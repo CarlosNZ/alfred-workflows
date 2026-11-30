@@ -41,7 +41,7 @@ function useSavedSettings(settings) {
 
 // The value of an environment variable, or null when it's unset or empty, or
 // the value given with useSavedSettings. The testing variables
-// (WCC_CITIES_PLIST, WCC_NOW) can be workflow variables left empty in Alfred,
+// (WCC_CITIES_PLIST, WCC_NOW, WCC_TZ) can be workflow variables left empty in Alfred,
 // which counts as unset.
 function environmentValue(name) {
   if (Object.prototype.hasOwnProperty.call(savedSettings, name)) return savedSettings[name] || null;

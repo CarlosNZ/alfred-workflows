@@ -510,16 +510,18 @@ User Configuration values come from the environment, as Alfred passes them, e.g.
 To pretend it's another time, set `WCC_NOW` to an ISO 8601 date and time, e.g. to try a time just before New Zealand's clocks go forward:
 
 ```zsh
-TZ=Pacific/Auckland WCC_NOW=2026-09-26T12:00+12:00 WCC_CITIES_PLIST=test/cities.plist ./results.js "9am mon"
+WCC_TZ=Pacific/Auckland WCC_NOW=2026-09-26T12:00+12:00 WCC_CITIES_PLIST=test/cities.plist ./results.js "9am mon"
 ```
 
-To try another home city, set `TZ` to an IANA zone name: macOS takes the local time zone from it, so the city in that zone becomes the local one (`home_city` names one, as the setting does). In a terminal:
+To try another home city, set `WCC_TZ` to an IANA zone name: the workflow takes it as the Mac's zone (`macTimeZone`), so the city in that zone becomes the local one (`home_city` names one, as the setting does). In a terminal:
 
 ```zsh
-TZ=America/New_York WCC_CITIES_PLIST=test/cities.plist ./results.js
+WCC_TZ=America/New_York WCC_CITIES_PLIST=test/cities.plist ./results.js
 ```
 
-In Alfred, set any of these as workflow environment variables (the [𝒙] sheet), with Don't Export ticked. A relative `WCC_CITIES_PLIST` is relative to the workflow folder, so `test/cities.plist` works. They're saved in `info.plist`, but the pre-commit hook blocks a commit while a Don't Export variable has a value, so they can't be committed by mistake. An empty `WCC_CITIES_PLIST` or `WCC_NOW` counts as unset (`environmentValue` in `lib/cities.js`), so they can be left in the sheet, empty, between tests. An empty `TZ` is harmless too: Foundation ignores it, and the workflow takes the Mac's zone from Foundation (`macTimeZone`). JavaScript's own `Date` treats an empty `TZ` as UTC, so a `WCC_NOW` without an offset would be read as UTC; give it one. The detail views follow `WCC_NOW` and `TZ` too, though their pulse runs in Alfred's UI helper, which doesn't get the workflow's variables: `results.js` saves them (`TZ` as the zone it made the Mac's) in `panels/shown-time.json` with the time its results show, and the pulse uses them from there (see `saveShownTime` in `lib/detail.js`). So the views pick up a change to them, or their removal, the next time the keyword is used.
+It's `WCC_TZ` rather than the system's `TZ` because Alfred passes every workflow variable to every script, a "Don't Export" one with its value blanked, published copies included. An empty `TZ` isn't the same as an unset one: JavaScript's own `Date` and the Unix tools take it as UTC, though Foundation ignores it. `WCC_TZ` changes only the zone the workflow treats as the Mac's; JavaScript's local time stays the real one, so give `WCC_NOW` an offset.
+
+In Alfred, set any of these as workflow environment variables (the [𝒙] sheet), with Don't Export ticked. A relative `WCC_CITIES_PLIST` is relative to the workflow folder, so `test/cities.plist` works. They're saved in `info.plist`, but the pre-commit hook blocks a commit while a Don't Export variable has a value, so they can't be committed by mistake. An empty `WCC_CITIES_PLIST`, `WCC_NOW` or `WCC_TZ` counts as unset (`environmentValue` in `lib/cities.js`), so they can be left in the sheet, empty, between tests. The detail views follow `WCC_NOW` and `WCC_TZ` too, though their pulse runs in Alfred's UI helper, which doesn't get the workflow's variables: `results.js` saves them in `panels/shown-time.json` with the time its results show, and the pulse uses them from there (see `saveShownTime` in `lib/detail.js`). So the views pick up a change to them, or their removal, the next time the keyword is used.
 
 To try the detail view's scripts, build a city's detail window package in a scratch cache from the ⌘ modifier's variables (with a time as the query for meeting mode), then run its pulse (from anywhere, since `detail.js` finds `lib/` itself). `results.js` builds the inline packages in the cache it's given, and a result's arg is its package:
 

@@ -242,9 +242,12 @@ function currentTime(override = environmentValue("WCC_NOW")) {
   return date;
 }
 
-// IANA name of the Mac's current time zone, e.g. "Pacific/Auckland".
+// IANA name of the Mac's current time zone, e.g. "Pacific/Auckland", or for
+// testing, the zone named in WCC_TZ (see "Testing" in DEVELOPMENT.md for why
+// not TZ).
 function macTimeZone() {
-  return $.NSTimeZone.localTimeZone.name.js;
+  const testZone = environmentValue("WCC_TZ");
+  return testZone ? nsTimeZone(testZone).name.js : $.NSTimeZone.localTimeZone.name.js;
 }
 
 const nsTimeZones = {};

@@ -50,7 +50,7 @@ function run(argv) {
   const saved = readJson(`${packageDir}/city.json`);
   if (!saved) return JSON.stringify({});
   // The time, the settings the text depends on and the Mac's zone as the
-  // results last had them, including the testing overrides (WCC_NOW and TZ),
+  // results last had them, including the testing overrides (WCC_NOW and WCC_TZ),
   // which this process doesn't see.
   const shown = readJson(`${packageDir}/../shown-time.json`) || {};
   useSavedSettings(shown.settings);

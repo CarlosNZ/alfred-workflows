@@ -242,8 +242,8 @@ function shownTimePath() {
 // Meeting mode now has a typed time (a relative one of 0 minutes), and clock
 // mode can be at a typed time (see readModeSwitch). Saved with the values of the
 // User Configuration variables the views use (VIEW_SETTINGS) as settings. When the testing variables are set,
-// it also saves testNow, WCC_NOW's value, and testTimeZone, the Mac's
-// zone as TZ made it. They're saved because the views' pulse runs in Alfred's
+// it also saves testNow, WCC_NOW's value, and testTimeZone, WCC_TZ's
+// zone. They're saved because the views' pulse runs in Alfred's
 // UI helper, which doesn't get the workflow's variables. results.js calls it whenever a query gives a moment, not
 // while a typed time is incomplete or unreadable, so views keep the last
 // time until the query gives another. Only written when it changes, since the
@@ -257,7 +257,7 @@ function saveShownTime(typed, meeting, now) {
       meeting,
       settings: Object.fromEntries(VIEW_SETTINGS.map((name) => [name, environmentValue(name)])),
       testNow: environmentValue("WCC_NOW") || undefined,
-      testTimeZone: environmentValue("TZ") ? macTimeZone() : undefined,
+      testTimeZone: environmentValue("WCC_TZ") ? macTimeZone() : undefined,
     });
     const path = shownTimePath();
     const current = $.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null);
