@@ -18,9 +18,9 @@
 # city.json, and a link to the window's layout: the variant of lib/panel.js's
 # layout for whether there's a picture slot and a clock change line, and the
 # window's preferences (window buttons, corner radius and transparency), built
-# into panels/layouts/ the first time it's needed and again whenever
-# lib/panel.js or lib/format.js changes. A changed preference takes effect in
-# a detail window the next time it opens. Alfred keeps one window per package
+# into panels/layouts/ the first time it's needed (results.js clears them after
+# an upgrade; see updatePanelCache in lib/detail.js). A changed preference
+# takes effect in a detail window the next time it opens. Alfred keeps one window per package
 # path, so each city gets one detail window, and opening one that's already
 # open brings its window to the front, keeping the layout it opened with; so
 # an open detail window's layout link is left alone, since its pulse sizes the
@@ -80,13 +80,11 @@ variant=window-$picture-$clock_change
 if (( buttons )); then variant+=-buttons; else variant+=-r$radius; fi
 variant+=-t$transparency
 
-# The layout, built by detail.js (which runs lib/panel.js) when it's missing
-# or older than lib/panel.js or lib/format.js, so editing the layout's
-# constants, or the time formats its time labels are sized for, takes effect
-# the next time a view opens. Written to a temporary file then moved into
-# place, so Alfred never reads half a file.
+# The layout, built by detail.js (which runs lib/panel.js) when it's missing.
+# Written to a temporary file then moved into place, so Alfred never reads
+# half a file.
 layout=$cache/panels/layouts/$variant.json
-if [[ ! -e $layout || $layout -ot $workflow/lib/panel.js || $layout -ot $workflow/lib/format.js ]]; then
+if [[ ! -e $layout ]]; then
   mkdir -p ${layout:h}
   $workflow/detail.js ui $picture $clock_change $buttons $radius $transparency > $layout.tmp.$$
   mv -f $layout.tmp.$$ $layout

@@ -66,8 +66,8 @@ function detailVariables(city, info, typed, now) {
 // The variant is in its name, so a view that's open keeps its layout when the
 // city's variant changes under it (its picture turning out not to exist,
 // say): the pulse reads the layout the view opened with. The layouts are in
-// panels/layouts/, built when missing or older than lib/panel.js or
-// lib/format.js.
+// panels/layouts/, built when missing (see updatePanelCache for when they're
+// cleared).
 //
 // The list reruns every second, so a run writes nothing when nothing has
 // changed: panels/inline-packages.json holds what each package was written
@@ -111,6 +111,13 @@ function inlinePackages(workflowDir, windowKey) {
       index = {};
     }
     existing = new Set(directoryNames(panelsDir));
+    // Packages deleted by updatePanelCache leave the index too.
+    for (const name of Object.keys(index)) {
+      if (!existing.has(name)) {
+        delete index[name];
+        changed = true;
+      }
+    }
     hasSlot = pictureSlots(picturesDir());
   }
 
@@ -119,8 +126,7 @@ function inlinePackages(workflowDir, windowKey) {
     const variant = `inline-${picture ? 1 : 0}-${clockChange ? 1 : 0}-${windowKey || "nokey"}`;
     if (layouts[variant]) return layouts[variant];
     const path = `${panelsDir}/layouts/${variant}.json`;
-    const built = modificationTime(path);
-    if (!built || ["panel.js", "format.js"].some((file) => built < modificationTime(`${workflowDir}/lib/${file}`))) {
+    if (!fm.fileExistsAtPath(path)) {
       // The layout measures its text with AppKit, and only this needs
       // lib/panel.js, so neither is loaded on a run that builds nothing.
       ObjC.import("AppKit");
@@ -165,6 +171,58 @@ function inlinePackages(workflowDir, windowKey) {
   }
 
   return { packageFor, save };
+}
+
+// Clears out the detail views' cache, panels/, for results.js to call on every
+// run with Clock's whole list. After an upgrade, when alfred_workflow_version
+// differs from the one recorded in panels/version, everything but the shown
+// time is deleted, so the layouts are rebuilt from the new lib/panel.js; this
+// waits while a detail window is open, as its pulse sizes the window from its
+// layout. Otherwise the packages of cities no longer in Clock are deleted,
+// except an open detail window's. Without the version (run outside Alfred),
+// only the second applies. Errors are logged, so this never stops the results.
+function updatePanelCache(cities) {
+  try {
+    const fm = $.NSFileManager.defaultManager;
+    const dir = `${workflowCacheDir()}/panels`;
+    const versionPath = `${dir}/version`;
+    const version = environmentValue("alfred_workflow_version");
+    const recorded = $.NSString.stringWithContentsOfFileEncodingError(versionPath, $.NSUTF8StringEncoding, null);
+
+    if (version && (recorded.isNil() || recorded.js !== version)) {
+      if (isProcessRunning(`${dir}/.*-window\\.alfredui`)) return;
+      for (const name of directoryNames(dir)) {
+        if (name !== "shown-time.json") fm.removeItemAtPathError(`${dir}/${name}`, null);
+      }
+      fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(dir, true, $(), null);
+      $(version).writeToFileAtomicallyEncodingError(versionPath, true, $.NSUTF8StringEncoding, null);
+      return;
+    }
+
+    const slugs = new Set(cities.map(citySlug));
+    for (const name of directoryNames(dir)) {
+      const match = name.match(/^(.+)-(inline-[^.]+|window)\.alfredui$/);
+      if (!match || slugs.has(match[1])) continue;
+      const path = `${dir}/${name}`;
+      if (match[2] === "window" && isProcessRunning(path)) continue;
+      fm.removeItemAtPathError(path, null);
+    }
+  } catch (error) {
+    console.log(`Detail views' cache: ${error}`);
+  }
+}
+
+// Whether a process's command line matches the pattern (an extended regular
+// expression), as pgrep -f reads it.
+function isProcessRunning(pattern) {
+  const task = $.NSTask.alloc.init;
+  task.launchPath = "/usr/bin/pgrep";
+  task.arguments = $(["-qf", "--", pattern]);
+  task.standardOutput = $.NSFileHandle.fileHandleWithNullDevice;
+  task.standardError = $.NSFileHandle.fileHandleWithNullDevice;
+  task.launch;
+  task.waitUntilExit;
+  return task.terminationStatus === 0;
 }
 
 // The User Configuration variables the detail views' text depends on, saved

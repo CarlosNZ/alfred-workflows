@@ -57,9 +57,11 @@ function cityResults(argv) {
   const { query: text, switched } = readModeSwitch(query);
   const loaded = loadCities();
   if (loaded.error) return output([{ ...LOAD_ERRORS[loaded.error], valid: false }]);
-  // Every run, whatever the query, with the whole list, so the cache follows
-  // Clock's list and fills whenever the keyword is used.
+  // Every run, whatever the query, with the whole list, so the caches follow
+  // Clock's list and the pictures fill whenever the keyword is used. Before
+  // any detail view's package is built, so an upgrade's layouts are new.
   updatePictureCache(loaded.cities);
+  updatePanelCache(loaded.cities);
 
   const now = currentTime();
   // Found in the whole list, so filtering doesn't change which city is local.
