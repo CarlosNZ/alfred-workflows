@@ -253,9 +253,8 @@ function launchPictureFetcher(workflowDir, args, environment = {}) {
 // in `dir`: { state: "shown", path } when it's there; "loading" while a fetch
 // can still bring it; "none" when there's no picture to find, the city's
 // fetch failed or the whole cache is backing off (it's not coming soon), or
-// the cache is gone because the setting is off. panel.zsh makes the same
-// call, in zsh, when a detail window opens, to decide whether it has a
-// picture slot, and pictureSlots makes it for a whole list.
+// the cache is gone because the setting is off. pictureSlots makes the same
+// call for a whole list, which decides whether each view has a picture slot.
 function pictureState(dir, slug) {
   const fm = $.NSFileManager.defaultManager;
   const path = `${dir}/${slug}.jpg`;
@@ -269,7 +268,7 @@ function pictureState(dir, slug) {
 // Whether each city's view has a picture slot, from the cache in `dir`: a
 // function from a slug to true unless pictureState would say "none". It reads
 // the folder once, for results.js, which asks about every listed city on every
-// run.
+// run and passes the answer to the views (detail_picture in detailVariables).
 function pictureSlots(dir) {
   const names = new Set(directoryNames(dir));
   const now = Date.now();

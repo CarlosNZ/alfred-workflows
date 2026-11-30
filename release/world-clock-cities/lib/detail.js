@@ -17,16 +17,13 @@ const DETAIL_CITY_FIELDS = [
   "longitude",
 ];
 
-// How soon the next clock change must be for the view to tell of it, when it
-// shows now.
-const DETAIL_CLOCK_CHANGE_DAYS = 7;
-
 // Workflow variables set on a city's result, for the detail view:
 // detail_slug names the city (citySlug, from Clock's identifier);
-// detail_title is the detail window's title; detail_clock_change is "1" when the
-// view has a line for a clock change (detailClockChange), "0" otherwise.
-// panel.zsh and inlinePackages use these to pick the city's package and its
-// layout. detail_city is the city's record, as JSON, which they save in the
+// detail_title is the detail window's title; detail_picture is "1" when the
+// view has a picture slot (`pictureSlot`, from pictureSlots in
+// lib/pictures.js), and detail_clock_change when it has a line for a clock
+// change (detailClockChange), "0" otherwise. panel.zsh and inlinePackages use
+// these to pick the city's package and its layout. detail_city is the city's record, as JSON, which they save in the
 // package for the pulse script: the Clock record and isLocal. Handing over
 // the record spares the pulse reading Clock's list on every run, which also
 // needs Full Disk Access that the view's own process may not have.
@@ -36,11 +33,12 @@ const DETAIL_CLOCK_CHANGE_DAYS = 7;
 // clockCityItem in results.js). The mode and typed time aren't in the record:
 // every view follows the results' latest (see saveShownTime). `typed` is the
 // typed time (readTypedTime), or null for now.
-function detailVariables(city, info, typed, now) {
+function detailVariables(city, info, typed, now, pictureSlot) {
   const record = Object.fromEntries(DETAIL_CITY_FIELDS.filter((key) => city[key] != null).map((key) => [key, city[key]]));
   return {
     detail_slug: citySlug(city),
     detail_title: info.name,
+    detail_picture: pictureSlot ? "1" : "0",
     detail_clock_change: detailClockChange(info, typed, now) ? "1" : "0",
     detail_city: JSON.stringify({ city: record, isLocal: info.isLocal }),
     detail_picture_city: JSON.stringify(pictureFetchRecord(city)),
@@ -77,7 +75,7 @@ function inlinePackages(workflowDir, windowKey) {
   const panelsDir = `${workflowCacheDir()}/panels`;
   const indexPath = `${panelsDir}/inline-packages.json`;
   const layouts = {};
-  let index, existing, hasSlot;
+  let index, existing;
   let changed = false;
 
   function writeFile(path, text) {
@@ -118,7 +116,6 @@ function inlinePackages(workflowDir, windowKey) {
         changed = true;
       }
     }
-    hasSlot = pictureSlots(picturesDir());
   }
 
   // The variant's name and its layout's path, with the layout built if needed.
@@ -141,7 +138,7 @@ function inlinePackages(workflowDir, windowKey) {
   function packageFor(variables) {
     try {
       readState();
-      const layout = layoutFor(hasSlot(variables.detail_slug), variables.detail_clock_change === "1");
+      const layout = layoutFor(variables.detail_picture === "1", variables.detail_clock_change === "1");
       const name = `${variables.detail_slug}-${layout.variant}.alfredui`;
       const path = `${panelsDir}/${name}`;
       const contents = [layout.path, workflowDir, variables.detail_city, variables.detail_picture_city].join("\n");
@@ -300,14 +297,13 @@ function detailMoment(typed, now) {
 }
 
 // The clock change the view tells of, as { date, shiftMinutes }, or null.
-// Showing now, the next one if it's within DETAIL_CLOCK_CHANGE_DAYS. At a
+// Showing now, the next one if it's soon (isSoonClockChange). At a
 // typed time (`typed`, in either mode), the one between now and then, however
 // far, as in the results: it's why the time there differs from what today's
 // offset suggests.
 function detailClockChange(info, typed, now) {
   if (typed) return info.clockChangeFromNow;
-  const change = info.nextClockChange;
-  return change && change.date - now <= DETAIL_CLOCK_CHANGE_DAYS * 86400000 ? change : null;
+  return isSoonClockChange(info.nextClockChange, now) ? info.nextClockChange : null;
 }
 
 // The pulse's output for a city: a JSON update of the view's components, by

@@ -170,14 +170,12 @@ function formatSunTimes(info) {
   return `${SUN}↑ ${formatTime(info.sunrise, info.timeZone)}  ${SUN}↓ ${formatTime(info.sunset, info.timeZone)}`;
 }
 
-const CLOCK_CHANGE_SOON_DAYS = 7;
-
-// The city's next clock change when it's within a week of the moment, e.g.
-// "Clocks go back Sun (−1h)", "Clocks go forward tomorrow (+1h)". Empty
-// otherwise.
+// The city's next clock change when it's soon after the moment
+// (isSoonClockChange), e.g. "Clocks go back Sun (−1h)", "Clocks go forward
+// tomorrow (+1h)". Empty otherwise.
 function formatSoonClockChange(info) {
   const change = info.nextClockChange;
-  if (!change || change.date - info.moment > CLOCK_CHANGE_SOON_DAYS * 86400000) return "";
+  if (!isSoonClockChange(change, info.moment)) return "";
   const days = calendarDaysBetween(info.timeZone, info.moment, change.date);
   const when = days === 0 ? "today" : days === 1 ? "tomorrow" : formatWithTemplate(change.date, info.timeZone, "EEE");
   return `${clockChangeWords(change)} ${when} (${formatSignedDuration(change.shiftMinutes)})`;

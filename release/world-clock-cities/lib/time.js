@@ -329,6 +329,17 @@ function nextClockChange(timeZone, moment) {
   return { date, shiftMinutes: (after - before) / 60 };
 }
 
+// How soon a clock change has to be for the results and the detail view to
+// tell of it.
+const SOON_CLOCK_CHANGE_DAYS = 7;
+
+// Whether a clock change (nextClockChange) is soon enough after `from` to tell
+// of. One rule for both the results and the detail view, so a city shows a
+// coming change in both or neither.
+function isSoonClockChange(change, from) {
+  return Boolean(change) && change.date - from <= SOON_CLOCK_CHANGE_DAYS * 86400000;
+}
+
 // The clock change between now and a moment (in either order) that makes the
 // time zone's UTC offset differ at the two, as { date, shiftMinutes,
 // daysFromNow, isPast }: the last change before the later of the two, the

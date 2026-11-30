@@ -121,7 +121,8 @@ function cityResults(argv) {
   const windowKey = ACTION_KEYS.find((key) => keys[key] === "window") || "";
   // Each listed city's inline view, built before the results are shown.
   const packages = inlinePackages($.NSFileManager.defaultManager.currentDirectoryPath.js, windowKey);
-  const context = { keys, typed, now, packages, pictureOf: picturePaths(picturesDir()) };
+  const pictures = picturesDir();
+  const context = { keys, typed, now, packages, pictureOf: picturePaths(pictures), hasSlot: pictureSlots(pictures) };
   const cityItem = meeting ? meetingCityItem : clockCityItem;
   const items = rows.map(({ city, info }) => cityItem(info, city, context));
   packages.save();
@@ -306,9 +307,10 @@ function loadLib(file) {
 // (`context.pictureOf`).
 //
 // In `context`, `typed` is the typed time (readTypedTime), or null for now.
-function clockCityItem(info, city, { keys, typed, now, packages, pictureOf }) {
-  const picture = pictureOf(citySlug(city));
-  const variables = detailVariables(city, info, typed, now);
+function clockCityItem(info, city, { keys, typed, now, packages, pictureOf, hasSlot }) {
+  const slug = citySlug(city);
+  const picture = pictureOf(slug);
+  const variables = detailVariables(city, info, typed, now, hasSlot(slug));
   const action = (id, subtitle, extra = {}) => ({
     subtitle,
     valid: true,

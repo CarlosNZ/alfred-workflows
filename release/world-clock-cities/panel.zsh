@@ -4,8 +4,9 @@
 # view's packages are built by results.js (inlinePackages in lib/detail.js).
 #
 # The city comes from the result's variables (see detailVariables in
-# lib/detail.js): $detail_slug names it, $detail_city is its record and
-# $detail_clock_change says whether the view has a line for a clock change.
+# lib/detail.js): $detail_slug names it, $detail_city is its record, and
+# $detail_picture and $detail_clock_change say whether the view has a picture
+# slot and a line for a clock change.
 # $detail_launch is "window" when a detail window was asked for, by its key in
 # the results or from the inline view; without it this prints nothing, and the
 # Alfred UI object opens nothing. If the city has no picture yet, it starts a
@@ -31,12 +32,12 @@
 
 emulate -L zsh
 setopt err_exit no_unset
-zmodload -F zsh/stat b:zstat
-zmodload -F zsh/datetime p:EPOCHSECONDS
 
 slug=${detail_slug:-}
 [[ ${detail_launch:-} == window ]] || exit 0
 [[ $slug =~ '^[A-Za-z0-9_-]+$' ]] || { print -u2 "panel.zsh: bad city slug '$slug'"; exit 1 }
+picture=${detail_picture:-0}
+[[ $picture == 1 ]] || picture=0
 clock_change=${detail_clock_change:-0}
 [[ $clock_change == 1 ]] || clock_change=0
 
@@ -44,24 +45,6 @@ workflow=${0:A:h}
 cache=${alfred_workflow_cache:-$HOME/Library/Caches/net.smithnz.carl.worldclockcities}
 package=$cache/panels/$slug-window.alfredui
 images=$cache/images
-
-# Whether the view has a picture slot, as pictureState in lib/pictures.js
-# decides it: yes if the picture is there, or might arrive soon (the slot
-# shows "Loading…" meanwhile); no if the setting is off, there's no picture to
-# find, or a fetch is waiting out a failure.
-waiting() {
-  local file
-  for file; do
-    [[ -e $file ]] && (( $(zstat +mtime -- $file) > EPOCHSECONDS )) && return 0
-  done
-  return 1
-}
-picture=1
-if [[ ${download_thumbnails:-1} == 0 || -e $images/$slug.none ]]; then
-  picture=0
-elif [[ ! -e $images/$slug.jpg ]] && waiting $images/.backoff $images/$slug.failed; then
-  picture=0
-fi
 
 # Prints $1 if it's a whole number from 0 to $3, else the default $2.
 number() {
