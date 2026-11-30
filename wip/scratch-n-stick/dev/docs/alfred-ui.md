@@ -136,7 +136,7 @@ Alfred UI expands `{var:…}` and `{const:…}` in every string it's given: `ui.
 
 An Alfred UI object set to "Open within Alfred" has "Stack Alfred UI view on top of active Alfred window" (`stackview`), which Alfred's settings say "defines the Esc behaviour": Esc goes back to the previous view.
 
-- **With a Script Filter connected straight to the object**, the view opens over the results, as seamlessly as without stacking. Esc closes the view, firing its `quit` with the final text, and the results are there again with the same query; another Esc closes Alfred. Alfred doesn't run the Script Filter again as the view closes (though a `rerun` carries on throughout). Seen with a view whose text area had the focus, and in this workflow's Preview.
+- **With a Script Filter connected straight to the object**, the view opens over the results, as seamlessly as without stacking. Esc closes the view, firing its `quit` with the final text, and the results are there again with the same query; another Esc closes Alfred. Alfred doesn't run the Script Filter again as the view closes (though a `rerun` carries on throughout). Seen with a view whose text area had the focus, in this workflow's Preview, and with World Clock's inline view, in which nothing has the focus.
 - **With anything between them** (tried with an Arg and Vars), the view has nothing under it and Esc closes Alfred, as with stacking off.
 - **A `finish`** from a stacked view closes Alfred's window and carries on down the object's connection, as from one that isn't stacked.
 - Nothing in Alfred's AppleScript dictionary runs a Script Filter again in place: `search` starts a new search, selecting the first result.
