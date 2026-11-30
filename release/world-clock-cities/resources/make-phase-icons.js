@@ -22,6 +22,9 @@ const SIZE = 256; // pixels; the detail view's tile is 88pt, 176px on Retina
 
 // The scene, in a 100×100 viewBox.
 const TILE = { inset: 1.5, radius: 22 };
+// The tile's finish, shared with make-status-icons.js: the opacity of the white
+// sheen over the top half (0 for none) and of the thin light edge.
+const FINISH = { sheen: 0.15, edge: 0.18 };
 const HORIZON = 64;
 const SUN_HIGH = 28; // the sun's height in the morning and afternoon, and the moon's
 const STARS = {
@@ -167,7 +170,7 @@ function phaseSvg(phase, look) {
     // the reflection's shape reaches above the horizon, where it's clipped.
     `<linearGradient id="reflection" gradientUnits="userSpaceOnUse" x1="0" y1="${HORIZON}" x2="0" y2="${HORIZON + depth}">${stop(0, reflection.colour)}${stop(0.6, reflection.colour, 0.3)}${stop(1, reflection.colour, 0)}</linearGradient>`,
     // A glossy sheen over the top half, as on the workflow's icon.
-    `<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">${stop(0, "#ffffff", 0.26)}${stop(0.5, "#ffffff", 0)}</linearGradient>`,
+    `<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">${stop(0, "#ffffff", FINISH.sheen)}${stop(0.5, "#ffffff", 0)}</linearGradient>`,
     // Blurred so the reflection's edges melt into the water. CoreSVG ignores
     // separate horizontal and vertical amounts, so it's one for both.
     `<filter id="reflection-blur" x="-80%" y="-30%" width="260%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>`,
@@ -176,7 +179,9 @@ function phaseSvg(phase, look) {
 
   const scene = [
     `<rect width="100" height="100" fill="url(#sky-fill)"/>`,
-    ...(STARS[phase] || []).map(([sx, sy, r]) => `<circle cx="${sx}" cy="${sy}" r="${r}" fill="#ffffff" opacity="0.9"/>`),
+    ...(STARS[phase] || []).map(
+      ([sx, sy, r]) => `<circle cx="${sx}" cy="${sy}" r="${r}" fill="#ffffff" opacity="0.9"/>`,
+    ),
     `<g clip-path="url(#sky)"><circle cx="${x}" cy="${y}" r="${glow.radius}" fill="url(#glow)"/></g>`,
     `<rect y="${HORIZON}" width="100" height="${below}" fill="url(#sea-fill)"/>`,
     `<g clip-path="url(#sea)"><ellipse cx="${x}" cy="${HORIZON}" rx="${reflection.width}" ry="${depth}" fill="url(#reflection)" opacity="${reflection.opacity}" filter="url(#reflection-blur)"/></g>`,
@@ -207,7 +212,7 @@ function phaseSvg(phase, look) {
   scene.push(`<rect width="100" height="100" fill="url(#sheen)"/>`);
 
   // A thin light edge, so the dark tiles stand out on a dark theme.
-  const edge = `<rect x="${inset + 0.6}" y="${inset + 0.6}" width="${side - 1.2}" height="${side - 1.2}" rx="${radius - 0.5}" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2"/>`;
+  const edge = `<rect x="${inset + 0.6}" y="${inset + 0.6}" width="${side - 1.2}" height="${side - 1.2}" rx="${radius - 0.5}" fill="none" stroke="#ffffff" stroke-opacity="${FINISH.edge}" stroke-width="1.2"/>`;
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${SIZE}" height="${SIZE}">` +
@@ -226,18 +231,19 @@ function writeText(path, text) {
 function drawSvg(svg, path) {
   const image = $.NSImage.alloc.initWithData($(svg).dataUsingEncoding($.NSUTF8StringEncoding));
   if (image.isNil()) throw new Error(`Can't read the SVG for ${path}`);
-  const bitmap = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
-    null,
-    SIZE,
-    SIZE,
-    8,
-    4,
-    true,
-    false,
-    $.NSDeviceRGBColorSpace,
-    0,
-    0,
-  );
+  const bitmap =
+    $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
+      null,
+      SIZE,
+      SIZE,
+      8,
+      4,
+      true,
+      false,
+      $.NSDeviceRGBColorSpace,
+      0,
+      0,
+    );
   $.NSGraphicsContext.saveGraphicsState;
   $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(bitmap));
   image.drawInRect($.NSMakeRect(0, 0, SIZE, SIZE));

@@ -23,6 +23,12 @@ const SIZE = 256; // pixels; the detail view's tile is 88pt, 176px on Retina
 
 // The tile, in a 100×100 viewBox, as for the phases.
 const TILE = { inset: 1.5, radius: 22 };
+// The tile's finish. `sheen` and `edge` are as in make-phase-icons.js: the
+// opacity of the white sheen over the top half (0 for none) and of the thin
+// light edge. `spread` scales each status's gradient: 1 runs between the two
+// colours in LOOKS, 0 is flat at their midpoint. `shadow` is the opacity of the
+// symbol's shadow (0 for none).
+const FINISH = { sheen: 0, edge: 0.18, spread: 0.6, shadow: 0.35 };
 
 // The symbols, in the same viewBox, centred on the tile. Each is white
 // `shapes`, which cast a shadow, and `details` drawn over them, filled by
@@ -79,7 +85,9 @@ const SYMBOLS = {
       `<circle cx="50" cy="15" r="3"/>`,
       `<path d="M13 52 Q15 18 50 16 Q85 18 87 52 Q78.5 44 68.5 52 Q59.5 44 50 52 Q40.5 44 31.5 52 Q21.5 44 13 52 Z"/>`,
     ],
-    details: [`<path d="M50 18 Q38 28 31.5 50 M50 18 Q62 28 68.5 50" fill="none" stroke="url(#paint)" stroke-width="2.5" stroke-linecap="round"/>`],
+    details: [
+      `<path d="M50 18 Q38 28 31.5 50 M50 18 Q62 28 68.5 50" fill="none" stroke="url(#paint)" stroke-width="2.5" stroke-linecap="round"/>`,
+    ],
   },
 };
 
@@ -123,8 +131,10 @@ function run(argv) {
 }
 
 // The SVG for a status's icon.
-function statusSvg({ colours, symbol: name }) {
+function statusSvg({ colours: [top, bottom], symbol: name }) {
   const symbol = SYMBOLS[name];
+  const toward = (1 - FINISH.spread) / 2;
+  const colours = [mix(top, bottom, toward), mix(bottom, top, toward)];
   const { inset, radius } = TILE;
   const side = 100 - 2 * inset;
   const stop = (offset, colour, opacity = 1) =>
@@ -135,7 +145,7 @@ function statusSvg({ colours, symbol: name }) {
     // In user space, so a detail filled with it matches the tile behind it.
     `<linearGradient id="paint" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${stop(0, colours[0])}${stop(1, colours[1])}</linearGradient>`,
     // A glossy sheen over the top half, as on the phases and the workflow's icon.
-    `<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">${stop(0, "#ffffff", 0.26)}${stop(0.5, "#ffffff", 0)}</linearGradient>`,
+    `<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">${stop(0, "#ffffff", FINISH.sheen)}${stop(0.5, "#ffffff", 0)}</linearGradient>`,
     // The symbol's shadow. CoreSVG ignores separate horizontal and vertical
     // blur amounts, so it's one for both.
     `<filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>`,
@@ -146,7 +156,7 @@ function statusSvg({ colours, symbol: name }) {
   const shapes = place(symbol.shapes.join(""));
   const scene = [
     `<rect width="100" height="100" fill="url(#paint)"/>`,
-    `<g transform="translate(0 2)" fill="${colours[1]}" opacity="0.55" filter="url(#shadow)">` +
+    `<g transform="translate(0 2)" fill="${colours[1]}" opacity="${FINISH.shadow}" filter="url(#shadow)">` +
       shapes.replace(/#ffffff/g, colours[1]) +
       `</g>`,
     `<g fill="#ffffff">${shapes}</g>`,
@@ -155,13 +165,26 @@ function statusSvg({ colours, symbol: name }) {
   ];
 
   // A thin light edge, as on the phases.
-  const edge = `<rect x="${inset + 0.6}" y="${inset + 0.6}" width="${side - 1.2}" height="${side - 1.2}" rx="${radius - 0.5}" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.2"/>`;
+  const edge = `<rect x="${inset + 0.6}" y="${inset + 0.6}" width="${side - 1.2}" height="${side - 1.2}" rx="${radius - 0.5}" fill="none" stroke="#ffffff" stroke-opacity="${FINISH.edge}" stroke-width="1.2"/>`;
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${SIZE}" height="${SIZE}">` +
     `<defs>${defs.join("")}</defs>` +
     `<g clip-path="url(#tile)">${scene.join("")}</g>${edge}</svg>\n`
   );
+}
+
+// The colour `amount` of the way from `from` to `to`, both "#rrggbb".
+function mix(from, to, amount) {
+  const channels = (colour) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+  const [a, b] = [channels(from), channels(to)];
+  return `#${a
+    .map((v, i) =>
+      Math.round(v + (b[i] - v) * amount)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 function writeText(path, text) {
@@ -174,18 +197,19 @@ function writeText(path, text) {
 function drawSvg(svg, path) {
   const image = $.NSImage.alloc.initWithData($(svg).dataUsingEncoding($.NSUTF8StringEncoding));
   if (image.isNil()) throw new Error(`Can't read the SVG for ${path}`);
-  const bitmap = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
-    null,
-    SIZE,
-    SIZE,
-    8,
-    4,
-    true,
-    false,
-    $.NSDeviceRGBColorSpace,
-    0,
-    0,
-  );
+  const bitmap =
+    $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
+      null,
+      SIZE,
+      SIZE,
+      8,
+      4,
+      true,
+      false,
+      $.NSDeviceRGBColorSpace,
+      0,
+      0,
+    );
   $.NSGraphicsContext.saveGraphicsState;
   $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(bitmap));
   image.drawInRect($.NSMakeRect(0, 0, SIZE, SIZE));
