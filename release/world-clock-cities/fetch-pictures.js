@@ -400,11 +400,11 @@ function requestJson(api, params) {
 // RATE_LIMIT_RETRIES times. Throws NetworkError when it can't reach Wikimedia or Wikimedia
 // is busy or failing, and CityError for any other reply but 200. The first
 // request that succeeds clears .backoff.
-// With `external`, for a custom picture's URL on another server, that server's
-// trouble is the city's alone: it throws CityError when it can't reach the
-// server or the server is busy or failing (worth a retry), CustomPictureError
-// for any other reply but 200 or a file over CUSTOM_PICTURE_MOST_BYTES, and
-// leaves .backoff alone.
+// With `external`, for a custom picture's URL on another server, any failure
+// throws CustomPictureError, so the city gets its default picture at once:
+// the server unreachable, any reply but 200, or a file over
+// CUSTOM_PICTURE_MOST_BYTES. That server's trouble says nothing about
+// Wikimedia, so it leaves .backoff alone.
 function request(url, out, { external = false } = {}) {
   for (let retries = 0; ; retries++) {
     try {
@@ -455,16 +455,14 @@ function requestOnce(url, out, external) {
   if (curl.status !== 0) {
     const message = curl.error.trim() || `curl exit ${curl.status}`;
     // 63: the file is larger than --max-filesize.
-    if (external) throw curl.status === 63 ? new CustomPictureError("too large") : new CityError(message);
+    if (external) throw new CustomPictureError(curl.status === 63 ? "too large" : message);
     throw new NetworkError(message);
   }
   const code = Number(curl.output);
-  if (code === 429 || code >= 500) {
-    if (external) throw new CityError(`HTTP ${code} for ${url}`);
-    throw new NetworkError(`HTTP ${code}`, retryAfterSeconds(readText(headers)), code);
-  }
+  if (external && code !== 200) throw new CustomPictureError(`HTTP ${code} for ${url}`);
+  if (code === 429 || code >= 500) throw new NetworkError(`HTTP ${code}`, retryAfterSeconds(readText(headers)), code);
   if (!external) removeFile(`${dir}/.backoff`);
-  if (code !== 200) throw new (external ? CustomPictureError : CityError)(`HTTP ${code} for ${url}`);
+  if (code !== 200) throw new CityError(`HTTP ${code} for ${url}`);
   if (out) return null;
   const text = readText(body);
   removeFile(body);
