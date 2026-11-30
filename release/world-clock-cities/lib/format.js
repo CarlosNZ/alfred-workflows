@@ -71,13 +71,22 @@ function formatTimeAs(format, moment, timeZone) {
   return formatter.stringFromDate(nsDate(moment)).js.replace(/\u202F/g, " ");
 }
 
+// The locale for the names the workflow puts into its own text: English, as
+// used in a region (the Mac's when none is given). See "Language" in
+// DEVELOPMENT.md.
+function englishLocale(region) {
+  const code = region || $.NSLocale.currentLocale.countryCode.js;
+  return code ? `en_${code}` : "en";
+}
+
 const templateFormatters = {};
 
 // A moment in a time zone, with a date format template such as "EEE" (short
-// weekday) or "EEE d MMM y", arranged and translated for the Mac's locale.
+// weekday) or "EEE d MMM y", in English arranged for the Mac's region.
 function formatWithTemplate(moment, timeZone, template) {
   if (!templateFormatters[template]) {
     const formatter = $.NSDateFormatter.alloc.init;
+    formatter.locale = $.NSLocale.localeWithLocaleIdentifier(englishLocale());
     formatter.setLocalizedDateFormatFromTemplate(template);
     templateFormatters[template] = formatter;
   }
@@ -340,15 +349,15 @@ function formatLongDate(moment, timeZone) {
 // UTC offset, e.g. "Pacific/Auckland • New Zealand Daylight Time (NZDT) •
 // UTC+13". Also a city result's alternative subtitle (⌃ held, by default).
 //
-// The names are in the Mac's language, as used in the city's country: the
-// formatter only gives the abbreviations common in its locale's region, so
-// with the Mac's own region (en_NZ) New York has no "EST" and Kolkata no
-// "IST", while en_US and en_IN have them. Where there's no abbreviation, the
+// The names are in English as used in the city's country: the formatter only
+// gives the abbreviations common in its locale's region, so with the Mac's own
+// region (en_NZ) New York has no "EST" and Kolkata no "IST", while en_US and
+// en_IN have them. Where there's no abbreviation, the
 // formatter gives "GMT+5:45", which the UTC offset already says, so it's left
 // out. London in winter has no name either ("GMT+00:00"), so a zone at UTC+0
 // without one takes GMT's: "Greenwich Mean Time (GMT)".
 function formatZoneLine(info) {
-  const locale = info.countryCode ? `${$.NSLocale.currentLocale.languageCode.js}_${info.countryCode}` : null;
+  const locale = englishLocale(info.countryCode);
   const isOffset = (text) => /^(GMT|UTC)[+\-−]/.test(text);
   let zone = info.timeZone;
   if (info.utcOffsetMinutes === 0 && isOffset(formatZoneName(info.moment, zone, "zzzz", locale))) zone = "GMT";
@@ -361,12 +370,12 @@ function formatZoneLine(info) {
 const zoneNameFormatters = {};
 
 // A time zone's name at a moment, in a date format such as "zzzz" (long) or
-// "zzz" (abbreviation), for a locale identifier, or the Mac's locale if null.
+// "zzz" (abbreviation), for a locale identifier.
 function formatZoneName(moment, timeZone, format, locale) {
   const key = `${format}|${locale}`;
   if (!zoneNameFormatters[key]) {
     const formatter = $.NSDateFormatter.alloc.init;
-    if (locale) formatter.locale = $.NSLocale.localeWithLocaleIdentifier(locale);
+    formatter.locale = $.NSLocale.localeWithLocaleIdentifier(locale);
     formatter.dateFormat = format;
     zoneNameFormatters[key] = formatter;
   }

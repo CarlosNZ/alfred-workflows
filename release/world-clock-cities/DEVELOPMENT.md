@@ -255,6 +255,12 @@ Options for the workflow's User Configuration (saved to the gitignored `prefs.pl
 
 The detail views' pulse doesn't get the workflow's variables, so `results.js` saves the values of those their text depends on (`VIEW_SETTINGS` in `lib/detail.js`: the time format and the working day) in `panels/shown-time.json` with the time its results show, and the pulse gives them to `environmentValue` (`useSavedSettings` in `lib/cities.js`). A view follows a change the next time the keyword is used.
 
+### Language
+
+The workflow's own text is in English: its words and sentences, and the weekdays, dates and time zone names it puts into them ("Clocks go back 1 hour on Sunday", "Central European Summer Time"). Those names come from formatters with an English locale for a region (`englishLocale` in `lib/format.js`): the Mac's region for weekdays and dates, so a French Mac gets "Sunday 29 March", in the order English takes in France, and the city's country for zone names (see [What it shows](#what-it-shows)). Times follow the Mac's locale, as the "System" time format takes the Mac's 24-hour setting from it, so a Japanese Mac with 12-hour time shows "午後2:05". City and country names are as Clock shows them, in Clock's language. Typed times are read in English only (`fri`, `3pm`).
+
+The workflow isn't translated. That would take a strings table per language, with placeholders for word order and plural rules, localised weekday and AM/PM words in typed times, and translators to keep each language current. The keyword, the Script Filter's text, the User Configuration labels and the readme would stay in English, as Alfred keeps one copy of each.
+
 ## How it works
 
 ### Code layout
@@ -323,7 +329,7 @@ In meeting mode, the tile is the [working status](#working-statuses) icon, and t
 
 **Every view follows the results.** The two modes share one layout, filling the same components with different text, so a city has one detail window, and every open view shows what Alfred's results show: their moment and their mode, switching within a second of the query changing while it's being typed (tested), and within about 5 seconds after a quiet spell (see "The pulse" in [The layout](#the-layout)). `results.js` saves the time its results show to `panels/shown-time.json` in the cache whenever the query gives a moment (`saveShownTime` in `lib/detail.js`), with their mode and the settings the views use: `"typed": null` for now, or the typed time as `savedTypedTime` keeps it, and `"meeting"`, true in meeting mode. Meeting mode now saves `+0` as its typed time. A relative time is kept as minutes from now, so it keeps moving with the clock and the file doesn't change from one rerun to the next. It's only written when it changes, and not while a typed time is incomplete or unreadable ("Keep typing…"), so views keep the last time until the query gives another. Each pulse reads it. After Alfred closes, views keep the last time its results showed, until the keyword is next used.
 
-Zone names come from the formatter in the Mac's language, with the city's country as the region (`en_IN` for Kolkata on an `en_NZ` Mac), since it only gives the abbreviations common in its locale's region: with `en_NZ`, New York has no "EST" and Kolkata no "IST". An abbreviation that's only an offset ("GMT+5:45") is left out, and London in winter, which has no name of its own, takes GMT's ("Greenwich Mean Time (GMT)"). See `formatZoneLine` in `lib/format.js`.
+Zone names come from the formatter in English, with the city's country as the region (`en_IN` for Kolkata; see [Language](#language)), since it only gives the abbreviations common in its locale's region: with `en_NZ`, New York has no "EST" and Kolkata no "IST". An abbreviation that's only an offset ("GMT+5:45") is left out, and London in winter, which has no name of its own, takes GMT's ("Greenwich Mean Time (GMT)"). See `formatZoneLine` in `lib/format.js`.
 
 #### The layout
 
