@@ -119,6 +119,13 @@ function cityWords(text) {
     .filter(Boolean);
 }
 
+// Whether a name typed in the User Configuration means the city: its name or
+// unlocalized name in Clock, in any case and with or without accents.
+function isCityNamed(city, name) {
+  const folded = foldText(name.trim());
+  return folded === foldText(city.name) || folded === foldText(city.unlocalizedName);
+}
+
 function foldText(text) {
   return (text || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }

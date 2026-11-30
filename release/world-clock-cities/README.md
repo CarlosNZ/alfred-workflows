@@ -16,7 +16,7 @@ Cities come from your Mac's built-in **Clock** app — anything you add to its W
 
 Type a city or country to narrow the list: `wcc new` matches both **New York, USA** and **Auckland, New Zealand**.
 
-Your "Home" (🏠️) city is determined by the first city in the Clock app that matches your current time zone.
+Your "Home" (🏠️) city is the first city in the Clock app in your Mac's current time zone. If you have more than one city with your time, you can choose which is home in the configuration.
 
 - <kbd>↩</kbd> Show a detail view for the city in Alfred
 - <kbd>⌘</kbd><kbd>↩</kbd> Open the detail view in a separate window
@@ -59,7 +59,7 @@ The following preferences can be tailored to your needs in the workflow's config
 
 - **Keyword** and **Hotkey**
 - **Time format**: follow your Mac's setting, or always 12- or 24-hour time
-- **Home city**: Show or hide your own city (🏠️) in the results (while still seeing it in the Clock app)
+- **Home city**: Show or hide your own city (🏠️) in the results (while still seeing it in the Clock app), and choose which city it is when more than one has your time (e.g. Auckland and Wellington). A city you choose is only home while your Mac has its time, so when you travel, home follows your Mac.
 - **Sort by time zone**: Clock's order, or by UTC offset
 - **Working day start time** and **end time**: the times determining each city's "at work" status
 - **City pictures**: download city image thumbnails from Wikipedia for the detail views

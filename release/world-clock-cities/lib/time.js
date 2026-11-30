@@ -338,13 +338,22 @@ function clockChangeFromNow(timeZone, now, moment) {
   return last && { ...last, daysFromNow: calendarDaysBetween(timeZone, now, last.date), isPast: last.date < now };
 }
 
-// The first city, in Clock's order, that keeps the same time as the Mac: the
-// same UTC offset at the moment and the same next clock change. Compared by
-// offset rather than zone name because aliases don't resolve (Australia/Canberra
-// is never reported as Australia/Sydney). Returns undefined if there's none.
+// The local city, or undefined if there's none: the city named in the User
+// Configuration's home_city while it keeps the same time as the Mac, otherwise
+// the first city, in Clock's order, in the Mac's zone, or failing that in an
+// alias of it. See "The local city" in DEVELOPMENT.md.
 function findLocalCity(cities, moment, timeZone = macTimeZone()) {
-  const local = clockKey(timeZone, moment);
-  return cities.find((city) => clockKey(city.timeZone, moment) === local);
+  const homeCity = environmentValue("home_city");
+  const named = homeCity && cities.find((city) => isCityNamed(city, homeCity));
+  if (named && clockKey(named.timeZone, moment) === clockKey(timeZone, moment)) return named;
+  return cities.find((city) => city.timeZone === timeZone) || cities.find((city) => isSameZone(city.timeZone, timeZone));
+}
+
+// Whether two zone names are the same zone, one perhaps an alias of the other
+// (Australia/Canberra and Australia/Sydney). Foundation keeps the name it was
+// given, so aliases are found by their time zone data, which is the same.
+function isSameZone(a, b) {
+  return nsTimeZone(a).data.isEqualToData(nsTimeZone(b).data);
 }
 
 // A string that's the same for two time zones when they keep the same time
