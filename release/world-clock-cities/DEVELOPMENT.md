@@ -462,7 +462,7 @@ Requests carry a User-Agent naming the workflow, its version and a URL to get in
 
 An error anywhere in the run gives a single result, "World Clock Cities hit an error", with its message as the subtitle, and the stack to the debugger (`run` in `results.js`): a Script Filter that throws gives Alfred no output, so it would show nothing at all. Errors aren't caught city by city, as a city that can't be described (a zone `NSTimeZone` or `Intl` rejects) would also break finding the local city, anchoring a typed time and sorting, and Clock's zones come from the same macOS time zone data, so it shouldn't happen.
 
-Every result defines ⌘, ⌥ and ⌃ modifiers (`withInertMods` in `results.js`); those without an action of their own are inert (`valid: false`, with the result's own subtitle). Without them Alfred applies its own modifiers, ⌥ "Search in Finder" and ⌃ "Search with default fallback", which the `strictmods` flag in the JSON doesn't stop. ⇧ is left alone for Quick Look.
+Every result defines ⌘, ⌥ and ⌃ modifiers (`withInertMods` in `results.js`); those without an action of their own are inert (`valid: false`, with the result's own subtitle). Without them Alfred applies its own modifiers, ⌥ "Search in Finder" and ⌃ "Search with default fallback", which the `strictmods` flag in the JSON doesn't stop. ⇧ is left alone for Quick Look, which shows the city's picture when it has one (`quicklookurl`, from `picturePaths` in `lib/pictures.js`). On an item with no `quicklookurl` and no file `type`, Alfred's ⇧ does nothing, even when its `arg` is a path.
 
 #### Action keys
 

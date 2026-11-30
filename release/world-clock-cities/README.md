@@ -22,6 +22,7 @@ Your "Home" (🏠️) city is the first city in the Clock app in your Mac's curr
 - <kbd>⌘</kbd><kbd>↩</kbd> Open the detail view in a separate window
 - <kbd>⌥</kbd><kbd>↩</kbd> Edit your cities list in the Clock app
 - <kbd>⌃</kbd> _(held)_ Show the city's full time zone info, e.g. "Pacific/Auckland • New Zealand Standard Time (NZST) • UTC+12"
+- <kbd>⇧</kbd> Preview the city's picture with Quick Look
 
 ![Auckland detail view](docs/wcc_detail_auckland_now.png)
 

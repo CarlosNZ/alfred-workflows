@@ -282,6 +282,14 @@ function pictureSlots(dir) {
   };
 }
 
+// Each city's picture in the cache in `dir`: a function from a slug to the
+// picture's path, or null if it has none. Reads the folder once, for
+// results.js.
+function picturePaths(dir) {
+  const names = new Set(directoryNames(dir));
+  return (slug) => (names.has(`${slug}.jpg`) ? `${dir}/${slug}.jpg` : null);
+}
+
 // A city's <slug>.json in `dir`, where its picture came from (see
 // fetch-pictures.js), or null if there's none.
 function pictureDetails(dir, slug) {

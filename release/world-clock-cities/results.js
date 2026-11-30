@@ -121,7 +121,7 @@ function cityResults(argv) {
   const windowKey = ACTION_KEYS.find((key) => keys[key] === "window") || "";
   // Each listed city's inline view, built before the results are shown.
   const packages = inlinePackages($.NSFileManager.defaultManager.currentDirectoryPath.js, windowKey);
-  const context = { keys, typed, now, packages };
+  const context = { keys, typed, now, packages, pictureOf: picturePaths(picturesDir()) };
   const cityItem = meeting ? meetingCityItem : clockCityItem;
   const items = rows.map(({ city, info }) => cityItem(info, city, context));
   packages.save();
@@ -285,8 +285,13 @@ function loadLib(file) {
 // leaves it to the direct connection; with another action there, its arg is
 // empty, for which the object shows nothing. The arg being taken, the city's
 // name is in `text` and `action`, for ⌘C, Large Type and Universal Actions.
+//
+// ⇧ (Quick Look) shows the city's picture, when it has one
+// (`context.pictureOf`).
+//
 // In `context`, `typed` is the typed time (readTypedTime), or null for now.
-function clockCityItem(info, city, { keys, typed, now, packages }) {
+function clockCityItem(info, city, { keys, typed, now, packages, pictureOf }) {
+  const picture = pictureOf(citySlug(city));
   const variables = detailVariables(city, info, typed, now);
   const action = (id, subtitle, extra = {}) => ({
     subtitle,
@@ -314,6 +319,7 @@ function clockCityItem(info, city, { keys, typed, now, packages }) {
     arg: plain ? plain.arg : "",
     text: { copy: info.name, largetype: info.name },
     action: info.name,
+    ...(picture && { quicklookurl: picture }),
     ...(info.dayPhase && { icon: { path: `icons/phase-${info.dayPhase}.png` } }),
     variables: plain && !direct ? plain.variables : variables,
     // With no action on ↩ alone, ↩ does nothing rather than closing Alfred.
