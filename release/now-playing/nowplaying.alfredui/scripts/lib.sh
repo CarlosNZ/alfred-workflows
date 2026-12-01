@@ -31,12 +31,9 @@ current_layout() {
   esac
 }
 
-# Print the window's starting size for layout $1, as JSON. The window is
-# resizeable from there. Its minimum size (`minsize` in window.json) is shared
-# by both layouts, because a `window` JSON Action can resize the open window
-# but ignores `minsize`, so the minimum set when the window opens stays in
-# force after a layout switch. Landscape's height makes the artwork's cell
-# square, so it's taller by the inset that clears the window buttons.
+# Print the window's starting size for layout $1, as JSON. Landscape's height
+# makes the artwork's cell square, so it's taller by the inset that clears
+# the window buttons. See "Layouts" in DEVELOPMENT.md.
 layout_size() {
   case "$1" in
     landscape) echo "{\"width\": 620, \"height\": $((316 + $(landscape_inset)))}" ;;
@@ -61,48 +58,14 @@ landscape_inset() {
 # Print the `content` view for layout $1, as JSON: the artwork, the text
 # (text_view, for kind $2: "track", the default, or "idle") and the controls
 # (progress and buttons), from parts/art.json and parts/controls.json,
-# arranged for that layout. The idle kind has no controls, as there's
-# nothing to control; the text takes their space, raised IDLE_LIFT_PORTRAIT
-# or IDLE_LIFT_LANDSCAPE points from where it would otherwise sit (the
-# bottom of the panel in portrait, the middle of the details column in
-# landscape). Both are set by eye.
+# arranged for that layout. The idle kind has no controls. The three image
+# views of parts/art.json get the workflow's icon, at the size the pulse's
+# images will have. See "Layouts", "Default app" and "Artwork" in
+# DEVELOPMENT.md.
 #
-# The root view is a stack: the content fills it, and the top row (app and
-# settings) is laid over it, pinned to the top. Whatever must stay clear of
-# the top row is inset from the top by its height, TOPROW_HEIGHT (the 26pt
-# app icon, as laid out), plus a gap.
-#
-# Portrait stacks them below the top row, PORTRAIT_GAP under it: artwork,
-# then the text, then the controls, with a wider gap between text and
-# controls than within either.
-#
-# Landscape puts the artwork and a details column side by side in two equal
-# grid cells, inset LANDSCAPE_INSET from the top so the artwork clears the
-# window buttons at the top left (not at all when the window is borderless;
-# see landscape_inset), and otherwise unaffected by the top row.
-# The bottom has only the panel's padding, like the sides. The details
-# column is inset the rest of the way to LANDSCAPE_GAP below the top row: a
-# border layout with the controls in its bottom region and the text
-# vertically centred in the space above. When the artwork fills its cell's height (a square image in a cell
-# at least as wide as it is tall, as at the starting size), the controls sit
-# flush with the bottom of the artwork.
-#
-# Either way the artwork view fills its space and `resize: fit` scales the
-# image to fit it, keeping its aspect ratio and centring it.
-#
-# parts/art.json has no images: they're put in here, all of them the
-# workflow's icon. The workflow's icon, shown in place of the artwork when
-# nothing is playing (`idleart`; see idle_update), is put in its image view
-# at IDLE_ART_SIZE rather than by an update, so the view is laid out at that
-# size from the start. Alfred doesn't always lay the window out again when
-# an update changes an image's size, so an image sent later could stay at
-# the size of the one it replaced until the window was resized. For the
-# same reason the view for the playing app's icon, shown in place of missing
-# artwork (`appart`; see app_art), gets the workflow's icon at APP_ART_SIZE,
-# the size of every image the pulse puts there, so an update changes only
-# the image, not its size. The artwork view starts hidden, so its image
-# doesn't show until the first pulse, which runs as the panel opens, has
-# chosen which of the three views to show.
+# In points: the top row's height and the gap below it in each layout, the
+# inset that clears the window buttons in landscape, and how far the idle
+# text is raised in each layout.
 TOPROW_HEIGHT=28
 PORTRAIT_GAP=6
 LANDSCAPE_GAP=14
@@ -155,16 +118,8 @@ content_view() {
 # with "No media playing" over it and the `opendefault` button over both, so
 # a click opens the app, and below that a hint to click the icon. With no
 # default app, the icon and button are hidden and the hint is empty.
-#
-# Alfred UI labels have no stroke or shadow, so "No media playing" (the
-# `idletext` label) is given an outline by `stroked`: eight dark copies of
-# the label behind it, each moved IDLE_STROKE points in one direction (less
-# on the diagonals, to keep the outline round). A label is moved
-# horizontally by stretching it across the stack and insetting one side by
-# twice the distance, as the text is centred in what's left; a label that
-# isn't stretched disappears when inset from the side. The copies have no
-# accessibility label; Alfred UI has no documented way to hide a component
-# from VoiceOver.
+# `stroked` outlines "No media playing", IDLE_STROKE points wide. See
+# "Default app" in DEVELOPMENT.md.
 IDLE_STROKE=1.5
 text_view() {
   if [ "$1" = idle ]; then
@@ -200,10 +155,9 @@ text_view() {
 
 # Read JSON Actions on stdin and add a `replace` of the `content` view when
 # the kind of text it shows should change to $1 ("track" or "idle"; see
-# text_view). A hidden component still takes up space, so the two kinds
-# can't both be in the panel with one hidden. The kind last drawn is in
-# $CACHE/content-kind; window.sh and layout.sh build the content with the
-# kind recorded there.
+# text_view). The kind last drawn is in $CACHE/content-kind; window.sh and
+# layout.sh build the content with the kind recorded there. See "Default
+# app" in DEVELOPMENT.md.
 with_content() {
   local state="$CACHE/content-kind"
   if [ "$(cat "$state" 2>/dev/null || echo track)" = "$1" ]; then
@@ -271,21 +225,10 @@ toprow_view() {
 
 # Read JSON Actions on stdin and add a `replace` of the top row's `app` view
 # when the app it shows should change to $1 (an app path, or empty for none).
-#
-# The app's icon and name aren't changed with `update`: Alfred sizes a
-# component when it's laid out and doesn't re-measure it when an update
-# changes its text, so the name would keep the width it had before (a few
-# points, as it starts empty, which truncates it). `relayout: true` doesn't
-# help either: views keep the space they were given and squeeze their
-# contents into it. A replaced view is measured afresh, with the name in
-# place, and the `app` view sits in the top row's centre region (all the
-# width the rotate button leaves), aligned right (`position: right`), so its
-# new size has room. The rotate button is outside it: it doesn't change with
-# the app, so there's nothing to gain from rebuilding it.
-#
-# The app last drawn is recorded in $CACHE/toprow-app, and the view is only
-# replaced when that changes. window.sh removes the file when building the
-# window, so a newly opened panel gets its app on the first pulse.
+# The view is replaced, not updated, so that it's measured with the name in
+# place. The app last drawn is in $CACHE/toprow-app, which window.sh removes,
+# so a newly opened panel gets its app on the first pulse. See "Playing app"
+# in DEVELOPMENT.md.
 with_toprow() {
   local state="$CACHE/toprow-app"
   if [ -f "$state" ] && [ "$(cat "$state")" = "$1" ]; then
@@ -328,17 +271,10 @@ show_message() {
   }}}'
 }
 
-# Print the update for when nothing is playing: the workflow's icon in
-# place of the artwork. The text is the idle kind (with the default app's
-# icon to click; see text_view), which needs no update, and has no controls.
-# Pass it through with_content idle and with_toprow "".
-#
-# The icon is in its own image view, `idleart` in parts/art.json, rather
-# than the artwork view, which stretches to fill its space and scales its
-# image to fit, up as well as down. `idleart` is centred in that space
-# without stretching, so it takes the icon's own size, IDLE_ART_SIZE points,
-# and shrinks only when the space is smaller. content_view puts the icon in
-# it.
+# Print the update for when nothing is playing: the workflow's icon (the
+# `idleart` view, IDLE_ART_SIZE points at most) in place of the artwork. The
+# idle text needs no update. Pass it through with_content idle and
+# with_toprow "". See "Default app" in DEVELOPMENT.md.
 IDLE_ART_SIZE=256
 idle_update() {
   jq -nc '{update: {ids: {art: {hidden: true}, idleart: {hidden: false}, appart: {hidden: true}}}}'
@@ -346,13 +282,8 @@ idle_update() {
 
 # Print the update ids that show the track's artwork, as JSON: the artwork
 # file $1, else the icon of the playing app $2, else the workflow's icon.
-#
-# Either icon is APP_ART_SIZE points at most, unlike artwork, which fills
-# the space, as an icon scaled up to fill the space looks oversized. Like the
-# workflow's icon when nothing is playing (see idle_update), it's in its own
-# image view, `appart` in parts/art.json, centred without stretching, so it
-# shrinks only when the space is smaller. content_view gives it an image at
-# this size.
+# Either icon goes in the `appart` view, APP_ART_SIZE points at most. See
+# "Artwork" in DEVELOPMENT.md.
 APP_ART_SIZE=256
 app_art() {
   jq -nc --arg art "$1" --arg app "$2" --arg icon "$WORKFLOW_ICON" --argjson size "$APP_ART_SIZE" '
