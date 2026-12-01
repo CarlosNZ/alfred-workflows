@@ -150,6 +150,8 @@ The name is vertically centred on the icon with `position: centre`, raised 1.5pt
 
 The player takes a moment to publish its new state after a command. Measured for Spotify: 0.05s after play, 0.3s after pause, and 0.05–0.6s after next or previous. A poll before then shows the old state. So `send_and_wait` in `control.sh` reads the state, sends the command, and reads the state again every 0.1s or so (`wait_until`) until it differs, giving up after about 1.5s (a command that changes nothing, such as next at the end of a queue, waits that long); `control.sh` then runs `poll.sh`. A change is the track playing or pausing, another track (title, artist or album), or a position more than a second earlier, which is previous restarting the same track.
 
+With nothing playing (or the adapter failing) no command is sent. The space bar's shortcut belongs to the window, so it's live in the "No media playing" view too, and macOS answers a play/pause that has no player by opening Music, whatever the default app is.
+
 The panel can't show the expected state at once and confirm it afterwards. Alfred reads a script's output once, when the script exits, as one JSON document: a script that prints one update, waits, and prints another gets neither applied. And an expected state shown with no confirmation gets undone by a pulse poll that lands before the player has published the change, until the poll after it.
 
 ### Jumping back and forward

@@ -47,13 +47,13 @@ JQ_SNAPSHOT='[.playing, ([.title, .artist, .album] | join("|")), (.elapsedTimeNo
 
 # Send MediaRemote command $1 (see the adapter README's `send` table), then
 # wait for the player to publish a change: playing or paused, another track,
-# or an earlier position (previous restarting the track). See "Play/pause,
-# next and previous" in DEVELOPMENT.md.
+# or an earlier position (previous restarting the track). Sends nothing when
+# nothing is playing. See "Play/pause, next and previous" in DEVELOPMENT.md.
 send_and_wait() {
   local before
-  before=$(adapter get --no-artwork --now | jq -c "$JQ_SNAPSHOT")
-  adapter send "$1"
+  before=$(adapter get --no-artwork --now | jq -c "values | $JQ_SNAPSHOT")
   [ -n "$before" ] || return
+  adapter send "$1"
   wait_until --argjson b "$before" "$JQ_SNAPSHOT"' as $n
     | $n[0] != $b[0] or $n[1] != $b[1] or $n[2] < $b[2] - 1'
 }
