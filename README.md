@@ -110,7 +110,7 @@ An Alfred UI runs in a helper app with no icon of its own, so a workflow with a 
 
 | Workflow        | Artwork                                                                   | App icon                                              |
 | --------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Now Playing     | `release/now-playing/icon-candidates/icon_play_disc_pink_blue.png` (flat) | `release/now-playing/nowplaying.alfredui/appicon.png` |
+| Now Playing     | `release/now-playing/icon-candidates/flatter.png` (flat)                  | `release/now-playing/nowplaying.alfredui/appicon.png` |
 | World Clock     | `release/world-clock-cities/resources/icon.png` (flat)                    | `release/world-clock-cities/appicon.png`              |
 | Scratch'n'Stick | `wip/scratch-n-stick/dev/appicon.icon` (layers)                           | `wip/scratch-n-stick/ui/appicon.png`                  |
 

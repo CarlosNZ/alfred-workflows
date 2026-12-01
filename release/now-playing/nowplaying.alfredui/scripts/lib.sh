@@ -353,7 +353,7 @@ show_message() {
 # without stretching, so it takes the icon's own size, IDLE_ART_SIZE points,
 # and shrinks only when the space is smaller. content_view puts the icon in
 # it.
-IDLE_ART_SIZE=512
+IDLE_ART_SIZE=256
 idle_update() {
   jq -nc '{update: {ids: {art: {hidden: true}, idleart: {hidden: false}, appart: {hidden: true}}}}'
 }
