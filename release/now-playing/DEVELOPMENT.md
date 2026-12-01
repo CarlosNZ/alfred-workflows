@@ -146,7 +146,7 @@ The name is vertically centred on the icon with `position: centre`, raised 1.5pt
 
 ### Play/pause, next and previous
 
-The player takes a moment to publish its new state after a command. Measured for Spotify: 0.05s after play, 0.3s after pause, and 0.05–0.6s after next or previous. A poll before then shows the old state. So `send_and_wait` in `control.sh` reads the state, sends the command, and reads the state again every 0.1s or so until it differs, giving up after about 1.5s (a command that changes nothing, such as next at the end of a queue, waits that long); `control.sh` then runs `poll.sh`. A change is the track playing or pausing, another track (title, artist or album), or a position more than a second earlier, which is previous restarting the same track.
+The player takes a moment to publish its new state after a command. Measured for Spotify: 0.05s after play, 0.3s after pause, and 0.05–0.6s after next or previous. A poll before then shows the old state. So `send_and_wait` in `control.sh` reads the state, sends the command, and reads the state again every 0.1s or so (`wait_until`) until it differs, giving up after about 1.5s (a command that changes nothing, such as next at the end of a queue, waits that long); `control.sh` then runs `poll.sh`. A change is the track playing or pausing, another track (title, artist or album), or a position more than a second earlier, which is previous restarting the same track.
 
 The panel can't show the expected state at once and confirm it afterwards. Alfred reads a script's output once, when the script exits, as one JSON document: a script that prints one update, waits, and prints another gets neither applied. And an expected state shown with no confirmation gets undone by a pulse poll that lands before the player has published the change, until the poll after it.
 
@@ -154,7 +154,9 @@ The panel can't show the expected state at once and confirm it afterwards. Alfre
 
 `jump` in `control.sh` seeks with the adapter's `seek`, which takes an absolute position in microseconds, worked out from `get --now --micros` and clamped to the track. With no `duration` (e.g. live streams) it does nothing. MediaRemote also has skip forward and backward commands, but `send` can't pass them an interval, so the player would choose the distance.
 
-The player takes a moment to report the new position after a seek (0.2–0.7s for Spotify, measured), and a jump that reads the position before then starts from the old one: two quick clicks would jump only once. So each jump waits, up to 1.5s, until the reported position is within a second of its target, and jumps run one at a time under a lock (`$CACHE/jump.lock`, a directory; a jump waits up to 5s for it, then goes ahead anyway). The buttons run `control.sh` asynchronously, so clicks can overlap.
+The player takes a moment to report the new position after a seek (0.2–0.7s for Spotify, measured), and a jump that reads the position before then starts from the old one: two quick clicks would jump only once. So each jump waits, up to about 1.5s (`wait_until`, the loop `send_and_wait` uses too), until the reported position is within a second of where its target has got to: the target itself for a paused track, and the target plus the time since the seek for a playing one, which moves on while the jump waits. A player that ignores `seek` costs the whole wait on every click; an ignored seek can't be told from a slow one.
+
+The buttons run `control.sh` asynchronously, so clicks can overlap, and jumps run one at a time under a lock (`$CACHE/jump.lock`, a directory). A jump holds it for under 2s, so one that finds a lock more than 3s old takes it over: a script killed mid-jump left it. A jump that has waited 5s for the lock goes ahead without it, and leaves the lock for its owner to remove.
 
 ### Pulse interval
 
