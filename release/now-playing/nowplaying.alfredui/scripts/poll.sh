@@ -10,7 +10,7 @@ load_track
 
 case "$state" in
   error)
-    show_message "Adapter error ($rc)" "$(head -n1 "$CACHE/last-error")" "$(symbol_image exclamationmark.triangle)" | with_content track | with_toprow "" | with_pulse "$PULSE_IDLE"
+    show_message "Adapter error ($rc)" "$(head -n1 "$ADAPTER_STDERR")" "$(symbol_image exclamationmark.triangle)" | with_content track | with_toprow "" | with_pulse "$PULSE_IDLE"
     exit 0 ;;
   idle)
     idle_update | with_content idle | with_toprow "" | with_pulse "$PULSE_IDLE"

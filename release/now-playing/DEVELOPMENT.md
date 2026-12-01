@@ -93,11 +93,11 @@ The rotate button only responds to a real click: an accessibility `click` (AXPre
 
 ### Status messages
 
-`load_track` sets `state` to `error`, `idle` or `playing`. For the first two, `poll.sh` and `results.sh` show these in place of a track:
+`load_track` sets `state` to `error`, `idle` or `track` (a track is loaded, playing or paused). For the first two, `poll.sh` and `results.sh` show these in place of a track:
 
 | Message                | When                                                                                                                                                           |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Adapter error (*code*) | the adapter exits non-zero; the subtitle is the first line of its stderr, also saved to `$CACHE/last-error`. Stderr output with exit 0 is treated as harmless. |
+| Adapter error (*code*) | the adapter exits non-zero; the subtitle is the first line of its stderr, saved to `$CACHE/adapter-stderr`. Stderr output with exit 0 is treated as harmless.  |
 | Nothing playing        | the adapter returns nothing or `null`                                                                                                                          |
 
 Nothing checks that the adapter's files are there, as nothing checks the workflow's other files: a missing adapter script or framework is an adapter error (exit 2 or 1), whose stderr line names the missing file.
@@ -267,6 +267,6 @@ window_buttons=0 corner_radius=24 transparency=30 default_app=/System/Applicatio
 
 Alfred doesn't notice `info.plist` edits made through the symlinked folder; reload the workflow with `osascript -e 'tell application id "com.runningwithcrayons.Alfred" to reload workflow "net.smithnz.carl.nowplaying"'`.
 
-Set `ADAPTER=/path/to/mock` to replace the adapter with a script of your own, e.g. to test the error and "Nothing playing" states. Outside Alfred, artwork, `last-error` and `window.json` go to `~/Library/Caches/net.smithnz.carl.nowplaying`, and the saved layout to `~/Library/Application Support/net.smithnz.carl.nowplaying`.
+Set `ADAPTER=/path/to/mock` to replace the adapter with a script of your own, e.g. to test the error and "Nothing playing" states. Outside Alfred, artwork, `adapter-stderr` and `window.json` go to `~/Library/Caches/net.smithnz.carl.nowplaying`, and the saved layout to `~/Library/Application Support/net.smithnz.carl.nowplaying`.
 
 The `.alfredui` bundle lives inside the workflow folder; Alfred doesn't need a copy at the top level of its workflows directory.

@@ -26,7 +26,7 @@ message() {
 }
 
 case "$state" in
-  error)   message "Adapter error ($rc)" "$(head -n1 "$CACHE/last-error")"; exit 0 ;;
+  error)   message "Adapter error ($rc)" "$(head -n1 "$ADAPTER_STDERR")"; exit 0 ;;
   idle)    message "Nothing playing" "↩ to open mini player"; exit 0 ;;
 esac
 

@@ -14,6 +14,9 @@ WORKFLOW_ICON="$(dirname "$ROOT")/icon.png"
 CACHE="${alfred_workflow_cache:-$HOME/Library/Caches/net.smithnz.carl.nowplaying}"
 mkdir -p "$CACHE"
 
+# The adapter's stderr from the latest load_track, empty when it had none.
+ADAPTER_STDERR="$CACHE/adapter-stderr"
+
 # Settings chosen in the panel itself (the layout) persist in the workflow's
 # data folder.
 DATA="${alfred_workflow_data:-$HOME/Library/Application Support/net.smithnz.carl.nowplaying}"
@@ -394,10 +397,10 @@ JQ_TIME='
 ART_WAIT=10
 
 # Read the player state into these variables:
-#   state  "error", "idle" (nothing playing) or "playing" (a track is
-#          loaded, playing or paused)
-#   rc     the adapter's exit code, when state is "error"; its first
-#          stderr line is in $CACHE/last-error
+#   state  "error", "idle" (nothing playing) or "track" (a track is loaded,
+#          playing or paused)
+#   rc     the adapter's exit code, when state is "error"; its stderr is in
+#          $ADAPTER_STDERR
 #   info   the adapter's JSON (metadata only, with elapsedTimeNow)
 #   art    the cached artwork file, or empty
 #   app    the player's app path, or empty
@@ -406,8 +409,7 @@ load_track() {
 
   # Cheap call every time: metadata only, no base64 artwork. --now adds
   # elapsedTimeNow, the current playback position.
-  local errfile="$CACHE/last-error"
-  info="$(adapter get --no-artwork --now 2>"$errfile")"
+  info="$(adapter get --no-artwork --now 2>"$ADAPTER_STDERR")"
   rc=$?
 
   # Non-zero exit is fatal (stderr lines with exit 0 are documented as harmless).
@@ -420,7 +422,7 @@ load_track() {
     state="idle"
     return
   fi
-  state="playing"
+  state="track"
 
   # The artwork file is named for the track and the image (a hash of each),
   # so an image view never shows a stale cached image. An empty .seen file
