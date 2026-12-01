@@ -22,7 +22,7 @@ The mini player is an interactive, resizeable window showing the currently playi
 ![Mini Player landscape](docs/now-playing-landscape.png)
 
 - Click the App icon/title to bring the currently playing app to the foreground
-- Use the "Rotate" button in the top-right corner to toggle between **Landscape** and **Portrait** mode, and drag the corners to re-size the window. The button fades over a few minutes so it stays out of the way, but it's still there to click
+- Use the "Rotate" button in the top-right corner to toggle between **Landscape** and **Portrait** mode, and drag the corners to re-size the window. The button fades over a few minutes so it stays out of the way, but it's still there to click (see **Rotate button** below)
 - The mini player reopens where you left it, even on another display (if Alfred has Accessibility permission, in System Settings › Privacy & Security › Accessibility)
 
 ![Mini Player portrait](docs/now-playing-portrait.png)
@@ -38,6 +38,7 @@ Set the workflow's keyword triggers, and adjust various parameters of the mini p
 - **Window buttons**: turn off the player window's close/maximise buttons for a simpler, sleek look
 - **Corner radius**: rounding of the player's corners when the window buttons are off
 - **Transparency**: solid or see-through — you decide
+- **Rotate button**: always shown, fading to faint after a few minutes, or hidden
 - **Default app**: when nothing is playing the mini player window presents a link to open this app
 
 

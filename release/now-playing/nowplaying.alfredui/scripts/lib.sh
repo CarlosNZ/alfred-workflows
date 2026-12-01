@@ -212,26 +212,33 @@ app_view() {
 rotate_button() {
   case "$1" in
     landscape) jq -nc '{image: {type: "symbol", src: "rectangle.landscape.rotate"},
-                        tooltip: "Switch to portrait", accessibility: {label: "Switch to portrait"}}' ;;
+                        tooltip: "Switch to portrait (⌘R)", accessibility: {label: "Switch to portrait"}}' ;;
     *) jq -nc '{image: {type: "symbol", src: "rectangle.portrait.rotate"},
-                tooltip: "Switch to landscape", accessibility: {label: "Switch to landscape"}}' ;;
+                tooltip: "Switch to landscape (⌘R)", accessibility: {label: "Switch to landscape"}}' ;;
   esac
 }
 
-# The rotate button fades from START_OPACITY to END_OPACITY over
-# FADE_DURATION seconds after the panel opens or switches layout, and is
-# hidden at the end of the fade when END_OPACITY is 0. The fade starts at the
-# modification time of $CACHE/rotate-shown, which window.sh and layout.sh
-# touch. See "Layouts" in DEVELOPMENT.md.
+# With the `rotate_button` preference at "fade" (the default), the rotate
+# button fades from START_OPACITY to END_OPACITY over FADE_DURATION seconds
+# after the panel opens or switches layout, and is hidden at the end of the
+# fade when END_OPACITY is 0. The fade starts at the modification time of
+# $CACHE/rotate-shown, which window.sh and layout.sh touch. "shown" keeps it
+# at START_OPACITY and "hidden" hides it; window.sh saves the preference to
+# $CACHE/rotate-button. See "Layouts" in DEVELOPMENT.md.
 START_OPACITY=1
-END_OPACITY=0.15
+END_OPACITY=0.25
 FADE_DURATION=300
 
 # Print the rotate button's `opacity` and `hidden` at this point in its fade,
 # as JSON. A FADE_DURATION of 0 puts it at the end straight away.
 rotate_fade() {
+  local to="$END_OPACITY" dur="$FADE_DURATION"
+  case "$(cat "$CACHE/rotate-button" 2>/dev/null)" in
+    shown) to="$START_OPACITY" ;;
+    hidden) to=0 dur=0 ;;
+  esac
   jq -nc --argjson start "$(stat -f %m "$CACHE/rotate-shown" 2>/dev/null || date +%s)" \
-     --argjson from "$START_OPACITY" --argjson to "$END_OPACITY" --argjson dur "$FADE_DURATION" '
+     --argjson from "$START_OPACITY" --argjson to "$to" --argjson dur "$dur" '
     (if $dur > 0 then [(now - $start) / $dur, 1] | min else 1 end) as $f
     | {opacity: ($from + ($to - $from) * $f), hidden: ($to == 0 and $f == 1)}'
 }

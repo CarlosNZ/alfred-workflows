@@ -9,9 +9,10 @@
 #   window_buttons  "1" for a title bar with window buttons, "0" borderless
 #   corner_radius   0-32, the borderless window's corner radius
 #   transparency    0-100; the tint's alpha is (100 - transparency) / 100
+#   rotate_button   "shown", "fade" or "hidden": the rotate button's fade
 #   default_app     the app shown when nothing is playing
-# window_buttons and default_app are also saved to $CACHE for the panel's
-# scripts, which don't get the preferences.
+# window_buttons, rotate_button and default_app are also saved to $CACHE for
+# the panel's scripts, which don't get the preferences.
 #
 # Test it on its own:
 #   window_buttons=0 corner_radius=24 transparency=30 ./scripts/window.sh
@@ -38,6 +39,7 @@ touch "$CACHE/rotate-shown"
 find "$CACHE" -maxdepth 1 -name 'app-*' -empty -delete
 printf '%s' "${default_app:-}" > "$CACHE/default-app"
 printf '%s' "$buttons" > "$CACHE/window-buttons"
+printf '%s' "${rotate_button:-fade}" > "$CACHE/rotate-button"
 kind=$(content_kind)
 
 # Write to a temporary file and move it into place, so Alfred never reads a
