@@ -43,7 +43,7 @@
 # It also fills in the layout chosen with the panel's rotate button (saved by
 # layout.sh): the template's { "id": "content" } placeholder becomes the
 # content view for that layout (content_view in lib.sh), and the window takes
-# that layout's size and maximum size (layout_size and layout_maxsize).
+# that layout's size (layout_size).
 # frameautosave restores the last saved frame over that size, but the last
 # frame belongs to the last layout used, which is the one being built.
 #
@@ -89,11 +89,9 @@ kind=$(content_kind)
 out="$CACHE/window.json"
 jq --argjson buttons "$buttons" --argjson radius "$radius" --argjson t "$transparency" \
    --argjson toprow "$(toprow_view "" "$layout")" \
-   --argjson content "$(content_view "$layout" "$kind")" --argjson size "$(layout_size "$layout")" \
-   --argjson maxsize "$(layout_maxsize "$layout")" '
+   --argjson content "$(content_view "$layout" "$kind")" --argjson size "$(layout_size "$layout")" '
   (if $buttons then . else . + {borderless: true, cornerradius: $radius} end)
   | .size = $size
-  | .maxsize = $maxsize
   | .root.background = "rgb(18, 18, 20, \((100 - $t) / 100))"
   | .root.components |= map(
       if .id == "toprow" then $toprow

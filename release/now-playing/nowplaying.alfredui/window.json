@@ -10,6 +10,7 @@
   "appearance": "dark",
   "size": { "width": 340, "height": 540 },
   "minsize": { "width": 280, "height": 240 },
+  "maxsize": { "width": 1000, "height": 960 },
   "resizeable": true,
   "frameautosave": true,
   "root": {
