@@ -16,7 +16,9 @@ Features we'd like added to Alfred, each with the use case in our workflows that
 
 **Use case:** Now Playing has a portrait and a landscape layout, switched with a button in the panel, which replaces the content view and resizes the window with the `window` action. Each layout suits a different minimum and maximum (portrait tall and narrow, landscape wide and short), but the window keeps the ones it opened with until it's reopened. So both layouts share one minimum, small enough for either shape, and after a switch the previous layout's maximum stays in force, limiting how far the new layout can be resized. The maximum also matters because zoom can't be disabled (see below): it's the only way to stop the zoom button filling the screen.
 
-**Why it can't be worked around:** Alfred 6 sets the window's minimum and maximum sizes only when it opens the window, and the `window` action's `resize` only sets the content size. The UI could close and reopen itself on a layout switch, but the panel would visibly disappear and reappear.
+Scratch'n'Stick ([`wip/scratch-n-stick`](wip/scratch-n-stick/dev/docs/window-ui.md#collapsing)) collapses a sticky note to its 32 pt top strip with a double-click, like Stickies, by resizing the window with the `window` action. It would keep a 160 pt minimum while the note is expanded and drop it to 32 pt while collapsed. But AppKit puts a window that's below its minimum back up to it whenever the displays change (waking from sleep, a display connected or disconnected), so with a fixed 160 pt minimum a collapsed note grew to 160 pt. Its minimum is therefore the collapsed height, and an expanded note can be dragged down to its top strip.
+
+**Why it can't be worked around:** Alfred 6 sets the window's minimum and maximum sizes only when it opens the window, and the `window` action's `resize` only sets the content size. A UI could close and reopen itself on each change, but the window would visibly disappear and reappear, and a note's undo history, scroll position and caret would be lost.
 
 ## Alfred UI: disable or hide the zoom and minimise buttons
 

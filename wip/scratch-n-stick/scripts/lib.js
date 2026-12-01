@@ -1677,9 +1677,10 @@ const NOTE_WINDOW_LAYOUT = {
   buttonIconSizes: { "text-size": 19, eye: 20, close: 15 },
   swatch: 16,
   swatchRaise: 1,
-  // A collapsed sticky window (see "Collapsing" in window.js): its height,
-  // the top row's, which is also the height of the strip along a sticky
-  // window's top that a double-click collapses or expands it from, and its
+  // A collapsed sticky window (see "Collapsing" in dev/docs/window-ui.md):
+  // its height, the top row's, which is also the height of the strip along a
+  // sticky window's top that a double-click collapses or expands it from and
+  // a sticky window's minimum height (window.json's `minsize`); and its
   // title, a label between the close button and the actions menu's button,
   // `top`, `left` and `right` from the window's edges, with its font.
   // `defaultHeight` is the height a window expands to when its height before
@@ -1839,6 +1840,7 @@ function noteWindowTokens({
     "@buttonBox": { size: { width: layout.button, height: layout.button } },
     "@windowButtonsPlace": { position: "topleft", insets: Object.assign({}, layout.windowButtons) },
     "@titleStripBox": { size: { width: 1, height: layout.collapsed.height } },
+    "@collapsedHeight": layout.collapsed.height,
     "@menuButtonPlace": { position: "topright", insets: Object.assign({}, layout.menuButton) },
     "@menuAnchorPlace": {
       position: "topright",

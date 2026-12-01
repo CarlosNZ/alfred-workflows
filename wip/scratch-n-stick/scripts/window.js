@@ -101,7 +101,7 @@ function launched(store, workflowFolder, context, id, form, mode) {
   writeNoteState(id, { form, pid, ...(launched === null ? {} : { launched }), mode, collapsed });
   if (form === "sticky" && store.exists(id)) store.updateMeta(id, { sticky: true });
   closeNotePickerState(id);
-  if (form === "sticky") return stickyWindowSize(workflowFolder, pid, collapsed);
+  if (form === "sticky") return stickyWindowSize(pid, collapsed);
   const note = form === "quick" ? store.read(id) : null;
   if (!note || textHash(note.text) === context.textHash) return;
   if (mode === "edit") {
@@ -226,13 +226,12 @@ function setFontSize(store, workflowFolder, context, id, form, choice) {
 
 // The size a sticky window that has just opened is given (see launched): the
 // collapsed height if it's collapsed; otherwise the default height if it
-// opened shorter than its minimum, or nothing.
-function stickyWindowSize(workflowFolder, pid, collapsed) {
+// opened no taller than a collapsed window, or nothing.
+function stickyWindowSize(pid, collapsed) {
   const layout = noteCollapsedLayout();
   if (collapsed) return JSON.stringify({ window: { resize: { height: layout.height } } });
-  const minimum = readNoteTemplate(workflowFolder, "window").window.minsize.height;
   const height = noteWindowHeight(pid);
-  if (height !== null && height < minimum) return JSON.stringify({ window: { resize: { height: layout.defaultHeight } } });
+  if (height !== null && height <= layout.height) return JSON.stringify({ window: { resize: { height: layout.defaultHeight } } });
 }
 
 // Collapses a sticky window to its top strip, or expands it (see "Collapsing"

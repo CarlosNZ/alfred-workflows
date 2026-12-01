@@ -10,7 +10,7 @@
     "resizeable": true,
     "frameautosave": true,
     "size": { "width": 360, "height": 320 },
-    "minsize": { "width": 220, "height": 160 },
+    "minsize": { "width": 220, "height": "@collapsedHeight" },
     "@quick": { "size": { "width": 640, "height": 400 } },
     "@sticky": { "borderless": true, "cornerradius": "@cornerRadius" },
     "root": {
