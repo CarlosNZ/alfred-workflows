@@ -381,22 +381,10 @@ app_art() {
 PULSE_PLAYING=1
 PULSE_IDLE=3
 
-# Read JSON Actions on stdin and add a "pulse" reconfiguration when the wanted
-# interval ($1) differs from the current one. The current interval is tracked
-# in $CACHE/pulse; a file older than 10s means the window has been closed and
-# reopened since (pulses are never that far apart), so the pulse is back at
-# the ui.json default.
+# Read JSON Actions on stdin and add a "pulse" action setting the interval to
+# $1 seconds. It's sent on every poll: see "Pulse interval" in DEVELOPMENT.md.
 with_pulse() {
-  local want="$1" state="$CACHE/pulse" have="$PULSE_PLAYING"
-  if [ -n "$(find "$state" -mtime -10s 2>/dev/null)" ]; then
-    have="$(cat "$state")"
-  fi
-  echo "$want" > "$state"
-  if [ "$want" = "$have" ]; then
-    cat
-  else
-    jq -c --argjson i "$want" '. + {pulse: {src: "./scripts/poll.sh", interval: $i, intervalmode: "delay"}}'
-  fi
+  jq -c --argjson i "$1" '. + {pulse: {src: "./scripts/poll.sh", interval: $i, intervalmode: "delay"}}'
 }
 
 # jq definitions for formatting times: `clock` turns seconds into m:ss, or
