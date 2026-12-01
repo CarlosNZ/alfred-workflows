@@ -35,16 +35,36 @@ jump() {
   rmdir "$lock" 2>/dev/null
 }
 
-# MediaRemote command IDs (see the adapter README's `send` table)
+# Print what a command can change, as JSON: whether it's playing, the track,
+# and the position in seconds.
+snapshot() {
+  adapter get --no-artwork --now \
+    | jq -c '[.playing, ([.title, .artist, .album] | join("|")), (.elapsedTimeNow // 0)]'
+}
+
+# Send MediaRemote command $1 (see the adapter README's `send` table), then
+# wait, up to about 1.5s, for the player to publish a change: playing or
+# paused, another track, or an earlier position (previous restarting the
+# track). See "Play/pause, next and previous" in DEVELOPMENT.md.
+send_and_wait() {
+  local before i
+  before=$(snapshot)
+  adapter send "$1"
+  [ -n "$before" ] || return
+  for i in {1..15}; do
+    snapshot | jq -e --argjson b "$before" \
+      '.[0] != $b[0] or .[1] != $b[1] or .[2] < $b[2] - 1' && break
+    sleep 0.05
+  done
+}
+
 case "$1" in
-  playpause) adapter send 2 ;;   # kMRTogglePlayPause
-  next)      adapter send 4 ;;   # kMRNextTrack
-  prev)      adapter send 5 ;;   # kMRPreviousTrack
+  playpause) send_and_wait 2 ;;   # kMRTogglePlayPause
+  next)      send_and_wait 4 ;;   # kMRNextTrack
+  prev)      send_and_wait 5 ;;   # kMRPreviousTrack
   back)      jump "-$JUMP" ;;
   forward)   jump "$JUMP" ;;
 esac >/dev/null 2>&1
 
-# Give the player a moment to publish its new state (a jump has already
-# waited for it).
-case "$1" in back|forward) ;; *) sleep 0.25 ;; esac
+# The command has waited for the player to publish its new state.
 exec "$(dirname "$0")/poll.sh"

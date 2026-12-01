@@ -376,9 +376,10 @@ app_art() {
       end'
 }
 
-# Pulse intervals in seconds: fast while playing (the elapsed time ticks),
-# slower otherwise. PULSE_PLAYING must match "interval" in ui.json.
-PULSE_PLAYING=1
+# Pulse intervals in seconds: fast while a track is loaded, playing or paused
+# (see "Pulse interval" in DEVELOPMENT.md for why paused too), slower when
+# nothing is playing. PULSE_TRACK must match "interval" in ui.json.
+PULSE_TRACK=1
 PULSE_IDLE=3
 
 # Read JSON Actions on stdin and add a "pulse" action setting the interval to

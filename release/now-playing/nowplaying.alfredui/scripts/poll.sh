@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pulse script: reads now-playing state and prints Alfred UI JSON Actions
 # that update the panel (and replace its top row when the app changes; see
-# with_toprow in lib.sh). Runs every PULSE_PLAYING or PULSE_IDLE seconds
+# with_toprow in lib.sh). Runs every PULSE_TRACK or PULSE_IDLE seconds
 # (see lib.sh and "pulse" in ui.json).
 # Test it on its own:  ./scripts/poll.sh | jq
 
@@ -17,8 +17,6 @@ case "$state" in
     exit 0 ;;
 esac
 
-if [ "$(jq -r '.playing' <<<"$info")" = "true" ]; then interval="$PULSE_PLAYING"; else interval="$PULSE_IDLE"; fi
-
 jq -nc --argjson i "$info" --argjson artids "$(app_art "$art" "$app")" "$JQ_TIME"'
   ($i.duration // 0) as $dur
   | ($i | position) as $pos
@@ -31,4 +29,4 @@ jq -nc --argjson i "$info" --argjson artids "$(app_art "$art" "$app")" "$JQ_TIME
       elapsed:   {text: (if $notime then "" else $pos | clock end), hidden: $notime},
       duration:  {text: (if $notime then "" else $dur | clock end), hidden: $notime},
       playpause: {image: {type: "symbol", src: (if $i.playing then "pause.fill" else "play.fill" end)}}
-    })}}' | with_content track | with_toprow "$app" | with_pulse "$interval"
+    })}}' | with_content track | with_toprow "$app" | with_pulse "$PULSE_TRACK"
