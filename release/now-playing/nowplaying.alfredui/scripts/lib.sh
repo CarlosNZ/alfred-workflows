@@ -179,7 +179,7 @@ text_view() {
       | ("Open \($name)") as $tip
       | .components |= map(
         if .id == "hint" then
-          .text = (if $app == "" then "" else "Click \($name) icon to launch it" end)
+          .text = (if $app == "" then "" else "Click the icon to open \($name)" end)
         else .components |= (map(
           if .id == "idleicon" then
             if $app == "" then .hidden = true

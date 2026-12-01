@@ -336,7 +336,7 @@ Workflow created with the assistance of [Claude Code](https://claude.com/product
 				<true/>
 			</dict>
 			<key>description</key>
-			<string>Shows the current track in Alfred; actioning it opens the Now Playing panel.</string>
+			<string>Shows the current track in Alfred; actioning it opens the mini player.</string>
 			<key>label</key>
 			<string>Keyword</string>
 			<key>type</key>
@@ -447,7 +447,7 @@ Workflow created with the assistance of [Claude Code](https://claude.com/product
 				<false/>
 			</dict>
 			<key>description</key>
-			<string>Shown in the panel when nothing is playing. Click its icon to open it.</string>
+			<string>Shown in the mini player when nothing is playing. Click its icon to open it.</string>
 			<key>label</key>
 			<string>Default app</string>
 			<key>type</key>

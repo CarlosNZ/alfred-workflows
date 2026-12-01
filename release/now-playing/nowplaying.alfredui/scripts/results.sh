@@ -27,7 +27,7 @@ message() {
 
 case "$state" in
   error)   message "Adapter error ($rc)" "$(head -n1 "$CACHE/last-error")"; exit 0 ;;
-  idle)    message "Nothing playing" "Open the Now Playing panel"; exit 0 ;;
+  idle)    message "Nothing playing" "↩ to open mini player"; exit 0 ;;
 esac
 
 # The icon is the artwork, else the player's app icon, else the workflow icon.
