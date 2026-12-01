@@ -470,7 +470,12 @@ load_track() {
     fi
   fi
 
-  app="$(app_path "$(jq -r '.bundleIdentifier // empty' <<<"$info")")"
+  # The parent comes first: see "Playing app" in DEVELOPMENT.md.
+  local id
+  while IFS= read -r id; do
+    app="$(app_path "$id")"
+    [ -n "$app" ] && break
+  done < <(jq -r '.parentApplicationBundleIdentifier, .bundleIdentifier | strings' <<<"$info")
 }
 
 # Print the path of the app with bundle ID $1, or nothing. Lookups are cached
