@@ -458,13 +458,22 @@ load_track() {
 }
 
 # Print the path of the app with bundle ID $1, or nothing. Lookups are cached
-# per bundle ID (an empty file means no app was found), so apppath.js only
-# runs for a new one.
+# per bundle ID, an empty file meaning no app: see "Playing app" in
+# DEVELOPMENT.md for when one is looked up again.
 app_path() {
   [ -n "$1" ] || return 0
-  local appfile="$CACHE/app-$(printf '%s' "$1" | tr -c 'A-Za-z0-9.-' '_')"
-  if [ ! -f "$appfile" ]; then
-    osascript -l JavaScript "$ROOT/scripts/apppath.js" "$1" > "$appfile" 2>/dev/null || : > "$appfile"
+  local appfile path=""
+  appfile="$CACHE/app-$(printf '%s' "$1" | tr -c 'A-Za-z0-9.-' '_')"
+  if [ -f "$appfile" ]; then
+    path="$(cat "$appfile")"
+    [ -n "$path" ] || return 0
   fi
-  cat "$appfile"
+  if [ ! -d "$path" ]; then
+    path="$(osascript -l JavaScript "$ROOT/scripts/apppath.js" "$1" 2>/dev/null)"
+    [ -d "$path" ] || path=""
+    # Moved into place, so an overlapping poll never reads a lookup that's
+    # still running as no app.
+    printf '%s' "$path" > "$appfile.$$" && mv "$appfile.$$" "$appfile"
+  fi
+  [ -z "$path" ] || printf '%s\n' "$path"
 }

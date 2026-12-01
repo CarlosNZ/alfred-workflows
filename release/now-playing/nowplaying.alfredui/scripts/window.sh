@@ -77,6 +77,9 @@ radius=$(number "${corner_radius:-}" 16 32)
 transparency=$(number "${transparency:-}" 45 100)
 layout=$(current_layout)
 rm -f "$CACHE/toprow-app"
+# Forget the bundle IDs that had no app, so each open looks them up afresh
+# (app_path in lib.sh).
+find "$CACHE" -maxdepth 1 -name 'app-*' -empty -delete
 printf '%s' "${default_app:-}" > "$CACHE/default-app"
 printf '%s' "$buttons" > "$CACHE/window-buttons"
 kind=$(content_kind)
