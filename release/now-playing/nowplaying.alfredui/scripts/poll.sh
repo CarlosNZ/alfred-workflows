@@ -10,10 +10,10 @@ load_track
 
 case "$state" in
   error)
-    show_message "Adapter error ($rc)" "$(head -n1 "$ADAPTER_STDERR")" "$(symbol_image exclamationmark.triangle)" | with_content track | with_toprow "" | with_pulse "$PULSE_IDLE"
+    show_message "Adapter error ($rc)" "$(head -n1 "$ADAPTER_STDERR")" "$(symbol_image exclamationmark.triangle)" | with_content track | with_toprow "" | with_rotate_fade | with_pulse "$PULSE_IDLE"
     exit 0 ;;
   idle)
-    idle_update | with_content idle | with_toprow "" | with_pulse "$PULSE_IDLE"
+    idle_update | with_content idle | with_toprow "" | with_rotate_fade | with_pulse "$PULSE_IDLE"
     exit 0 ;;
 esac
 
@@ -29,4 +29,4 @@ jq -nc --argjson i "$info" --argjson artids "$(app_art "$art" "$app")" "$JQ_TIME
       elapsed:   {text: (if $notime then "" else $pos | clock end), hidden: $notime},
       duration:  {text: (if $notime then "" else $dur | clock end), hidden: $notime},
       playpause: {image: {type: "symbol", src: (if $i.playing then "pause.fill" else "play.fill" end)}}
-    })}}' | with_content track | with_toprow "$app" | with_pulse "$PULSE_TRACK"
+    })}}' | with_content track | with_toprow "$app" | with_rotate_fade | with_pulse "$PULSE_TRACK"

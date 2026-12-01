@@ -218,15 +218,39 @@ rotate_button() {
   esac
 }
 
+# The rotate button fades from START_OPACITY to END_OPACITY over
+# FADE_DURATION seconds after the panel opens or switches layout, and is
+# hidden at the end of the fade when END_OPACITY is 0. The fade starts at the
+# modification time of $CACHE/rotate-shown, which window.sh and layout.sh
+# touch. See "Layouts" in DEVELOPMENT.md.
+START_OPACITY=1
+END_OPACITY=0.15
+FADE_DURATION=300
+
+# Print the rotate button's `opacity` and `hidden` at this point in its fade,
+# as JSON. A FADE_DURATION of 0 puts it at the end straight away.
+rotate_fade() {
+  jq -nc --argjson start "$(stat -f %m "$CACHE/rotate-shown" 2>/dev/null || date +%s)" \
+     --argjson from "$START_OPACITY" --argjson to "$END_OPACITY" --argjson dur "$FADE_DURATION" '
+    (if $dur > 0 then [(now - $start) / $dur, 1] | min else 1 end) as $f
+    | {opacity: ($from + ($to - $from) * $f), hidden: ($to == 0 and $f == 1)}'
+}
+
+# Read JSON Actions on stdin and add the rotate button's fade to the update.
+with_rotate_fade() {
+  jq -c --argjson fade "$(rotate_fade)" '.update.ids.rotate = $fade'
+}
+
 # Print the top row (parts/toprow.json) as JSON, with the `app` view showing
-# app $1 and the `rotate` button set for layout $2.
+# app $1 and the `rotate` button set for layout $2, as far into its fade as
+# it is now.
 toprow_view() {
   jq -c --argjson app "$(app_view "$1")" --argjson rotate "$(rotate_button "$2")" \
-     --argjson margin "$PANEL_MARGIN" --argjson top "$TOPROW_TOP" '
+     --argjson margin "$PANEL_MARGIN" --argjson top "$TOPROW_TOP" --argjson fade "$(rotate_fade)" '
     .constraints.insets = {top: $top, left: $margin, right: $margin}
     | .components |= map(
       if .id == "app" then $app
-      elif .id == "rotate" then . + $rotate
+      elif .id == "rotate" then . + $rotate + $fade
       else . end)' "$ROOT/parts/toprow.json"
 }
 

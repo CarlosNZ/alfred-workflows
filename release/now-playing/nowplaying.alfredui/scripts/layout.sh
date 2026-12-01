@@ -14,6 +14,7 @@ esac
 
 mkdir -p "$DATA"
 echo "$layout" > "$DATA/layout"
+touch "$CACHE/rotate-shown"
 
 # Deep merge (*): poll.sh can also `replace` (the top row's app view), and
 # the rotate button is added to its `update` ids rather than replacing them.
