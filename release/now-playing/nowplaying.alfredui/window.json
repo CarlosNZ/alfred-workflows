@@ -20,7 +20,8 @@
     "background": "rgb(18, 18, 20, 0.55)",
     "shortcuts": [
       { "shortcut": "⎋", "action": { "type": "json", "src": { "finish": {} } } },
-      { "shortcut": "␣", "action": { "type": "script", "src": "./scripts/control.sh", "args": ["playpause"], "async": true } }
+      { "shortcut": "␣", "action": { "type": "script", "src": "./scripts/control.sh", "args": ["playpause"], "async": true } },
+      { "shortcut": "⌘R", "action": { "type": "script", "src": "./scripts/layout.sh", "args": ["toggle"] } }
     ],
     "components": [
       { "id": "content" },

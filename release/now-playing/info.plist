@@ -205,6 +205,7 @@ The mini player is an interactive, resizeable window showing the currently playi
 
 - &lt;kbd&gt;Esc&lt;/kbd&gt; Close the panel
 - &lt;kbd&gt;Space&lt;/kbd&gt; Start/stop playback
+- &lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;R&lt;/kbd&gt; Switch between **Landscape** and **Portrait**
 
 
 ## Configuration
