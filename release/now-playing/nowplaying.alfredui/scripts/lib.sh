@@ -399,6 +399,9 @@ JQ_TIME='
   def position: [.elapsedTimeNow // .elapsedTime // 0, .duration // 0] | min | [., 0] | max;
 '
 
+# Seconds a new track's artwork is fetched on every poll.
+ART_WAIT=10
+
 # Read the player state into these variables:
 #   state  "error", "idle" (nothing playing) or "playing" (a track is
 #          loaded, playing or paused)
@@ -428,25 +431,44 @@ load_track() {
   fi
   state="playing"
 
-  # One artwork file per track, so an image view never shows a stale cached image.
-  local key f
+  # The artwork file is named for the track and the image (a hash of each),
+  # so an image view never shows a stale cached image. An empty .seen file
+  # marks when the track was first seen. See "Artwork" in DEVELOPMENT.md.
+  local key seen f
   key="$(jq -r '[.bundleIdentifier, .title, .artist // "", .album // ""] | join("|")' <<<"$info" | shasum | cut -c1-16)"
-  for f in "$CACHE"/art-"$key".*; do
+  seen="$CACHE/art-$key.seen"
+  if [ ! -e "$seen" ]; then
+    rm -f "$CACHE"/art-*                         # the previous track's
+    : > "$seen"
+  fi
+  for f in "$CACHE"/art-"$key"-*; do
     [ -s "$f" ] && art="$f"
   done
 
-  # Only pay for the full (artwork-carrying) call when the track has changed.
-  # Artwork often arrives a beat after the title, so this retries until it shows up.
-  if [ -z "$art" ]; then
-    local full data mime ext
-    full="$(adapter get 2>/dev/null)"
-    data="$(jq -r '.artworkData // empty' <<<"$full" 2>/dev/null)"
+  # Only a new track pays for the full (artwork-carrying) call, on each poll
+  # of its first ART_WAIT seconds: its artwork can arrive late, or change.
+  if [ -n "$(find "$seen" -mtime "-${ART_WAIT}s" 2>/dev/null)" ]; then
+    local mime="" data="" ext new tmp="$CACHE/tmp-art.$$"
+    { read -r mime; read -r data; } < <(adapter get 2>/dev/null \
+      | jq -r '.artworkMimeType // "image/jpeg", .artworkData // empty' 2>/dev/null)
     if [ -n "$data" ]; then
-      mime="$(jq -r '.artworkMimeType // "image/jpeg"' <<<"$full")"
       ext="${mime#image/}"; [ "$ext" = "jpeg" ] && ext="jpg"
-      rm -f "$CACHE"/art-*                       # drop the previous track's art
-      art="$CACHE/art-$key.$ext"
-      printf '%s' "$data" | base64 --decode > "$art" 2>/dev/null || art=""
+      new="$CACHE/art-$key-$(printf '%s' "$data" | shasum | cut -c1-8).$ext"
+      # Decoded elsewhere and moved into place, so an overlapping poll never
+      # reads part of an image, and a failed decode leaves none.
+      if [ ! -s "$new" ]; then
+        if printf '%s' "$data" | base64 --decode > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+          mv "$tmp" "$new"
+        else
+          rm -f "$tmp"; new=""
+        fi
+      fi
+      if [ -n "$new" ]; then
+        for f in "$CACHE"/art-"$key"-*; do
+          [ "$f" = "$new" ] || rm -f "$f"
+        done
+        art="$new"
+      fi
     fi
   fi
 
