@@ -63,9 +63,12 @@ landscape_inset() {
 # images will have. See "Layouts", "Default app" and "Artwork" in
 # DEVELOPMENT.md.
 #
-# In points: the top row's height and the gap below it in each layout, the
-# inset that clears the window buttons in landscape, and how far the idle
-# text is raised in each layout.
+# In points: the space between the content and the window's edges, the top
+# row's distance from the top edge, its height and the gap below it in each
+# layout, the inset that clears the window buttons in landscape, and how far
+# the idle text is raised in each layout. See "Layouts" in DEVELOPMENT.md.
+PANEL_MARGIN=16
+TOPROW_TOP=8
 TOPROW_HEIGHT=28
 PORTRAIT_GAP=6
 LANDSCAPE_GAP=14
@@ -73,7 +76,8 @@ LANDSCAPE_INSET=16
 IDLE_LIFT_PORTRAIT=40
 IDLE_LIFT_LANDSCAPE=18
 content_view() {
-  jq -n --arg layout "$1" --argjson row "$TOPROW_HEIGHT" --argjson pgap "$PORTRAIT_GAP" \
+  jq -n --arg layout "$1" --argjson margin "$PANEL_MARGIN" --argjson row "$TOPROW_HEIGHT" \
+     --argjson rowtop "$TOPROW_TOP" --argjson pgap "$PORTRAIT_GAP" \
      --argjson lgap "$LANDSCAPE_GAP" --argjson inset "$(landscape_inset)" --slurpfile art "$ROOT/parts/art.json" \
      --argjson text "$(text_view "${2:-track}")" --slurpfile controls "$ROOT/parts/controls.json" \
      --arg kind "${2:-track}" --argjson plift "$IDLE_LIFT_PORTRAIT" --argjson llift "$IDLE_LIFT_LANDSCAPE" \
@@ -89,13 +93,14 @@ content_view() {
          = {type: "file", src: $icon, size: {width: $appsize, height: $appsize}}) as $art
     | ($kind == "idle") as $idle
     | (if $idle then [] else $controls end) as $controls
+    | {left: $margin, right: $margin, bottom: $margin} as $sides
     | {id: "content", type: "view"}
     + if $layout == "landscape" then {
         layout: "grid", rows: 1, cols: 2, spacing: 20,
-        constraints: {insets: {top: $inset}},
+        constraints: {insets: ($sides + {top: ($margin + $inset)})},
         components: [$art, {
           type: "view", layout: "border", spacing: 14,
-          constraints: {insets: {top: ($row + $lgap - $inset)}},
+          constraints: {insets: {top: ($rowtop + $row + $lgap - $margin - $inset)}},
           components: ([
             $text + {constraints: ({region: "centre", position: "centre", stretch: "horizontal"}
               + if $idle then {insets: {bottom: (2 * $llift)}} else {} end)}
@@ -103,7 +108,7 @@ content_view() {
         }]
       } else {
         layout: "border", spacing: 14,
-        constraints: {insets: {top: ($row + $pgap)}},
+        constraints: {insets: ($sides + {top: ($rowtop + $row + $pgap)})},
         components: [$art + {constraints: {region: "centre"}}, {
           type: "view", layout: "inline", direction: "vertical", spacing: 24,
           constraints: ({region: "bottom"} + if $idle then {insets: {bottom: $plift}} else {} end),
@@ -216,8 +221,10 @@ rotate_button() {
 # Print the top row (parts/toprow.json) as JSON, with the `app` view showing
 # app $1 and the `rotate` button set for layout $2.
 toprow_view() {
-  jq -c --argjson app "$(app_view "$1")" --argjson rotate "$(rotate_button "$2")" '
-    .components |= map(
+  jq -c --argjson app "$(app_view "$1")" --argjson rotate "$(rotate_button "$2")" \
+     --argjson margin "$PANEL_MARGIN" --argjson top "$TOPROW_TOP" '
+    .constraints.insets = {top: $top, left: $margin, right: $margin}
+    | .components |= map(
       if .id == "app" then $app
       elif .id == "rotate" then . + $rotate
       else . end)' "$ROOT/parts/toprow.json"
