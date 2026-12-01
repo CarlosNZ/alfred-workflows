@@ -26,7 +26,6 @@ message() {
 }
 
 case "$state" in
-  missing) message "Adapter not installed" "Run vendor.sh in the .alfredui folder"; exit 0 ;;
   error)   message "Adapter error ($rc)" "$(head -n1 "$CACHE/last-error")"; exit 0 ;;
   idle)    message "Nothing playing" "Open the Now Playing panel"; exit 0 ;;
 esac

@@ -9,9 +9,6 @@
 load_track
 
 case "$state" in
-  missing)
-    show_message "Adapter not installed" "Run vendor.sh in the .alfredui folder" "$(symbol_image wrench.and.screwdriver)" | with_content track | with_toprow "" | with_pulse "$PULSE_IDLE"
-    exit 0 ;;
   error)
     show_message "Adapter error ($rc)" "$(head -n1 "$CACHE/last-error")" "$(symbol_image exclamationmark.triangle)" | with_content track | with_toprow "" | with_pulse "$PULSE_IDLE"
     exit 0 ;;

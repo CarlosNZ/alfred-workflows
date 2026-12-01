@@ -240,10 +240,6 @@ adapter() {
   fi
 }
 
-adapter_installed() {
-  [ -n "${ADAPTER:-}" ] || [ -f "$VENDOR/mediaremote-adapter.pl" -a -d "$VENDOR/MediaRemoteAdapter.framework" ]
-}
-
 # Print the top row's `app` view (icon and name) as JSON, from
 # parts/toprow.json, showing app $1 (an app path; empty hides both). A click
 # on the view opens or focuses the app (openapp.sh).
@@ -415,8 +411,8 @@ JQ_TIME='
 '
 
 # Read the player state into these variables:
-#   state  "missing" (adapter not installed), "error", "idle" (nothing
-#          playing) or "playing" (a track is loaded, playing or paused)
+#   state  "error", "idle" (nothing playing) or "playing" (a track is
+#          loaded, playing or paused)
 #   rc     the adapter's exit code, when state is "error"; its first
 #          stderr line is in $CACHE/last-error
 #   info   the adapter's JSON (metadata only, with elapsedTimeNow)
@@ -424,11 +420,6 @@ JQ_TIME='
 #   app    the player's app path, or empty
 load_track() {
   info="" art="" app="" rc=0
-
-  if ! adapter_installed; then
-    state="missing"
-    return
-  fi
 
   # Cheap call every time: metadata only, no base64 artwork. --now adds
   # elapsedTimeNow, the current playback position.
