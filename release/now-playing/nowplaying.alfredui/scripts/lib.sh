@@ -165,7 +165,7 @@ content_view() {
 IDLE_STROKE=1.5
 text_view() {
   if [ "$1" = idle ]; then
-    jq -c --arg app "$(default_app)" --argjson r "$IDLE_STROKE" '
+    jq -c --arg app "$(default_app)" --argjson r "$IDLE_STROKE" "$JQ_APPNAME"'
       def stroked($label):
         ([[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]][] as [$x, $y]
         | (if $x != 0 and $y != 0 then 0.7 else 1 end * $r) as $d
@@ -175,7 +175,7 @@ text_view() {
                      left: ([2 * $x * $d, 0] | max), right: ([-2 * $x * $d, 0] | max)}})}
         | del(.id, .accessibility)),
         $label;
-      ($app | split("/") | last // "" | rtrimstr(".app")) as $name
+      ($app | appname) as $name
       | ("Open \($name)") as $tip
       | .components |= map(
         if .id == "hint" then
@@ -231,7 +231,7 @@ adapter() {
 # parts/toprow.json, showing app $1 (an app path; empty hides both). A click
 # on the view opens or focuses the app (openapp.sh).
 app_view() {
-  jq -c --arg app "$1" '
+  jq -c --arg app "$1" "$JQ_APPNAME"'
     .components[] | select(.id == "app")
     | (if $app == "" then . else .events = [{triggers: "clicked",
         action: {type: "script", src: "./scripts/openapp.sh", args: [$app], async: true}}] end)
@@ -240,7 +240,7 @@ app_view() {
           . + (if $app == "" then {hidden: true}
                else {hidden: false, image: {type: "fileicon", src: $app, size: {width: 26, height: 26}}} end)
         elif .id == "appname" then
-          .text = ($app | split("/") | last // "" | rtrimstr(".app"))
+          .text = ($app | appname)
         else . end)' "$ROOT/parts/toprow.json"
 }
 
@@ -374,6 +374,10 @@ PULSE_IDLE=3
 with_pulse() {
   jq -c --argjson i "$1" '. + {pulse: {src: "./scripts/poll.sh", interval: $i, intervalmode: "delay"}}'
 }
+
+# jq definition: `appname` turns an app's path into its name, the file name
+# without .app (empty for an empty path).
+JQ_APPNAME='def appname: split("/") | last // "" | rtrimstr(".app");'
 
 # jq definitions for formatting times: `clock` turns seconds into m:ss, or
 # h:mm:ss from an hour. `position` is the playback position clamped to

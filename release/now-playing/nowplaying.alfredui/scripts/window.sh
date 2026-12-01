@@ -15,8 +15,8 @@
 #
 # This script merges the preferences into the window template (window.json in
 # the bundle) and writes the result there. A Run Script object runs it just
-# before every route into the Alfred UI object (the hotkey and both keyword
-# results), so the panel always opens with the current preferences, and the
+# before every route into the Alfred UI object (the hotkey and the keyword
+# result), so the panel always opens with the current preferences, and the
 # file always exists when Alfred loads ui.json.
 #
 # The path in ui.json is spelled out because {file:...} doesn't resolve a

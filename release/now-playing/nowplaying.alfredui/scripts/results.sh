@@ -34,7 +34,7 @@ esac
 # rerun refreshes the result while it's showing: every second while playing,
 # so the elapsed time ticks. The ↩ hint goes last, so it's what Alfred
 # truncates when long track details fill the line.
-jq -nc --argjson i "$info" --arg art "$art" --arg app "$app" --arg uid "$UID_RESULT" "$JQ_TIME$JQ_INERT_MODS"'
+jq -nc --argjson i "$info" --arg art "$art" --arg app "$app" --arg uid "$UID_RESULT" "$JQ_TIME$JQ_INERT_MODS$JQ_APPNAME"'
   ($i.duration // 0) as $dur
   | {
       rerun: (if $i.playing then 1 else 3 end),
@@ -45,7 +45,7 @@ jq -nc --argjson i "$info" --arg art "$art" --arg app "$app" --arg uid "$UID_RES
           (if $i.playing then empty else "Paused" end),
           $i.album,
           (if $dur > 0 then "\($i | position | clock) / \($dur | clock)" else empty end),
-          ($app | split("/") | last // "" | rtrimstr(".app"))
+          ($app | appname)
         ] | map(select(. != null and . != "")) | join("  ·  ")) + "  (↩ to open mini player)"),
         arg: "",
         icon: (if $art != "" then {path: $art}
