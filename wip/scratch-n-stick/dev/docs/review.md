@@ -33,5 +33,5 @@ On hold: nothing here changes until Alfred's developer responds to the forum thr
 - zsh for the per-event scripts.
 - The template directive system (`@form`, `@mode`, `@needs` and the rest).
 - `text-rules.js` as a separate file of tuned rules.
-- `place.js` having its own `ps` scan, as it doesn't load `lib.js`.
+- `place-window.js` having its own `ps` scan, as it's shared with other workflows and doesn't load `lib.js`.
 - markdown-it with `html: false`.

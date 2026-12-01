@@ -97,5 +97,8 @@ if [[ ${download_thumbnails:-1} != 0 && -n ${detail_picture_city:-} && ! -e $ima
   # waiting for it.
   $workflow/fetch-pictures.zsh --view $detail_picture_city < /dev/null &> /dev/null &!
 fi
+# Puts the window back on the screen it was left on. See "Window positions"
+# in DEVELOPMENT.md.
+$workflow/place-window.sh $package
 
 print -rn -- $package

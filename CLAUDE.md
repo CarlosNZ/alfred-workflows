@@ -27,6 +27,8 @@ Alfred's workflow editor also writes `info.plist`, so keep edits to it minimal a
 
 User Configuration items whose `variable` is defined in `shared/userconfig/` are shared between workflows: change them in the shared file, then run `bin/wf sync-config`, never in one `info.plist` alone. See "Shared User Configuration" in README.md.
 
+Likewise a file in a workflow with the same name as one in `shared/scripts/` is a copy of it: edit the shared file, then run `bin/wf sync-scripts`, never the copy. See "Shared scripts" in README.md.
+
 The user-facing readme (the `readme` key in `info.plist`) is copied from the workflow's `README.md`: edit `README.md`, then run `bin/wf sync-readme <slug>`, never the `readme` key or Alfred's "About this Workflow" tab. The part above `<!-- end of Alfred readme -->` must stay within Alfred's Markdown. Its images live in the workflow's `docs/` folder. See "User-facing docs" in README.md.
 
 ## Script conventions

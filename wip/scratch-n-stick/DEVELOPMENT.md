@@ -62,7 +62,7 @@ All JXA unless noted.
 | `scripts/forget.sh` | zsh. A closed sticky window's forget timer, run by Alfred: deletes its state `CLOSE_GRACE_SECONDS` later, unless a session ending kills it first. |
 | `scripts/trash.js` | ⌥↩: closes a note's sticky window and moves the note to the Trash. |
 | `scripts/show-old-notes.js` | ↩ on "Your earlier notes are still in the workflow's own folder": shows the default notes folder in Finder. |
-| `scripts/place.js` | Moves a sticky window that opened on the wrong screen back where it was left, in the background. Doesn't load `lib.js`. |
+| `scripts/place-window.sh`, `scripts/place-window.js` | Move a sticky window that opened on the wrong screen back where it was left. Copies of the repo's shared scripts: edit them in `shared/scripts/` (see [Shared scripts](../../README.md#shared-scripts)). |
 
 `examples/` holds the example notes and their sidecars, laid out as a notes folder, and the files they show (`example-3-icon.svg`). `ui/` holds the templates a window's `ui.json` is built from (`window.json`, `content.json`, `customise.json`, `actions.json`, `menubutton.json`, `windowbuttons.json`, `titlestrip.json`, `collapsedtitle.json`, `keyhints.json`), Preview's page (`view.html`, `view.js`) and `appicon.png`, sticky windows' app icon. `vendor/markdown-it/` is markdown-it 15.0.3. `icons/` holds the images that ship: button icons, drop-down shadows, and New note's icons.
 

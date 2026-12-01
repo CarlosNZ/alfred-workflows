@@ -4,9 +4,10 @@
 #  - info.plist files where a "Don't Export" variable has a value
 # and commits where a workflow's info.plist is out of step with what it's
 # copied from: a shared User Configuration item (shared/userconfig) that
-# differs from the shared one, or a readme that differs from the user guide in
-# the workflow's README.md; and commits where a workflow's README.md doesn't
-# link to its latest release on GitHub.
+# differs from the shared one, a readme that differs from the user guide in
+# the workflow's README.md, or a copy of a shared script (shared/scripts) that
+# differs from it; and commits where a workflow's README.md doesn't link to its
+# latest release on GitHub.
 
 emulate -L zsh
 setopt pipe_fail
@@ -15,6 +16,7 @@ repo=$(git rev-parse --show-toplevel)
 secrets=0
 config=0
 readme=0
+scripts=0
 download=0
 check_config=0
 check_readme=0
@@ -63,6 +65,25 @@ if (( check_readme )); then
     done
 fi
 
+# Every staged copy of a shared script against the staged shared one, content
+# and mode: a workflow file with a shared script's name is a copy of it. Cheap
+# enough to check on every commit.
+typeset -A shared_scripts
+git ls-files -s -z -- ':(glob)shared/scripts/*' | while IFS= read -r -d '' line; do
+  # <mode> <blob> <stage><tab><path>
+  shared_scripts[${line##*/}]=${${line%%$'\t'*}% *}
+done
+if (( $#shared_scripts )); then
+  git ls-files -s -z -- ':(glob)wip/**' ':(glob)release/**' ':(glob)gallery/**' | while IFS= read -r -d '' line; do
+    f=${line#*$'\t'}
+    (( ${+shared_scripts[${f:t}]} )) || continue
+    if [[ ${${line%%$'\t'*}% *} != $shared_scripts[${f:t}] ]]; then
+      print -u2 -r -- "$f: differs from shared/scripts/${f:t}"
+      scripts=1
+    fi
+  done
+fi
+
 # Every workflow's staged README.md against its latest published release on
 # GitHub (see bin/lib/readme.py for which one). Checked on every commit, as
 # publishing a release changes nothing in the repo. Without gh or a network
@@ -90,8 +111,11 @@ fi
 if (( readme )); then
   print -u2 -- "\nCommit blocked. Write the user guide in README.md, then run 'bin/wf sync-readme' and stage the result."
 fi
+if (( scripts )); then
+  print -u2 -- "\nCommit blocked. Edit shared scripts in shared/scripts, then run 'bin/wf sync-scripts' and stage the result."
+fi
 if (( download )); then
   print -u2 -- "\nCommit blocked. Link each workflow's README.md to its latest release, as above, and stage the result."
 fi
-(( secrets || config || readme || download )) && exit 1
+(( secrets || config || readme || scripts || download )) && exit 1
 exit 0

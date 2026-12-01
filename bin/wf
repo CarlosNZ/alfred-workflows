@@ -12,6 +12,7 @@ PLIST_TOOL=(python3 -I "$REPO/bin/lib/plisttool.py")
 USERCONFIG_TOOL=(python3 -I "$REPO/bin/lib/userconfig.py")
 README_TOOL=(python3 -I "$REPO/bin/lib/readme.py")
 SHARED_USERCONFIG=$REPO/shared/userconfig
+SHARED_SCRIPTS=$REPO/shared/scripts
 
 die()  { print -u2 -r -- "wf: $*"; exit 1 }
 info() { print -r -- "$*" }
@@ -389,7 +390,7 @@ cmd_release() {
   tag=$slug/v$ver
   git -C $REPO rev-parse -q --verify refs/tags/$tag >/dev/null && die "tag $tag already exists"
   sync_workflow $d
-  (( changed )) && die "$rel/info.plist was out of sync; review and commit the update above, then release again"
+  (( changed )) && die "$rel was out of sync; review and commit the update above, then release again"
   [[ -z $(git -C $REPO status --porcelain -- $rel) ]] ||
     die "$rel has uncommitted changes; commit them first so the release matches the repo"
   # Before anything is committed or tagged, so a failure leaves no half-release.
@@ -503,11 +504,28 @@ cmd_downloads() {
   return 0
 }
 
-# Bring the workflow's info.plist up to date with the files it's copied from:
-# the shared User Configuration and its README.md.
+# Copy each shared script (shared/scripts/*) over every file of the same name
+# in the workflow, wherever it keeps it, with its permissions. Sets the
+# caller's $changed to 1 if it changes anything.
+sync_scripts() {
+  local d=$1 src copy
+  for src in $SHARED_SCRIPTS/*(N.); do
+    for copy in $d/**/${src:t}(N.); do
+      cmp -s $src $copy && [[ $(stat -f %p $src) == $(stat -f %p $copy) ]] && continue
+      cp -p $src $copy
+      info "Updated ${copy#$REPO/}"
+      changed=1
+    done
+  done
+}
+
+# Bring the workflow up to date with the files it's copied from: the shared
+# User Configuration and its README.md (into info.plist), and the shared
+# scripts.
 sync_workflow() {
   sync_config $1
   sync_readme $1
+  sync_scripts $1
 }
 
 cmd_sync-config() {
@@ -530,6 +548,15 @@ cmd_sync-readme() {
   (( changed )) || info "Readmes are up to date"
 }
 
+cmd_sync-scripts() {
+  (( $# <= 1 )) || die "usage: wf sync-scripts [<slug>]"
+  local d changed=0
+  local -a dirs
+  wf_dirs "$@"; dirs=($reply)
+  for d in $dirs; do sync_scripts $d; done
+  (( changed )) || info "Shared scripts are up to date"
+}
+
 cmd_setup() {
   git -C $REPO config core.hooksPath .githooks
   info "Git hooks enabled (core.hooksPath = .githooks)"
@@ -547,7 +574,7 @@ Usage: wf <command> [args]
                               Trash, ready to test a fresh install of the built bundle
   promote <slug>              Move a workflow up a tier (wip -> release -> gallery) and repoint its link
   build [--allow-unsigned] <slug>
-                              Sync the workflow's info.plist (as sync-config and sync-readme do),
+                              Sync the workflow (as sync-config, sync-readme and sync-scripts do),
                               then build dist/<slug>-<version>.alfredworkflow at the current
                               version (<slug>-unversioned without one), warning when it isn't
                               a tagged release; fails if a compiled binary isn't notarised, unless
@@ -564,6 +591,8 @@ Usage: wf <command> [args]
                               Copy each workflow's user guide from README.md into its
                               info.plist readme, or only <slug>'s; --force overwrites a
                               readme that was edited in Alfred
+  sync-scripts [<slug>]       Copy each shared script (shared/scripts) over every workflow's
+                              file of the same name, or only <slug>'s
   setup                       Enable the repo's git hooks (run once per clone)
 
 Set ALFRED_WORKFLOWS_DIR to point at a different Alfred workflows directory.

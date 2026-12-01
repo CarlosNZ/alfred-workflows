@@ -3133,9 +3133,9 @@ function closeStickyNoteWindow(id, variable = workflowVariable) {
 // Sticky window positions
 //
 // AppKit restores a sticky window's saved frame only on the active screen, and
-// Alfred UI can't set a window's position, so open.js starts scripts/place.js
-// to move the window back. See "Window positions" in dev/docs/windows.md and
-// "Windows" in dev/docs/alfred-ui.md.
+// Alfred UI can't set a window's position, so open.js starts
+// scripts/place-window.sh to move the window back. See "Window positions" in
+// dev/docs/windows.md.
 
 // The key AppKit saves the frame of the sticky window of the bundle at
 // `bundlePath` under. Alfred UI hashes the path standardised (/private/tmp
@@ -3154,29 +3154,6 @@ function sha1Hex(text) {
   // Latin-1 maps each byte to the character with the same code.
   const bytes = $.NSString.alloc.initWithDataEncoding(digest, $.NSISOLatin1StringEncoding).js;
   return Array.from(bytes, (c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
-}
-
-// A saved frame's text, as { window, screen }, each { x, y, width, height },
-// or null if it isn't one.
-function parseSavedWindowFrame(text) {
-  const numbers = String(text || "")
-    .trim()
-    .split(/\s+/)
-    .map(Number);
-  if (numbers.length !== 8 || !numbers.every(isFinite)) return null;
-  const rect = ([x, y, width, height]) => ({ x, y, width, height });
-  const window = rect(numbers.slice(0, 4));
-  const screen = rect(numbers.slice(4));
-  if (!(window.width > 0 && window.height > 0 && screen.width > 0 && screen.height > 0)) return null;
-  return { window, screen };
-}
-
-// The frame saved for the sticky window of the bundle at `bundlePath` (see
-// parseSavedWindowFrame), or null if it has none.
-function stickyWindowSavedFrame(bundlePath) {
-  const defaults = $.NSUserDefaults.alloc.initWithSuiteName(ALFRED_UI_DEFAULTS);
-  const value = defaults.stringForKey(stickyWindowFrameKey(bundlePath));
-  return value.isNil() ? null : parseSavedWindowFrame(value.js);
 }
 
 const ALFRED_UI_DEFAULTS = "com.runningwithcrayons.Alfred-UI";
@@ -3228,56 +3205,13 @@ function sweepStickyBundles(store, { variable = workflowVariable, defaults = alf
   return result;
 }
 
-// The frames of the connected screens, { x, y, width, height } in AppKit's
-// coordinates, the primary screen (with its origin at 0, 0) first.
-function screenFrames() {
-  ObjC.import("AppKit");
-  const screens = $.NSScreen.screens;
-  const frames = [];
-  for (let i = 0; i < screens.count; i++) {
-    const { origin, size } = screens.objectAtIndex(i).frame;
-    frames.push({ x: origin.x, y: origin.y, width: size.width, height: size.height });
-  }
-  return frames;
-}
-
-// Where a sticky window saved as `saved` (see parseSavedWindowFrame) belongs,
-// as the top left of the window in the Accessibility API's coordinates (from
-// the top left of the primary screen, downwards), given the connected
-// screens' frames (see screenFrames); or null if it has nowhere to go back
-// to: its screen isn't connected, as when the screens are arranged
-// differently, so the saved coordinates no longer point at it. A screen
-// counts as the saved one if its frame holds the saved visible frame (which
-// changes with the menu bar and Dock), and the window's centre.
-function stickyWindowRestorePoint(saved, screens) {
-  if (!saved || !screens.length) return null;
-  const within = (inner, outer) =>
-    inner.x >= outer.x - 1 &&
-    inner.y >= outer.y - 1 &&
-    inner.x + inner.width <= outer.x + outer.width + 1 &&
-    inner.y + inner.height <= outer.y + outer.height + 1;
-  const { window, screen } = saved;
-  const centre = { x: window.x + window.width / 2, y: window.y + window.height / 2, width: 0, height: 0 };
-  if (!screens.some((frame) => within(screen, frame) && within(centre, frame))) return null;
-  const primary = screens[0];
-  return { x: Math.round(window.x), y: Math.round(primary.y + primary.height - (window.y + window.height)) };
-}
-
-// Starts scripts/place.js in the background (see runProgram) to move
-// the sticky window about to open from the bundle at `bundlePath` back where
-// it was left, when it has a saved frame on a connected screen. Run before
-// the window opens, as AppKit saves over the frame when it does.
+// Starts moving the sticky window about to open from the bundle at
+// `bundlePath` back to the screen it was left on, with scripts/place-window.sh
+// (shared with other workflows in the repo). Run before the window opens, as
+// AppKit saves over the frame when it does; it waits only for the saved frame
+// to be read.
 function startStickyWindowPlacement(workflowFolder, bundlePath) {
-  const point = stickyWindowRestorePoint(stickyWindowSavedFrame(bundlePath), screenFrames());
-  if (!point) return;
-  runProgram("/usr/bin/osascript", [
-    "-l",
-    "JavaScript",
-    `${workflowFolder}/scripts/place.js`,
-    bundlePath,
-    String(point.x),
-    String(point.y),
-  ]);
+  runProgram("/bin/sh", [`${workflowFolder}/scripts/place-window.sh`, bundlePath], { wait: true });
 }
 
 // Whether `id` is in use by a note that's open but may not be saved yet: it

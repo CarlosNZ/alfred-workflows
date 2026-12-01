@@ -136,11 +136,7 @@ Alfred UI expands `{var:…}` and `{const:…}` in every string it's given, and 
 
 Each sticky window keeps its own position because AppKit saves a window's frame under its bundle's path (`frameautosave`; see [Alfred UI](alfred-ui.md#window-frames)).
 
-AppKit restores a saved frame only on the active screen, so a note left on one display reopened on whichever was active. So `open.js` reads the saved frame first (`startStickyWindowPlacement`), and if its screen is still connected (a screen holds the saved visible frame and the window's centre; `stickyWindowRestorePoint`), starts `scripts/place.js` in the background with the bundle's path and the top left the window belongs at. `place.js` leaves its process group, finds the Alfred UI process launched with that path (`ps`), waits up to 10 s for its window, and moves it there through the Accessibility API if it's elsewhere, checking up to five times while AppKit may still be placing it; AppKit then saves the moved frame. A window restored exactly is left alone, as is one whose screen has gone or moved. The window shows on the active screen for about 0.1 s before it moves.
-
-It works only because a script Alfred starts has Alfred's Accessibility permission, which the window's own scripts don't; without it, `place.js` does nothing. The request for Alfred UI to do this itself is in [Alfred requests](../../../../Alfred%20requests.md#alfred-ui-reopen-a-window-on-the-screen-it-was-saved-on).
-
-`place.js` doesn't load `lib.js`. JXA can't build the pointer `AXValueCreate` reads a `CGPoint` from; `NSValue`'s `getValue:size:` into an `NSMutableData`'s `mutableBytes` works, as for `CC_SHA1`'s buffers.
+AppKit restores a saved frame only on the active screen, so a note left on one display would reopen on whichever was active. So `open.js` runs `scripts/place-window.sh` with the sticky bundle's path just before the window opens (`startStickyWindowPlacement`), which moves the window back to the screen it was left on once it opens. It's shared with the repo's other workflows: see [Window positions](../../../../shared/docs/window-positions.md) for how it works and what it needs.
 
 ## Changes made elsewhere
 

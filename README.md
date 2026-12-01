@@ -15,10 +15,11 @@ release/<slug>/     released with a version and posted on the Alfred forum
 gallery/<slug>/     accepted into the Alfred Gallery
 bin/                developer scripts: wf (linking, releasing and building) and icon tools
 shared/userconfig/  User Configuration options that several workflows offer, worded the same
+shared/scripts/     scripts that several workflows use, each keeping its own copy
 dist/               built .alfredworkflow files (not committed)
 ```
 
-Each `<slug>/` folder is the workflow itself, exactly as Alfred sees it (`info.plist` at the root). Workflows are self-contained and don't share code with each other. Only the wording of some User Configuration options is shared, and each workflow keeps its own copy; see [Shared User Configuration](#shared-user-configuration).
+Each `<slug>/` folder is the workflow itself, exactly as Alfred sees it (`info.plist` at the root). Workflows are self-contained: what several of them share, the wording of some User Configuration options and a few scripts, is kept in `shared/`, and each workflow keeps its own copy; see [Shared User Configuration](#shared-user-configuration) and [Shared scripts](#shared-scripts).
 
 Each workflow's `README.md` is its user guide, which GitHub shows in the workflow's folder, and `wf` copies it into the workflow's readme in `info.plist`, which is what Alfred and the Gallery display; see [User-facing docs](#user-facing-docs). Its `DEVELOPMENT.md` holds the developer notes: how it works, how to test it, to-dos. Neither file is included in builds.
 
@@ -36,11 +37,12 @@ After cloning, run `bin/wf setup` once to enable the git hooks.
 | `wf adopt <name> <slug>`                         | Move a workflow made in Alfred into `wip/<slug>` and link it back                                                                                                                                                                                                                                                                                                 |
 | `wf link <slug>` / `wf unlink [--clean] <slug>`  | Add a repo workflow to Alfred, or remove it (the repo copy is untouched). `--clean` also moves the workflow's data and cache folders to the Trash; see [Testing a fresh install](#testing-a-fresh-install)                                                                                                                                                        |
 | `wf release [--allow-unsigned] <slug> <version>` | Mark a workflow ready for release: set its version, commit, tag `<slug>/v<version>` (and push the tag), build it, and open a draft GitHub release with the build attached                                                                                                                                                                                         |
-| `wf build [--allow-unsigned] <slug>`             | Sync the workflow's `info.plist` (as `sync-config` and `sync-readme` do), then build `dist/<slug>-<version>.alfredworkflow` at the current version, or `dist/<slug>-unversioned.alfredworkflow` before the first release, to try a build before releasing it. It warns when the build isn't exactly a tagged release; see [Compiled binaries](#compiled-binaries) |
+| `wf build [--allow-unsigned] <slug>`             | Sync the workflow (as `sync-config`, `sync-readme` and `sync-scripts` do), then build `dist/<slug>-<version>.alfredworkflow` at the current version, or `dist/<slug>-unversioned.alfredworkflow` before the first release, to try a build before releasing it. It warns when the build isn't exactly a tagged release; see [Compiled binaries](#compiled-binaries) |
 | `wf promote <slug>`                              | Move a workflow up a tier: `wip/` → `release/` → `gallery/`                                                                                                                                                                                                                                                                                                       |
 | `wf downloads [<slug>]`                          | Show how many times each workflow's GitHub releases have been downloaded, or only one's. Counts are totals since each file was uploaded (GitHub keeps no history by date), cover only the attached `.alfredworkflow`, and include your own downloads and bots. Needs `gh`                                                                                         |
 | `wf sync-config [<slug>]`                        | Copy the shared User Configuration options into every workflow that uses them, or only into one; see [Shared User Configuration](#shared-user-configuration)                                                                                                                                                                                                      |
 | `wf sync-readme [--force] [<slug>]`              | Copy each workflow's user guide from `README.md` into its `info.plist`, or only one's; see [User-facing docs](#user-facing-docs)                                                                                                                                                                                                                                  |
+| `wf sync-scripts [<slug>]`                       | Copy the shared scripts over every workflow's copies, or only one's; see [Shared scripts](#shared-scripts)                                                                                                                                                                                                                                                        |
 
 To start a new workflow, create it in Alfred, then `wf adopt` it.
 
@@ -98,6 +100,14 @@ Options that several workflows offer, such as the window buttons, corner radius 
 To change an option's wording or settings, edit the shared file and run `bin/wf sync-config`, which copies each shared item over every workflow's item with that variable, and leaves the rest of `info.plist` alone. An edit to a shared option made in Alfred's workflow editor is undone by the next sync. The pre-commit hook blocks a commit where any workflow's copy differs from the shared one.
 
 To give a workflow a shared option, add an item with its variable in Alfred (anything will do for the rest) and run `bin/wf sync-config`, or append it to `userconfigurationconfig` with `plutil -insert … -append`. The workflow's scripts still read the option and apply their own default, which should match the shared default.
+
+### Shared scripts
+
+A script that several workflows use lives in `shared/scripts/`, and each workflow that uses it keeps a copy, wherever it keeps its scripts, so builds stay self-contained. Any file in a workflow with the same name as a shared script is a copy of it. Tests of the shared scripts are in `shared/test/`, and notes on how they work in `shared/docs/`.
+
+- `place-window.sh` and `place-window.js` put an Alfred UI window back on the screen it was left on; see [Window positions](shared/docs/window-positions.md). Used by Now Playing, World Clock Cities and Scratch'n'Stick.
+
+To change a shared script, edit it in `shared/scripts/` and run `bin/wf sync-scripts`, which copies it, with its permissions, over every copy (`wf build` and `wf release` do this too). An edit to a workflow's copy is undone by the next sync. The pre-commit hook blocks a commit where any copy differs from the shared one. To give a workflow a shared script, copy it into the workflow's scripts folder.
 
 ### App icons
 

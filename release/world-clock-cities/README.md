@@ -28,7 +28,7 @@ Your "Home" (🏠️) city is the first city in the Clock app in your Mac's curr
 
 ![Auckland detail view](docs/wcc_detail_auckland_now.png)
 
-From the detail view, <kbd>↩</kbd> or <kbd>⌘</kbd><kbd>↩</kbd> opens its detail window, and <kbd>⎋</kbd> returns to Alfred's results. In the detail window, <kbd>⎋</kbd> closes it.
+From the detail view, <kbd>↩</kbd> or <kbd>⌘</kbd><kbd>↩</kbd> opens its detail window, and <kbd>⎋</kbd> returns to Alfred's results. In the detail window, <kbd>⎋</kbd> closes it. Each city's detail window reopens where you left it, even on another display (if Alfred has Accessibility permission, in System Settings › Privacy & Security › Accessibility).
 
 ## Meeting mode
 

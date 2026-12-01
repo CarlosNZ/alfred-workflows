@@ -53,3 +53,10 @@ jq --argjson buttons "$buttons" --argjson radius "$radius" --argjson t "$transpa
       elif .id == "content" then $content
       else . end)
 ' "$ROOT/window.json" > "$out.tmp" && mv "$out.tmp" "$out"
+
+# Put the panel back on the screen it was left on. The path is the one Alfred
+# opens the bundle by, through the workflows folder, as the saved frame is
+# keyed on it. See "Window" in DEVELOPMENT.md.
+if [ -n "${alfred_preferences:-}" ] && [ -n "${alfred_workflow_uid:-}" ]; then
+  "$ROOT/scripts/place-window.sh" "$alfred_preferences/workflows/$alfred_workflow_uid/nowplaying.alfredui"
+fi
