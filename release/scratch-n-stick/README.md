@@ -2,6 +2,8 @@
 
 _Scratchpad and sticky notes_
 
+**[Download v1.0.0](https://github.com/CarlosNZ/alfred-workflows/releases/download/scratch-n-stick/v1.0.0/scratch-n-stick-1.0.0.alfredworkflow)**
+
 <!-- start of Alfred readme -->
 
 ## Usage
