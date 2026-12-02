@@ -1,6 +1,6 @@
 # Now Playing
 
-**[Download v0.9.3](https://github.com/CarlosNZ/alfred-workflows/releases/download/now-playing%2Fv0.9.3/now-playing-0.9.3.alfredworkflow)**
+**[Download v1.0.0](https://github.com/CarlosNZ/alfred-workflows/releases/download/now-playing%2Fv1.0.0/now-playing-1.0.0.alfredworkflow)**
 
 <!-- start of Alfred readme -->
 
