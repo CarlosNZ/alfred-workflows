@@ -1,0 +1,8 @@
+{
+  "Orange": { "tint": "#FFD8A8", "control": "#F59F00" },
+  "Rose": { "tint": "#FCC2D7", "control": "#E64980" },
+  "Grape": { "tint": "#EEBEFA", "control": "#BE4BDB" },
+  "Sky": { "tint": "#A5D8FF", "control": "#339AF0" },
+  "Teal": { "tint": "#96F2D7", "control": "#12B886" },
+  "Sand": { "tint": "#E9DCC9", "control": "#B08D57" }
+}

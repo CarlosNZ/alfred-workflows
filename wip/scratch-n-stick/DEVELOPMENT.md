@@ -178,6 +178,7 @@ Everything in `dev/` is development only (excluded from builds by `.wfignore`):
 | `dev/test-*.sh`, `dev/test-storage.js` | The tests |
 | `dev/install-samples.js` | Installs the sample notes; outside Alfred it reads `notes_folder` from `prefs.plist` |
 | `dev/docs-examples/`, `dev/docs-examples.js` | Notes for the user guide's screenshots, laid out as a notes folder (`docs-<n>-<name>.md`, `<n>` their order in the list, with the images they show in `files/`), and the script that swaps them in: `install` puts everything in the notes folder aside in a subfolder and adds them, newest first, with the images beside them; `uninstall` deletes them and puts the notes back. Its comment says what it keeps and what it stops for. |
+| `dev/palettes/` | Saved palettes, each `{ "<name>": { "tint": "#RRGGBB", "control": "#RRGGBB" }, … }` in slot order (see [Colours and icons](dev/docs/colours-and-icons.md#the-palette)) |
 | `dev/reset-examples.sh` | Resets the example notes to a first run: deletes the installed examples, their sidecars, bundles, window states and saved frames, and `examplesInstalled` |
 | `dev/make-icons.js` | Draws the button icons and drop-down shadows that ship; `--review <folder>` draws every badge and dot to look at. See [Colours and icons](dev/docs/colours-and-icons.md#devmake-iconsjs). |
 | `dev/lucide/` | Lucide's source SVGs (`lucide-static` 1.80.0), its `LICENSE` and `VERSION` |
