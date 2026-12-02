@@ -236,7 +236,7 @@ print -r -- '{"colour":4,"icon":"shopping-cart"}' > "$notes/.scratchnstick/shopp
 before_shopping=$(mtime shopping) before_cafe=$(mtime cafe)
 expect "a note's icon shows as its badge in its colour, named for its colours, Lucide's release and its code" "$(icons milk)" "Shopping badge-shopping-cart-FFC7C7-F87F7F-1.80.0-*.svg"
 badge=$(print $cache/icons/badge-shopping-cart-FFC7C7-F87F7F-*.svg)
-expect "the badge: the icon from its button icon, in dark text colour, on the tint's square ringed in the control colour" "$(grep -c '<rect x="6" y="6" width="116" height="116" rx="26" fill="#FFC7C7" stroke="#F87F7F"' $badge) $(grep -c 'stroke="#1D1D1F"><path d="m2.05 2.05 ' $badge)" "1 1"
+expect "the badge: the icon from its button icon, in dark text colour, on New note's tile filling the badge, in the tint, ringed inside its edge in the control colour" "$(grep -c '<path transform="scale(0.125)" d="M250.5,0 [^"]*" fill="#FFC7C7" stroke="#F87F7F" stroke-width="64" clip-path="url(#tile)"/>' $badge) $(grep -c '<svg x="26" y="26" width="76" height="76" viewBox="0 0 24 24" [^>]*stroke="#1D1D1F"><path d="m2.05 2.05 ' $badge)" "1 1"
 expect "an icon change rewrites the note's quick bundle with its button icon (button and picker)" "$([[ $(mtime shopping) != $before_shopping ]] && print rewritten) $(grep -c 'lucide/shopping-cart-light.svg' $(ui shopping))" "rewritten 2"
 before_shopping=$(mtime shopping)
 icons '' >/dev/null

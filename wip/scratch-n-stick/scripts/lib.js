@@ -256,8 +256,9 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
     };
     return names
       .map((name) => ({ name, rank: own(name) ? 0 : 1 }))
-      .sort((a, b) => a.rank - b.rank || a.name.length - b.name.length || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))[0]
-      .name;
+      .sort(
+        (a, b) => a.rank - b.rank || a.name.length - b.name.length || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+      )[0].name;
   }
 
   // Whether two names are the same, whatever their Unicode normalization: an
@@ -1311,12 +1312,19 @@ function noteButtonIconFile(name, appearance) {
 // dot-<tint>-<control>-<code>.png See "What ships and what's made on demand" in
 // dev/docs/colours-and-icons.md.
 
-// The badge's look, at its size in pixels.
-const NOTE_BADGE_STYLE = { size: 128, text: "#1D1D1F", square: { inset: 6, radius: 26, ring: 4 }, icon: { inset: 30 } };
+// The badge's look, at its size in pixels: the ring's width inside the tile's
+// edge, and the icon's inset from the badge's edge.
+const NOTE_BADGE_STYLE = { size: 128, text: "#1D1D1F", ring: 4, icon: { inset: 26 } };
+
+// The badge's tile: the outline of New note's tile in dev/slate.svg, in its
+// 1024-unit viewBox, so a badge has the same size and corners as New note's
+// icon beside it. A change to one is made in the other by hand.
+const NOTE_BADGE_TILE =
+  "M250.5,0 L773.5,0 C845.7,0 881.7,3.7 914.2,10.7 C963.8,22.9 1001.1,60.2 1013.3,109.8 C1020.3,142.3 1024,178.3 1024,250.5 L1024,773.5 C1024,845.7 1020.3,881.7 1013.3,914.2 C1001.1,963.8 963.8,1001.1 914.2,1013.3 C881.7,1020.3 845.7,1024 773.5,1024 L250.5,1024 C178.3,1024 142.3,1020.3 109.8,1013.3 C60.2,1001.1 22.9,963.8 10.7,914.2 C3.7,881.7 0,845.7 0,773.5 L0,250.5 C0,178.3 3.7,142.3 10.7,109.8 C22.9,60.2 60.2,22.9 109.8,10.7 C142.3,3.7 178.3,0 250.5,0 L773.5,0 Z";
 
 // The dot's look, at its size in pixels: the dot's diameter within the square,
 // and its ring's width.
-const NOTE_DOT_STYLE = { size: 256, diameter: 168, ring: 12 };
+const NOTE_DOT_STYLE = { size: 256, diameter: 184, ring: 12 };
 
 // The icon of `note` (a note from noteStore) for its result: its badge in
 // `colour` (a palette colour, its colour from noteColour) or its dot, as an
@@ -1328,7 +1336,7 @@ function noteResultIcon(workflowFolder, note, colour, variable = workflowVariabl
 
 // The badge of the note icon named `icon` in `colour` (a palette colour), as
 // an absolute path in the cache, made first if it's missing: an SVG of the
-// icon in dark text colour on a rounded square of the colour's tint, ringed
+// icon in dark text colour on New note's tile in the colour's tint, ringed
 // in its control colour. Made from the icon's light button icon, whose file
 // holds Lucide's elements as they are.
 function noteBadgeFile(workflowFolder, icon, colour, variable = workflowVariable) {
@@ -1360,15 +1368,16 @@ function hexName(hex) {
 }
 
 // A short hash of the code that draws a badge or a dot (its function's
-// source, its style and, for a badge, how Lucide's strokes are drawn), so a
-// change to how one is drawn renames it. Worked out once per process.
+// source, its style and, for a badge, its tile and how Lucide's strokes are
+// drawn), so a change to how one is drawn renames it. Worked out once per
+// process.
 const noteDrawingHashes = {};
 
 function noteDrawingHash(kind) {
   if (!noteDrawingHashes[kind]) {
     const source =
       kind === "badge"
-        ? [noteBadgeSvg, JSON.stringify(NOTE_BADGE_STYLE), LUCIDE_STROKE]
+        ? [noteBadgeSvg, JSON.stringify(NOTE_BADGE_STYLE), NOTE_BADGE_TILE, LUCIDE_STROKE]
         : [noteDotPng, JSON.stringify(NOTE_DOT_STYLE)];
     noteDrawingHashes[kind] = textHash(source.join("\n")).slice(0, 6);
   }
@@ -1424,15 +1433,18 @@ function sweepNoteResultIcons(folder, palette) {
   }
 }
 
-// A badge's SVG text (see noteBadgeFile). `colour` is a palette colour.
+// A badge's SVG text (see noteBadgeFile). `colour` is a palette colour. The
+// tile fills the badge, so its ring is a stroke of twice the ring's width
+// clipped to the tile, keeping it inside the tile's edge.
 function noteBadgeSvg(workflowFolder, icon, colour) {
-  const { size, text, square, icon: place } = NOTE_BADGE_STYLE;
-  const side = size - 2 * square.inset;
+  const { size, text, ring, icon: place } = NOTE_BADGE_STYLE;
+  const scale = size / 1024;
   const iconSize = size - 2 * place.inset;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`,
     `<!-- Lucide's ${icon} (see the workflow's icons/lucide/LICENSE), on Scratch'n'Stick's ${colour.tint} -->`,
-    `<rect x="${square.inset}" y="${square.inset}" width="${side}" height="${side}" rx="${square.radius}" fill="${colour.tint}" stroke="${colour.control}" stroke-width="${square.ring}"/>`,
+    `<defs><clipPath id="tile"><path transform="scale(${scale})" d="${NOTE_BADGE_TILE}"/></clipPath></defs>`,
+    `<path transform="scale(${scale})" d="${NOTE_BADGE_TILE}" fill="${colour.tint}" stroke="${colour.control}" stroke-width="${(2 * ring) / scale}" clip-path="url(#tile)"/>`,
     `<svg x="${place.inset}" y="${place.inset}" width="${iconSize}" height="${iconSize}" viewBox="0 0 24 24" ${LUCIDE_STROKE} stroke="${text}">${noteButtonIconElements(workflowFolder, icon)}</svg>`,
     `</svg>`,
     "",
@@ -2309,7 +2321,12 @@ function writeNoteWindow(
 // text-rules.js), measured at `fontSize` (or the `font_size` setting's), and as
 // Preview draws it with `preview`. See "A sticky window's first size" in
 // dev/docs/window-ui.md.
-function fittedStickyWindowSize(workflowFolder, text, { fontSize = null, preview = false } = {}, variable = workflowVariable) {
+function fittedStickyWindowSize(
+  workflowFolder,
+  text,
+  { fontSize = null, preview = false } = {},
+  variable = workflowVariable,
+) {
   ObjC.import("AppKit");
   const { shortfall, textInset } = NOTE_WINDOW_LAYOUT.stickySize;
   const { size } = readNoteTemplate(workflowFolder, "window").window;
@@ -3346,7 +3363,9 @@ function isSameFile(a, b) {
   const first = fm.attributesOfItemAtPathError(a, null);
   const second = fm.attributesOfItemAtPathError(b, null);
   if (first.isNil() || second.isNil()) return false;
-  return ["NSFileSystemNumber", "NSFileSystemFileNumber"].every((key) => first.objectForKey(key).js === second.objectForKey(key).js);
+  return ["NSFileSystemNumber", "NSFileSystemFileNumber"].every(
+    (key) => first.objectForKey(key).js === second.objectForKey(key).js,
+  );
 }
 
 // ---------------------------------------------------------------------------
