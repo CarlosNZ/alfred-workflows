@@ -32,4 +32,5 @@ Run `dev/docs-examples.js install` again between shots to reset the text (ticked
 
 ### Remember
 - Screenshot on Retina display for best quality images
+- Use macOS Dark theme
 - Generic gradient blue background for the sticky note layout
