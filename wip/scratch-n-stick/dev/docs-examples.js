@@ -15,9 +15,11 @@
 // uninstall within 30 days; the date is cleared when a note is next read.
 //
 // The samples get IDs and names as the workflow gives its own notes, dated
-// AGES ago. Their IDs are recorded in MANIFEST inside PUT_ASIDE, and only
-// those notes are deleted by uninstall, with their sidecars, window bundles,
-// states and saved frames. Running install again resets the samples (to
+// AGES ago. The files in docs-examples/files/ (images the samples show) are
+// copied beside them. The notes' IDs and the files' names are recorded in
+// MANIFEST inside PUT_ASIDE, and only those notes are deleted by uninstall,
+// with their sidecars, window bundles, states and saved frames, and only
+// those files. Running install again resets the samples (to
 // their text, look and dates) and leaves everything else as it is.
 //
 // Both stop if any sticky window is open, as a window saves its note (and
@@ -64,12 +66,14 @@ function run(argv) {
   // The manifest is written before anything moves, and with each sample
   // added, so a run that fails part way can still be undone with uninstall.
   const ids = [];
-  const writeManifest = () => writeFileAtomically(manifestPath, JSON.stringify({ ids }, null, 2) + "\n");
+  const files = [];
+  const writeManifest = () => writeFileAtomically(manifestPath, JSON.stringify({ ids, files }, null, 2) + "\n");
 
   if (command === "install") {
     if (manifest) {
       lines.push("Samples already installed: resetting them");
       removeSamples(store, manifest.ids, variable, lines);
+      removeSampleFiles(store.folder, manifest.files, lines);
       writeManifest();
     } else {
       ensureFolder(aside, false);
@@ -81,9 +85,15 @@ function run(argv) {
       writeManifest();
     };
     installSamples(store, `${workflow}/dev/docs-examples`, added, lines);
+    const copied = (name) => {
+      files.push(name);
+      writeManifest();
+    };
+    installSampleFiles(store.folder, `${workflow}/dev/docs-examples/files`, copied, lines);
   } else {
     if (!manifest) return lines.concat("No samples installed: nothing to do").join("\n");
     removeSamples(store, manifest.ids, variable, lines);
+    removeSampleFiles(store.folder, manifest.files, lines);
     writeManifest();
     const made = folderNames(store.folder).filter((name) => !name.startsWith(".") && name !== PUT_ASIDE);
     if (putNotesBack(store.folder, aside, lines)) {
@@ -150,6 +160,23 @@ function installSamples(store, source, added, lines) {
     setFileDates(path, date);
     store.updateMeta(id, Object.assign(sidecar ? JSON.parse(sidecar) : {}, { created: formatLocalIsoDate(date) }));
     lines.push(`added   ${id}  ${noteSummary(text).title}`);
+  }
+}
+
+// Copies each file in `source` into the notes folder, passing its name to
+// `copied` once it's there.
+function installSampleFiles(folder, source, copied, lines) {
+  for (const name of folderNames(source).filter((n) => !n.startsWith("."))) {
+    copyFileTo(`${source}/${name}`, `${folder}/${name}`);
+    copied(name);
+    lines.push(`copied  ${name}`);
+  }
+}
+
+function removeSampleFiles(folder, names, lines) {
+  for (const name of names) {
+    if ($.NSFileManager.defaultManager.fileExistsAtPath(`${folder}/${name}`)) removeFile(`${folder}/${name}`);
+    lines.push(`deleted ${name}`);
   }
 }
 

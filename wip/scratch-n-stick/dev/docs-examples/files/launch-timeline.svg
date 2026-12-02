@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="172" viewBox="0 0 560 172" font-family="-apple-system, 'Helvetica Neue', sans-serif" font-size="13">
+  <rect width="560" height="172" rx="10" fill="#FFFFFF"/>
+  <g stroke="#E3E3E6" stroke-width="1">
+    <line x1="140.5" y1="38" x2="140.5" y2="162"/>
+    <line x1="220.5" y1="38" x2="220.5" y2="162"/>
+    <line x1="300.5" y1="38" x2="300.5" y2="162"/>
+    <line x1="380.5" y1="38" x2="380.5" y2="162"/>
+    <line x1="460.5" y1="38" x2="460.5" y2="162"/>
+    <line x1="540.5" y1="38" x2="540.5" y2="162"/>
+  </g>
+  <g fill="#86868B" font-size="11">
+    <text x="145" y="28">2 Feb</text>
+    <text x="225" y="28">9</text>
+    <text x="305" y="28">16</text>
+    <text x="385" y="28">23</text>
+    <text x="465" y="28">2 Mar</text>
+  </g>
+  <g fill="#1D1D1F">
+    <text x="16" y="62">Design sign-off</text>
+    <text x="16" y="92">User research</text>
+    <text x="16" y="122">Build</text>
+    <text x="16" y="152">Launch</text>
+  </g>
+  <rect x="141" y="50" width="205" height="16" rx="4" fill="#7D9BEB"/>
+  <rect x="300" y="80" width="126" height="16" rx="4" fill="#51BB51"/>
+  <rect x="220" y="110" width="240" height="16" rx="4" fill="#24D0E9"/>
+  <path d="M471 138 l9 10 l-9 10 l-9 -10 z" fill="#F87F7F"/>
+  <text x="486" y="152" fill="#1D1D1F" font-weight="600">3 Mar</text>
+</svg>
