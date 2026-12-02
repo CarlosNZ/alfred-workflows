@@ -2,7 +2,7 @@
 
 Developer notes. Quick scratch notes, each a Markdown file, listed in Alfred and opened in a small window: inside Alfred for a quick look or edit, or stuck to the desktop as a sticky note.
 
-This file is the overview: what the workflow does, how its parts fit together, and how to test it. The details are in topic files in [`dev/docs/`](dev/docs/), listed under [Detailed notes](#detailed-notes). The user guide, [README.md](README.md), is still to be written.
+This file is the overview: what the workflow does, how its parts fit together, and how to test it. The details are in topic files in [`dev/docs/`](dev/docs/), listed under [Detailed notes](#detailed-notes). The user guide is [README.md](README.md).
 
 ## What it does
 
@@ -190,7 +190,7 @@ Everything in `dev/` is development only (excluded from builds by `.wfignore`):
 Before the first release:
 
 - Check that `examples/.scratchnstick/` survives installing the built `.alfredworkflow`.
-- The user guide in `README.md` (with the names above, how to collapse a sticky note, that sticky notes don't float, and how notes are named: by creation time and title, following the title, with files added by hand keeping their names), then `bin/wf sync-readme scratch-n-stick`.
+- Finish the wording of the user guide in `README.md`, then `bin/wf sync-readme scratch-n-stick`.
 - Check by hand in Alfred:
   - The example notes on a fresh install: each step of the welcome note's tour does what it says, and ↩ on the three 📌💤 examples puts them on the desktop.
   - The list's reruns (every 1.5 s): no flicker in the results or their icons, the selection and the scroll position in a long list hold, and typing a query isn't disturbed. After ⎋ from a quick view, within a couple of seconds: a changed title, colour, icon, font size and mode show in the result and in the view opened from it again, an emptied note's result goes, and New note opens another new note.
