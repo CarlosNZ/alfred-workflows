@@ -2565,12 +2565,13 @@ function quickWindows(store, workflowFolder, readVariable = workflowVariable) {
 // A Script Filter result that creates a note starting with `text` (as
 // newNoteText makes it), for list.js's New note and new.js's results. ↩ opens
 // `bundle`, its quick view, and ⌘↩ sticks it, with the text as ⌘'s arg and the
-// variable `new` set; with `sticky` the two swap, and ⌘ clears `new` so it
-// doesn't carry into the quick view. ⌥ and ⌃ do nothing. See "The results list"
-// in dev/docs/results.md.
+// variables `new` and `stick` set (`stick` for the lists' Conditional, which
+// the results list's ⌘ goes through); with `sticky` the two swap, and ⌘ clears
+// `new` so it doesn't carry into the quick view. ⌥ and ⌃ do nothing. See "The
+// results list" in dev/docs/results.md.
 function newNoteResult(title, subtitle, text, bundle, { sticky = false } = {}) {
   const slate = { icon: { path: "icons/slate.png" } };
-  const stick = { arg: text, variables: { new: "1" }, icon: { path: "icons/note.png" } };
+  const stick = { arg: text, variables: { new: "1", stick: "1" }, icon: { path: "icons/note.png" } };
   return {
     title,
     subtitle,

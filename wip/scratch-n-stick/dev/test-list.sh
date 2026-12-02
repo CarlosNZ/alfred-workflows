@@ -92,6 +92,7 @@ expect "words can match in any order and place" "$(items "$notes" "black flat" |
 # list.js's whole output for a query, as Alfred reads it.
 list_json() { notes_folder=$notes alfred_workflow_data=$notes.data alfred_workflow_cache=$cache $list "$@" }
 expect_exact "the notes list reruns, with Alfred's learning off and a uid on every result" "$(list_json "" | json - '[d.rerun, d.skipknowledge, d.items.map((i) => i.uid).join(" ")]')" '[1.5,true,"new note:recent note:cafe note:shopping note:old"]'
+expect_exact "New note: ⌘ sets stick too, as the lists' Conditional routes on it" "$(list_json "" | json - 'd.items[0].mods.cmd.variables')" '{"new":"1","stick":"1"}'
 expect_exact "… and with a query that matches nothing" "$(list_json "buy bread" | json - '[d.rerun, d.skipknowledge, d.items.map((i) => i.uid).join(" ")]')" '[1.5,true,"new"]'
 expect_exact "the sticky notes list doesn't rerun, and has no uids" "$(scratchnstick_sticky_ids=cafe list_json "" stickies | json - '[d.rerun === undefined, d.skipknowledge === undefined, d.items.filter((i) => "uid" in i).length]')" '[true,true,0]'
 expect "no match: New note with the query, as a heading" "$(items "$notes" "buy  bread ")" "New note: buy  bread | Create a note with this heading | $quick/20*.alfredui |  | buy  bread | - | - | 1"
