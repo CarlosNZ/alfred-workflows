@@ -59,24 +59,32 @@ Checklister is a separate workflow, not part of SnS: SnS stays focused, the two 
 
 What it costs:
 
-- It depends on parts of SnS that are internal to it (listed below), which become an interface between the two workflows. They rarely change. SnS's developer notes should list them, so a change to SnS shows up as a change to that list.
+- It depends on parts of SnS that are internal to it, which become an interface between the two workflows. They rarely change. SnS's developer notes list them (see [What it relies on in SnS](#what-it-relies-on-in-sns)), so a change to SnS shows up as a change to that list.
 - SnS's quick view can't be opened seamlessly from here: that needs a Script Filter connected straight to SnS's Alfred UI object, inside SnS. A quick view opened while Alfred's window is hidden also closes at once. Sticky windows are fine, through the `stick` trigger.
 - An old SnS, or none, has to be handled (see [SnS versions](#sns-versions)).
 - SnS has to look for Checklister in turn, to decide whether its sticky windows check for changes on a timer (see [Live updates in SnS's sticky notes](#live-updates-in-snss-sticky-notes)).
 
 ### What it relies on in SnS
 
-- **The bundle ID**, `net.smithnz.carl.scratchnstick`, to find SnS's workflow folder and its data and cache folders.
-- **The notes folder setting**: `notes_folder` in SnS's `prefs.plist` (in SnS's workflow folder), with `~` for the home folder; blank means SnS's default, `notes/` in SnS's data folder (`~/Library/Application Support/Alfred/Workflow Data/net.smithnz.carl.scratchnstick/notes`).
-- **Note IDs and filenames**: a note is `<ID> <title>.md`, its ID a `YYYYMMDD-HHMMSS` timestamp (with `-2`, `-3`… if taken), and SnS renames the file when the title changes; a file added by hand has its whole name, without `.md`, as its ID and is never renamed. So Checklister keeps a note's ID and finds its file again for each action. Two files with one ID: the note's own file is the one named as SnS would name it, else the shorter name. New notes must follow the same rules. See SnS's [Storage](../../release/scratch-n-stick/dev/docs/storage.md#note-ids-and-filenames).
-- **Sidecars**: `.scratchnstick/<id>.json` in the notes folder. SnS's writes keep keys it doesn't know, so Checklister can add its own.
-- **Saving**: whole-text atomic saves (a hidden temporary file in the same folder, then `NSFileManager`'s `replaceItemAtURL`, which keeps the file's birth time, permissions and Finder tags), under SnS's save lock, an `flock` on `locks/save` in SnS's cache folder (`~/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/net.smithnz.carl.scratchnstick/locks/save`). Saves that skip unchanged text keep "last edited" meaningful.
-- **What counts as a task**: the same rules as SnS's Preview. A task line is a list item whose text starts `[ ] ` or `[x] ` (`NOTE_TASK_LINE` in SnS's `lib.js`), and Preview finds them with markdown-it, so a task box inside a code fence isn't one. Checklister uses the same parser so the two never disagree.
-- **The `stick` External Trigger**, with a note ID as its argument.
+SnS's developer notes list what Checklister relies on, under [Other workflows](../../release/scratch-n-stick/DEVELOPMENT.md#other-workflows). What follows from it here:
+
+- SnS renames a note's file when its title changes, so Checklister keeps a note's ID and finds its file again for each action. New notes must follow the same rules.
+- Sidecars keep keys SnS doesn't know, so Checklister can add its own.
+- Saves that skip unchanged text keep "last edited" meaningful.
+- Preview finds task boxes with markdown-it, so a task box inside a code fence isn't one. Checklister uses the same parser so the two never disagree.
 
 ### Sharing code
 
-The note store, atomic saving, the save lock, task lines and titles move out of SnS's `lib.js` into files in the repo's `shared/scripts/`, copied into both workflows by `bin/wf sync-scripts`. That's a refactor of a released workflow, so it lands in SnS first, with SnS's tests passing.
+The rules Checklister and SnS must agree on exactly live in files in the repo's `shared/scripts/`, copied into both workflows by `bin/wf sync-scripts`:
+
+- Note IDs and filenames, and finding a note's file: `formatNoteId`, `isNoteId`, `noteIdFromFileName`, `noteFileName`, and which file is the note's when two share an ID.
+- Atomic saving and the save lock.
+- Task lines: `NOTE_TASK_LINE`, `toggleNoteTask`, and markdown-it's task rule, which is inside SnS's `ui/view.js` with the View page's code.
+- Titles (`noteSummary` and its Markdown cleaning), if Checklister names lists as SnS does.
+
+Finding the notes folder isn't shared, as Checklister finds it differently (see [Finding the notes folder](#finding-the-notes-folder)), nor is the rest of SnS's note store (trash, the sidecar sweep, the examples) or anything about windows.
+
+Each piece moves out of SnS's `lib.js` when Checklister first needs it, so the boundary follows what Checklister actually uses. A shared file has to run on its own in either workflow: SnS's `noteStore` reaches its notes folder and save lock through SnS's workflow variables, so those become arguments. SnS loads the new file beside `lib.js` with `loadLib`, and each move lands with SnS's `dev/test-storage.sh` and `dev/test-list.sh` passing, as SnS is live in Alfred. Users never see the move, as each workflow ships its own copy, so it doesn't affect the minimum SnS version.
 
 ### Finding the notes folder
 
@@ -90,18 +98,11 @@ The folder can change under someone: lists made in Checklister's own folder befo
 
 ### SnS versions
 
-If the installed SnS is older than the first version with the features Checklister needs (below), Checklister shows a warning with a link to download the latest. A linked development copy of SnS has no `version` in its `info.plist`; that's taken as compatible. An older SnS doesn't break anything outright, but its sticky windows don't update, and one in Edit can save over a change made here.
+If the installed SnS is older than the first version with the features Checklister needs, its handling of changes made elsewhere (see [Live updates in SnS's sticky notes](#live-updates-in-snss-sticky-notes)), Checklister shows a warning with a link to download the latest. A linked development copy of SnS has no `version` in its `info.plist`; that's taken as compatible. An older SnS doesn't break anything outright, but its sticky windows don't update, and one in Edit can save over a change made here.
 
 ## Live updates in SnS's sticky notes
 
 SnS's windows handle a note changed elsewhere, with no signal from Checklister: every save checks the file first and, if it changed, asks in a bar whether to keep the saved copy or the window's text; and while Checklister is installed (SnS looks for its bundle ID, `net.smithnz.carl.checklister`), sticky windows get a 5-second pulse that shows a change made here, or closes the window when its note is deleted. See SnS's [Changes made elsewhere](../../release/scratch-n-stick/dev/docs/windows.md#changes-made-elsewhere).
-
-### Work in SnS first
-
-1. The shared storage scripts (see [Sharing code](#sharing-code)).
-2. A section in SnS's developer notes listing what Checklister relies on.
-
-Released, with SnS's handling of changes made elsewhere, as the minimum SnS version for Checklister.
 
 ## Open questions
 

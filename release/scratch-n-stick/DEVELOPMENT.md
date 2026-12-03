@@ -111,6 +111,21 @@ function loadLib(argv, relativePath) {
 - All functions share one namespace, so `lib.js` names them for what they do (`noteSummary`, not `summary`), and a script mustn't define a function with the same name.
 - `lib.js` and `text-rules.js` mustn't use regular expression lookbehind (`(?<=…)`, `(?<!…)`): macOS 12's JavaScriptCore can't parse it, and the whole file fails to load.
 
+### Other workflows
+
+[Checklister](../../wip/checklister/DESIGN.md) ticks, adds and deletes task items in SnS's notes from Alfred's results, so these parts of SnS are an interface to it. A change to any of them needs a matching change in Checklister, and the copies of Checklister people have installed still expect the old behaviour. Moving one into the repo's shared scripts keeps the two workflows' code the same, but not the installed copies, so it stays on this list.
+
+- The bundle ID, `net.smithnz.carl.scratchnstick`, by which Checklister finds SnS's workflow, data and cache folders.
+- The `notes_folder` setting in `prefs.plist`, which may start with `~` for the home folder, and the default notes folder when it's blank (see [The notes folder](dev/docs/storage.md#the-notes-folder)).
+- Note IDs and filenames, including which file is a note's when two share an ID (see [Note IDs and filenames](dev/docs/storage.md#note-ids-and-filenames)).
+- Sidecars keeping keys SnS doesn't know (see [Metadata sidecars](dev/docs/storage.md#metadata-sidecars)).
+- Saves that replace the file whole, and the save lock, `locks/save` in the cache folder (see [Saving](dev/docs/storage.md#saving)).
+- What counts as a task box: `NOTE_TASK_LINE`, and `ui/view.js`'s markdown-it rule (see [Ticking task boxes](dev/docs/view-mode.md#ticking-task-boxes)).
+- The `stick` External Trigger, whose argument is a note ID (see [The routes](dev/docs/windows.md#the-routes)).
+- The `version` in `info.plist`, which Checklister compares with the first SnS version it works with.
+
+In turn, SnS looks for Checklister's bundle ID, `net.smithnz.carl.checklister` (`CHECKLISTER_BUNDLE_ID`), to give sticky windows a pulse, and the pulse notices Checklister's saves because they replace the file, changing its inode (see [Changes made elsewhere](dev/docs/windows.md#changes-made-elsewhere)).
+
 ## Configuration
 
 User Configuration (saved in the gitignored `prefs.plist`):
