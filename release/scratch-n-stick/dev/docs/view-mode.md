@@ -23,13 +23,13 @@ Every address markdown-it reads (inline links and images, reference definitions,
 
 A bare `file:///…` isn't made a link (linkify only knows web and mail schemes), and raw HTML `<img>` stays escaped. Relative paths to files inside the notes folder survive moving the folder whole; a `../` path breaks then, and `~/` and absolute paths don't. Copy as Rich Text calls `noteMarkdown` without bases, so its relative and `~/` addresses stay as written.
 
-Task lists are a core rule of our own, `noteTaskRule` in `ui/view.js` (after `inline`): a list item whose paragraph starts `[ ] ` or `[x] ` gets an `<input type="checkbox" data-line="N">`.
+Task lists are a core rule of our own, `noteTaskRule` (after `inline`): a list item whose paragraph starts `[ ] ` or `[x] ` gets an `<input type="checkbox" data-line="N">`. It's in `scripts/note-tasks.js`, a copy of the repo's shared script, with `noteTaskParser`, which sets up markdown-it with the options above and the rule; `noteMarkdown` in `ui/view.js` starts from it. Checklister finds task boxes with the same parser, as the options decide which lines are list items (with raw HTML allowed, an HTML block takes in the lines after it), so the two always agree.
 
 markdown-it also runs in JXA (12 ms to load, 9 ms to render), which Copy as Rich Text uses, but rendering ahead of time doesn't show the page any sooner, so the page renders the note itself.
 
 ## The page
 
-The page is `view.html` in the note's bundle, written by `notePageHtml` in `lib.js` from `ui/view.html` with `ui/view.js` inlined, so a changed script is never read from WebKit's cache. It loads:
+The page is `view.html` in the note's bundle, written by `notePageHtml` in `lib.js` from `ui/view.html` with `scripts/note-tasks.js` and `ui/view.js` inlined, so a changed script is never read from WebKit's cache. It loads:
 
 - markdown-it from the workflow folder by its absolute `file://` path;
 - in a quick view, the theme stylesheet (`noteThemePath()`), with a `?t=` that changes every time, so a changed theme is never cached;
@@ -54,7 +54,7 @@ The `changed` action is `scripts/changed.sh`, zsh rather than JXA, as Alfred wai
 
 ## Ticking task boxes
 
-`window.js tick` ticks the box only if the note still has the hash the page was built from (`textHash`) and the line is still a task box in the other state (`toggleNoteTask` in `lib.js`), then saves the note. Otherwise it rewrites `note.js` and reloads the page with the note as it is, so a tick can't act on a stale page. A task's line is a list item whose text starts `[ ] ` or `[x] `, with any indent, bullet or number, and `>` quote markers before it (`NOTE_TASK_LINE`). A tick takes about 5 ms in the script.
+`window.js tick` ticks the box only if the note still has the hash the page was built from (`textHash`) and the line is still a task box in the other state (`toggleNoteTask` in `scripts/note-tasks.js`), then saves the note. Otherwise it rewrites `note.js` and reloads the page with the note as it is, so a tick can't act on a stale page. A task's line is a list item whose text starts `[ ] ` or `[x] `, with any indent, bullet or number, and `>` quote markers before it (`noteTaskLine`). A tick takes about 5 ms in the script.
 
 ## Switching mode
 

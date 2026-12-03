@@ -2512,6 +2512,7 @@ const NOTE_WINDOW_SOURCES = [
   "ui/keyhints.json",
   "ui/view.html",
   "ui/view.js",
+  "scripts/note-tasks.js",
   "scripts/lib.js",
   "scripts/text-rules.js",
 ];
@@ -2685,8 +2686,8 @@ function textHash(text) {
 // The note's page
 //
 // View mode is a web view of the bundle's view.html, built from ui/view.html
-// with ui/view.js inlined, with the note from note.js beside it. See "The page"
-// in dev/docs/view-mode.md.
+// with scripts/note-tasks.js and ui/view.js inlined, with the note from note.js
+// beside it. See "The page" in dev/docs/view-mode.md.
 
 const MARKDOWN_IT = "vendor/markdown-it/markdown-it.umd.min.js";
 
@@ -2695,17 +2696,21 @@ const MARKDOWN_IT = "vendor/markdown-it/markdown-it.umd.min.js";
 // page uses it when its own URL has no ?v=).
 function notePageHtml({ workflowFolder, form, noteVersion }, variable = workflowVariable) {
   const template = readText(`${workflowFolder}/ui/view.html`);
-  const script = readText(`${workflowFolder}/ui/view.js`);
-  if (template === null || script === null) throw new Error(`Can't read ${workflowFolder}/ui/view.html or view.js`);
-  if (/<\/script/i.test(script))
-    throw new Error("ui/view.js can't contain </script, as it's inlined in a <script> element");
+  const scripts = { taskScript: "scripts/note-tasks.js", pageScript: "ui/view.js" };
+  if (template === null) throw new Error(`Can't read ${workflowFolder}/ui/view.html`);
+  for (const [name, path] of Object.entries(scripts)) {
+    const script = readText(`${workflowFolder}/${path}`);
+    if (script === null) throw new Error(`Can't read ${workflowFolder}/${path}`);
+    if (/<\/script/i.test(script)) throw new Error(`${path} can't contain </script, as it's inlined in a <script> element`);
+    scripts[name] = script;
+  }
   const theme = form === "quick" ? fileUrl(noteThemePath(variable)) : null;
   const values = {
     form,
     markdownIt: escapeHtml(fileUrl(`${workflowFolder}/${MARKDOWN_IT}`)),
     themeStylesheet: JSON.stringify(theme).replace(/</g, "\\u003c"),
     noteVersion,
-    pageScript: script,
+    ...scripts,
   };
   // One pass, so nothing in a value is taken for a token.
   return template.replace(/@(\w+)@/g, (token, name) => {
@@ -2764,8 +2769,8 @@ function writeNotePage(id, form, text, variable = workflowVariable) {
 // ---------------------------------------------------------------------------
 // Rich text: Copy as Rich Text in the actions menu
 //
-// A note's text rendered as the View page renders it, with markdown-it and
-// ui/view.js's rule for task boxes, loaded here as the tests load them. The
+// A note's text rendered as the View page renders it, with markdown-it,
+// scripts/note-tasks.js and ui/view.js, loaded here as the tests load them. The
 // task boxes become ☐ and ☑, as rich text has no checkboxes, and the page is
 // set in the system font at 13 pt, like a note, so pasted text looks like it.
 
@@ -2774,7 +2779,7 @@ let noteMarkdownRenderer = null;
 // `text` (Markdown) as a whole HTML document, for rich text.
 function noteRichHtml(workflowFolder, text) {
   if (!noteMarkdownRenderer) {
-    for (const path of [`${workflowFolder}/${MARKDOWN_IT}`, `${workflowFolder}/ui/view.js`]) {
+    for (const path of [MARKDOWN_IT, "scripts/note-tasks.js", "ui/view.js"].map((file) => `${workflowFolder}/${file}`)) {
       const source = readText(path);
       if (source === null) throw new Error(`Can't read ${path}`);
       (0, eval)(source);
@@ -2828,22 +2833,6 @@ function copyNoteAsMarkdownText(text) {
   const pasteboard = $.NSPasteboard.generalPasteboard;
   pasteboard.clearContents;
   pasteboard.setStringForType($(text), $.NSPasteboardTypeString);
-}
-
-// A task box's line in a note: optional block quote markers and indent, a
-// bullet or number, then the box. markdown-it's own rule for a task (in
-// ui/view.js) is stricter, so a line the page ticks always matches.
-const NOTE_TASK_LINE = /^((?:[ \t]*>)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\][ \t])/;
-
-// The note's `text` with the task box on line `line` (counting from 0)
-// ticked (`done` true) or unticked, or null if that line isn't a task box in
-// the other state.
-function toggleNoteTask(text, line, done) {
-  const lines = text.split("\n");
-  const match = Number.isInteger(line) && line >= 0 && line < lines.length ? NOTE_TASK_LINE.exec(lines[line]) : null;
-  if (!match || (match[2] !== " ") === done) return null;
-  lines[line] = `${match[1]}${done ? "x" : " "}${match[3]}${lines[line].slice(match[0].length)}`;
-  return lines.join("\n");
 }
 
 // The theme stylesheet: <cache>/theme.css, linked by every quick view's page,

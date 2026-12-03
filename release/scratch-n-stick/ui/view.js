@@ -18,23 +18,23 @@
 //
 // <n> counts the page's messages, so that each one changes the URL.
 //
-// Only function declarations at the top level: dev/test-window.sh loads this
-// file in JXA, without a document, to test the task rule.
+// Only function declarations at the top level: Copy as Rich Text
+// (noteRichHtml in lib.js) and dev/test-window.sh load this file in JXA,
+// without a document, for noteMarkdown.
 
-// A markdown-it renderer for notes: CommonMark with tables and strikethrough,
-// raw HTML escaped, bare URLs as links, file: URLs allowed, and task boxes.
-// With `bases` (see noteResolvedAddress), relative and "~/" addresses are
+// A markdown-it renderer for notes: the parser with task boxes from
+// scripts/note-tasks.js (inlined before this), with file: URLs allowed and,
+// with `bases` (see noteResolvedAddress), relative and "~/" addresses
 // resolved against them. Every address markdown-it reads goes through
 // normalizeLink and then validateLink, so these two are the only places
 // addresses are changed or refused.
 function noteMarkdown(markdownit, bases) {
-  const md = markdownit({ html: false, linkify: true, typographer: false });
+  const md = noteTaskParser(markdownit);
   md.validateLink = noteLinkAllowed;
   if (bases) {
     const normalise = md.normalizeLink;
     md.normalizeLink = (url) => noteResolvedAddress(normalise(url), bases);
   }
-  md.core.ruler.after("inline", "note_tasks", noteTaskRule);
   return md;
 }
 
@@ -58,27 +58,6 @@ function noteResolvedAddress(address, bases) {
   if (!address || /^[a-z][a-z0-9+.-]*:/i.test(address) || /^[#/]/.test(address)) return address;
   if (address.startsWith("~/")) return bases.home + address.slice(2);
   return bases.folder + address;
-}
-
-// A core rule, after `inline`: a list item whose paragraph starts with "[ ] ",
-// "[x] " or "[X] " gets a checkbox in place of that, carrying the paragraph's
-// first source line (`map`), which is the line window.js ticks.
-function noteTaskRule(state) {
-  const tokens = state.tokens;
-  for (let i = 2; i < tokens.length; i++) {
-    const inline = tokens[i];
-    if (inline.type !== "inline" || tokens[i - 1].type !== "paragraph_open" || tokens[i - 2].type !== "list_item_open")
-      continue;
-    const match = /^\[([ xX])\] /.exec(inline.content);
-    const first = inline.children && inline.children[0];
-    if (!match || !inline.map || !first || first.type !== "text" || !first.content.startsWith(match[0])) continue;
-    const done = match[1] !== " ";
-    first.content = first.content.slice(match[0].length);
-    const box = new state.Token("html_inline", "", 0);
-    box.content = `<input type="checkbox" data-line="${inline.map[0]}"${done ? " checked" : ""}>`;
-    inline.children.unshift(box);
-    tokens[i - 2].attrJoin("class", done ? "task done" : "task");
-  }
 }
 
 // Gives the page the note's font size and, when sticky, its colour, from

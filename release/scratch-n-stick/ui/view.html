@@ -5,7 +5,7 @@
 <!--
   A note's page: its View mode, in the window's web view. lib.js writes it into
   the note's window bundle (notePageHtml), filling in the @…@ tokens and
-  inlining view.js. The note's text comes from note.js beside it, loaded as
+  inlining scripts/note-tasks.js and view.js. The note's text comes from note.js beside it, loaded as
   note.js?v=…, since WebKit keeps a script it has loaded under the same URL.
   See dev/docs/view-mode.md.
 
@@ -87,6 +87,9 @@
     if (theme) document.write(`<link rel="stylesheet" href="${theme}?t=${Date.now()}">`);
     document.write(`<script src="note.js${location.search || "?v=@noteVersion@"}"><\/script>`);
   })();
+</script>
+<script>
+@taskScript@
 </script>
 <script>
 @pageScript@

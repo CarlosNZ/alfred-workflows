@@ -133,7 +133,7 @@ The rules Checklister and SnS must agree on exactly live in files in the repo's 
 
 - Note IDs and filenames, and finding a note's file: `formatNoteId`, `isNoteId`, `noteIdFromFileName`, `noteFileName`, and which file is the note's when two share an ID.
 - Atomic saving and the save lock.
-- Task lines: `NOTE_TASK_LINE`, `toggleNoteTask`, and markdown-it's task rule, which is inside SnS's `ui/view.js` with the View page's code.
+- Task boxes: `note-tasks.js`, with `noteTaskParser` (markdown-it with Preview's options and the task rule), `noteTaskLine` and `toggleNoteTask`.
 - Titles (`noteSummary` and its Markdown cleaning), if Checklister names lists as SnS does.
 
 Finding the notes folder isn't shared, as Checklister finds it differently (see [Finding the notes folder](#finding-the-notes-folder)), nor is the rest of SnS's note store (trash, the sidecar sweep, the examples) or anything about windows.
@@ -171,7 +171,7 @@ Turning a note into results is kept apart from everything else, as it will chang
 Around them:
 
 - `scripts/lib.js`: finding the notes folder, reading the notes, `state.json`, and saving under the save lock.
-- `scripts/filter.sh` and `filter.js`: both Script Filters, `filter.sh lists` and `filter.sh tasks`. The zsh wrapper prints the last output again while its key is unchanged: the mode, the variables `list` and `order`, the query, the modification times of the notes folder and its newest note, and the undo row. Otherwise `filter.js` runs, marks any new checklists, and prints the results with the variables (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). For `checklists` it parses only the notes that are marked or have a line matching `NOTE_TASK_LINE`; for `tasks`, only the one note.
+- `scripts/filter.sh` and `filter.js`: both Script Filters, `filter.sh lists` and `filter.sh tasks`. The zsh wrapper prints the last output again while its key is unchanged: the mode, the variables `list` and `order`, the query, the modification times of the notes folder and its newest note, and the undo row. Otherwise `filter.js` runs, marks any new checklists, and prints the results with the variables (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). For `checklists` it parses only the notes that are marked or have a line matching `noteTaskLine()`; for `tasks`, only the one note.
 - `scripts/action.js <verb>`: ↩, ⌥↩ and the other actions. Its argument is JSON naming the note's ID and the item's `uid` and text. It finds the note's file from the ID and the item from its `uid`, does nothing if the item has gone or changed, applies the edit and saves under the save lock. A delete keeps what it removed in the cache, for the undo row.
 - The shared copies (see [Sharing code](#sharing-code)), and markdown-it in `vendor/`.
 - `info.plist`: the two keywords' Script Filters (external scripts, `filter.sh`), with `checklists` connected to `tasks`; in `tasks`, a Run Script on a `vitoclose` connection for ↩ and another for ⌥↩; for ⌘↩ in `checklists`, a Call External Trigger aimed at SnS's `stick`; and the `mark` External Trigger.
@@ -188,7 +188,7 @@ Measured on an M4 Pro, warm, for a whole `checklists` run (`osascript` included)
 | 500 | 0.35 s |
 | 2,000 | 1.3 s (1.9 s cold) |
 
-Loading markdown-it takes about 5 ms; parsing a note about 0.6 ms; checking every note against `NOTE_TASK_LINE` first, under 10 ms for 2,000, and it halves the parsing. So no cache of parsed notes to start with. If `checklists` is slow on an older Mac with a large folder, step 4 can add one, keyed by each note's modification time.
+Loading markdown-it takes about 5 ms; parsing a note about 0.6 ms; checking every note against `noteTaskLine()` first, under 10 ms for 2,000, and it halves the parsing. So no cache of parsed notes to start with. If `checklists` is slow on an older Mac with a large folder, step 4 can add one, keyed by each note's modification time.
 
 ### Testing in Alfred
 
@@ -199,7 +199,7 @@ Temporary objects in Checklister's `info.plist` show what Alfred does, with noth
 ### Starting point
 
 - `wip/checklister/` has this file and a skeleton `info.plist` (bundle ID `net.smithnz.carl.checklister`, no objects), linked in Alfred.
-- Nothing has been moved into `shared/scripts/` yet. In SnS: `NOTE_TASK_LINE` and `toggleNoteTask` are in `scripts/lib.js`, and the task rule is `noteTaskRule` in `ui/view.js`, which `dev/test-window.sh` loads in JXA to test it. Note IDs and filenames are `formatNoteId`, `isNoteId`, `noteIdFromFileName`, `isPrefixedNoteId` and `noteFileName` in `lib.js`, and finding a note's file is `fileNamesFor`, `fileNameFor` and `ownerName` inside `noteStore`. Saving is `noteStore`'s `save` with `writeFileAtomically`, `saveLockPath`, `takeFileLock`, `releaseFileLock` and `withFileLock`. markdown-it is in SnS's `vendor/markdown-it/`, with its `LICENSE` and `VERSION`; Checklister vendors the same version.
+- `shared/scripts/note-tasks.js` has the task code, which SnS's `window.js` loads and its Preview page inlines, tested by `shared/test/note-tasks.sh`. Nothing else has been moved yet. In SnS: note IDs and filenames are `formatNoteId`, `isNoteId`, `noteIdFromFileName`, `isPrefixedNoteId` and `noteFileName` in `lib.js`, and finding a note's file is `fileNamesFor`, `fileNameFor` and `ownerName` inside `noteStore`. Saving is `noteStore`'s `save` with `writeFileAtomically`, `saveLockPath`, `takeFileLock`, `releaseFileLock` and `withFileLock`. markdown-it is in SnS's `vendor/markdown-it/`, with its `LICENSE` and `VERSION`; Checklister vendors the same version.
 - SnS's tests, which pass before each move and after it: `dev/test-storage.sh`, `dev/test-list.sh` and `dev/test-window.sh`.
 - SnS loads its scripts with `loadLib` (see SnS's [Loading lib.js](../../release/scratch-n-stick/DEVELOPMENT.md#loading-libjs)); Checklister does the same.
 
@@ -207,7 +207,7 @@ Temporary objects in Checklister's `info.plist` show what Alfred does, with noth
 
 Each step is one change for review, with its tests passing, and isn't committed until it's been reviewed.
 
-1. **The model.** Move `NOTE_TASK_LINE`, `toggleNoteTask` and `noteTaskRule` into `shared/scripts/`, with SnS loading them (`view.js` is inlined into the View page by `notePageHtml`, so the page inlines the task rule's file too). Then `model.js`, `dev/fixtures/` and `dev/test-results.sh` for it.
+1. **The model.** Move the task code into `shared/scripts/note-tasks.js`, with SnS loading it (done). Then `model.js`, `dev/fixtures/` and `dev/test-results.sh` for it.
 2. **The results.** Move note IDs and filenames, and finding a note's file, into `shared/scripts/`. Then `results.js`, `lib.js` (the notes folder: Checklister's setting, else SnS's, else its own; `state.json` with the automatic marks) and `filter.js`, called directly by the Script Filters for now: both keywords, the chaining with `list` and the empty `arg`, the order kept in `order`, filtering, and the Add row. Fixtures for the results.
 3. **The actions.** Move atomic saving and the save lock into `shared/scripts/`. Then `edits.js` and `action.js`: toggle, delete and add on `vitoclose` connections. Check ↩ ↓ ↩ and ⌥↩ in Alfred.
 4. **The rerun.** `filter.sh` and its cached output, with a 0.2 s rerun, measuring a run with nothing changed and one after a change.

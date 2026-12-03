@@ -107,6 +107,7 @@ To give a workflow a shared option, add an item with its variable in Alfred (any
 A script that several workflows use lives in `shared/scripts/`, and each workflow that uses it keeps a copy, wherever it keeps its scripts, so builds stay self-contained. Any file in a workflow with the same name as a shared script is a copy of it. Tests of the shared scripts are in `shared/test/`, and notes on how they work in `shared/docs/`.
 
 - `place-window.sh` and `place-window.js` put an Alfred UI window back on the screen it was left on; see [Window positions](shared/docs/window-positions.md). Used by Now Playing, World Clock Cities and Scratch'n'Stick.
+- `note-tasks.js` says which lines of a Markdown note are task boxes, with markdown-it, and ticks one, so Scratch'n'Stick's Preview and Checklister always agree; see Scratch'n'Stick's [Ticking task boxes](release/scratch-n-stick/dev/docs/view-mode.md#ticking-task-boxes). Its tests use Scratch'n'Stick's vendored markdown-it.
 
 To change a shared script, edit it in `shared/scripts/` and run `bin/wf sync-scripts`, which copies it, with its permissions, over every copy (`wf build` and `wf release` do this too). An edit to a workflow's copy is undone by the next sync. The pre-commit hook blocks a commit where any copy differs from the shared one. To give a workflow a shared script, copy it into the workflow's scripts folder.
 

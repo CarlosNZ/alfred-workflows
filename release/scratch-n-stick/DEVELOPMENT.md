@@ -53,6 +53,7 @@ All JXA unless noted.
 |---|---|
 | `scripts/lib.js` | Shared code, loaded by every script: configuration, the notes folder and a change of it, the note store, sidecars, titles and previews, the palette, icons and images, building and writing window bundles, the page, window state, and sticky windows. Its section comments link to the topic files. |
 | `scripts/text-rules.js` | The hand-tuned rules about a note's text, loaded beside `lib.js`: a new note's heading (`newNoteText`), a sticky window's first size (`fittedNoteSize`), and splitting a one-line note into title and preview (`splitTitleLine`), with their tuning as constants at the top. Uses nothing from `lib.js`. |
+| `scripts/note-tasks.js` | Task boxes: markdown-it set up with Preview's options and the task rule (`noteTaskParser`), a task's line (`noteTaskLine`) and ticking it (`toggleNoteTask`). Loaded by `window.js`, and inlined into Preview's page. A copy of the repo's shared script, used by Checklister too: edit it in `shared/scripts/` (see [Shared scripts](../../README.md#shared-scripts)). |
 | `scripts/list.js` | The results list's Script Filter; writes each note's quick bundle when out of date, and the theme stylesheet. With `stickies`, the sticky notes list. |
 | `scripts/new.js` | The new-note keywords' Script Filter (`sticky` for `newsticky`), writing each result's quick bundle first. |
 | `scripts/open.js` | `stick`: sticks a note (writes its sticky bundle, or brings its live window to the front). `quick`: writes a quick bundle, for the New scratch note Universal Action. |
@@ -119,7 +120,7 @@ function loadLib(argv, relativePath) {
 - The `notes_folder` setting in `prefs.plist`, which may start with `~` for the home folder, and the default notes folder when it's blank (see [The notes folder](dev/docs/storage.md#the-notes-folder)).
 - Note IDs and filenames, including which file is a note's when two share an ID (see [Note IDs and filenames](dev/docs/storage.md#note-ids-and-filenames)).
 - Saves that replace the file whole, and the save lock, `locks/save` in the cache folder (see [Saving](dev/docs/storage.md#saving)).
-- What counts as a task box: `NOTE_TASK_LINE`, and `ui/view.js`'s markdown-it rule (see [Ticking task boxes](dev/docs/view-mode.md#ticking-task-boxes)).
+- What counts as a task box: `scripts/note-tasks.js` (see [Ticking task boxes](dev/docs/view-mode.md#ticking-task-boxes)).
 - The `stick` External Trigger, whose argument is a note ID (see [The routes](dev/docs/windows.md#the-routes)).
 - The `version` in `info.plist`, which Checklister compares with the first SnS version it works with.
 
@@ -167,9 +168,9 @@ Run from anywhere; each uses temporary folders from `mktemp`, deleted afterwards
 |---|---|
 | `dev/test-storage.sh` | Everything in [Storage](dev/docs/storage.md) (with `dev/test-storage.js`), loading `lib.js`, titles and previews, and `fittedNoteSize`. The Trash case trashes only a note it made; `SKIP_TRASH=1` skips it. |
 | `dev/test-list.sh` | `list.js` and `new.js`: both lists, searching, result icons, the quick bundles and the theme stylesheet, the palette, macOS 12, Reopen sticky notes (from state files written by hand), the example notes' first run, and the new-note keywords (from a private pasteboard, not the clipboard). Sticky windows are given in `scratchnstick_sticky_ids`, as it can't open any. |
-| `dev/test-window.sh` | `open.js`, `window.js`, `changed.sh`, `picker.sh`, `pulse.sh` and `forget.sh` (with a 1 s grace): bundles and templates in both forms and modes, every window action, changes made elsewhere (against a scratch Alfred preferences folder, with and without Checklister), macOS 12's windows, a new sticky note's size, saved window frames, and the page's task rule and addresses, run in JXA with the vendored markdown-it. |
+| `dev/test-window.sh` | `open.js`, `window.js`, `changed.sh`, `picker.sh`, `pulse.sh` and `forget.sh` (with a 1 s grace): bundles and templates in both forms and modes, every window action, changes made elsewhere (against a scratch Alfred preferences folder, with and without Checklister), macOS 12's windows, a new sticky note's size, saved window frames, and the page's renderer and addresses, run in JXA with the vendored markdown-it. |
 
-Run the three after any change to `lib.js`, the templates or a script. `dev/test-window.sh` checks the drop-downs' sizes, so update it with `NOTE_WINDOW_LAYOUT`.
+Run the three after any change to `lib.js`, the templates or a script, and the repo's `shared/test/note-tasks.sh` too after a change to `note-tasks.js`, which tests the task rule itself. `dev/test-window.sh` checks the drop-downs' sizes, so update it with `NOTE_WINDOW_LAYOUT`.
 
 ### Testing in Alfred
 
