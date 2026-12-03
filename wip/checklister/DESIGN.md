@@ -1,6 +1,6 @@
 # Checklister: design
 
-Design notes for Checklister, an Alfred workflow for using the checklists (`- [ ]` task lists) in Markdown notes from Alfred's results with the keyboard alone. It is a companion to [Scratch'n'Stick](../../release/scratch-n-stick/DEVELOPMENT.md) (SnS): its checklists are SnS notes, and SnS's sticky notes show changes made here. This file records what has been decided and found so far; anything not settled is under [Open questions](#open-questions). Once the workflow is built, the parts that describe it move into its `DEVELOPMENT.md`.
+Design notes for Checklister, an Alfred workflow for using the checklists (`- [ ]` task lists) in Markdown notes from Alfred's results with the keyboard alone. It is a companion to [Scratch'n'Stick](../../release/scratch-n-stick/DEVELOPMENT.md) (SnS): its checklists are SnS notes, and SnS's sticky notes show changes made here. This file records what has been decided and found so far; anything not settled is under [Open questions](#open-questions). Once the workflow is built, the parts that describe it move into its `DEVELOPMENT.md`. To start building, read it through, then follow the [Build plan](#build-plan).
 
 ## Goal
 
@@ -8,20 +8,59 @@ Ticking, adding and deleting checklist items should take as few steps as possibl
 
 ## What it does
 
-- **`check`** lists the notes that contain task items, with a count of done items in the subtitle (for example "3 of 7 done"). Choosing one shows its items as results.
-- **Its items**, one result per task:
+- **`checklists`** lists the checklists (see [Which notes are checklists](#which-notes-are-checklists)), most recently edited first, with a count of done items in the subtitle (for example "3 of 7 done"). Choosing one opens its tasks (see [Choosing a list](#choosing-a-list)).
+- **`tasks`** shows a list's tasks: the one chosen in `checklists`, or typed on its own, the most recently edited checklist. One result per task (see [Nested items and headings](#nested-items-and-headings)):
   - ↩ ticks the item, or unticks one that's done.
-  - ⌥↩ deletes the item from the note.
-  - **Add item** comes from the query: text that matches no item puts **Add "\<text>"** first, as SnS's "New note: \<query>" does, so `todo buy milk ↩` adds in one step. A separate stacked text input for adding isn't needed.
-- **A primary list** opens straight from its own keyword (`todo`, say), skipping the choice of list.
+  - ⌥↩ deletes the item from the note, with its nested items and continuation lines (the range markdown-it gives the list item). The ⌥ subtitle says when there's more than the one line ("Delete, with 2 nested items"), and undo covers mistakes. Deleting only the line and outdenting the children would be more surprising and harder to undo.
+  - **Add item** comes from the query: text that matches no item puts **Add "\<text>"** first, as SnS's "New note: \<query>" does, so `tasks buy milk ↩` adds in one step. A separate stacked text input for adding isn't needed. The new item goes after the last task in the note, at the top level, with that task's indent and bullet; in an empty checklist, at the end of the note.
 - **Open sticky notes** of a changed note show the change, through SnS (see [Live updates in SnS's sticky notes](#live-updates-in-snss-sticky-notes)).
+
+### Choosing a list
+
+The two keywords are two Script Filters, with `checklists` connected straight to `tasks`. ↩ on a list passes its note ID as the result's variable `list`, and the result's `arg` is empty, so `tasks` opens with an empty query for filtering the tasks. `tasks` copies `list` into its own top-level `variables`, as the result's variable is gone after the first action (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). Without `list`, `tasks` takes the most recently edited checklist, by any edit, so `tasks` alone reaches the list in use.
+
+- The list is passed by ID, so two lists with one title, or a title edited while the list is open, don't matter.
+- From `tasks`, Esc closes Alfred and ⌫ doesn't go back to the lists; another list means typing `checklists` again.
+
+### Which notes are checklists
+
+A note becomes a checklist the first time Checklister finds a task box in it, and stays one with every task removed, so a daily list that's cleared out isn't lost. A checklist with no tasks stays in `checklists`, with the subtitle "No items", and opening it shows only the Add row. SnS's welcome note, a tour of task boxes, is one.
+
+**Marking by hand**: "Mark as checklist" and "Not a checklist" are actions in both Checklister and SnS's Actions menu, so a note that's often edited and happens to have a task box needn't keep coming up in `tasks`. "Not a checklist" is remembered too, or the automatic marking would bring the note back; "Mark as checklist" also starts a list in a note with no tasks yet. Checklister owns the marks: SnS sets one through a Checklister External Trigger (`mark`, with the note ID and on or off), and reads the current mark to offer the right action, showing both only while Checklister is installed. In Checklister the action is on a list in `checklists`; a note marked as not a checklist isn't listed there, so SnS's menu is where it's marked again.
+
+The marks are kept in Checklister's own `state.json` in its data folder, by note ID, rather than in SnS's sidecars:
+
+- Checklister never writes SnS's files. SnS's `updateMeta` reads, merges and writes a sidecar without the save lock, so a write from here at the moment a sticky window records its mode would lose one of the two.
+- It works the same for notes folders that aren't SnS's, where there are no sidecars.
+- It follows a change of notes folder, being keyed by ID.
+- The cost: it's per Mac. An automatic mark rebuilds itself, so it matters only for a list emptied before another Mac's Checklister first saw it. A mark set by hand doesn't follow the notes to another Mac, which is more noticeable (see [Open questions](#open-questions)). IDs of deleted notes stay in the file, a few bytes each.
+
+### Nested items and headings
+
+```markdown
+## Travel
+- [ ] Trip
+  - [ ] Book flights
+  - [x] Pack
+    Remember the adaptor
+- [ ] Shop
+  - milk
+```
+
+- Every task box is a result, in a flat list. A nested item's subtitle shows its parent's text, so it keeps its context when the query has filtered the parent out. Bullets without a box (`- milk`) and continuation lines aren't results; they belong to the item above them.
+- An item's subtitle also shows the nearest heading above it: "Travel › Trip".
+- The query matches the heading as well as the item's own text, with matches in the item's own text first, so `tasks travel` shows everything under Travel. The Add row still goes first when no item's own text matches.
+- No rows for headings: a row that does nothing on ↩ would break ↩ ↓ ↩.
+- Ticking changes only that box, not its parent or children, as in SnS's Preview and on GitHub.
+- When `tasks` opens, items are ordered over the whole note: open items in document order, then done ones in document order. The subtitles keep each item's section. The order then stays as it is while the results are showing, editing the query included, so a ticked item stays in place, with the selection on it, until `tasks` is next opened (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). An item that wasn't there when `tasks` opened (one just added) goes after the open items.
+- Counts ("3 of 7 done") include nested boxes.
+- A note with several sections is still one list.
 
 ### Other features
 
-- Done items dimmed and listed after open ones; **Clear done items**; **Untick all**, for lists that are reused (packing, a weekly shop).
+- Done items dimmed; **Clear done items**, which skips a done item that still has open items under it; **Untick all**, for lists that are reused (packing, a weekly shop).
 - Undo after ⌥↩: a row at the top, for a few seconds, that puts back the deleted item.
-- ⌘↩ on a list in `check` sticks it to the desktop, through SnS's `stick` External Trigger, whose argument is the note ID.
-- A note with several lists under headings (`## Groceries`, `## Hardware`) shows each item's heading as its subtitle.
+- ⌘↩ on a list in `checklists` sticks it to the desktop, through SnS's `stick` External Trigger, whose argument is the note ID.
 - Markdown in an item's text (links, emphasis) shown as plain text, as SnS cleans titles.
 - `skipknowledge` and `uid`s on results, as in SnS's `scratch`, so Alfred's learning doesn't reorder items.
 
@@ -29,9 +68,9 @@ Out of scope: due dates, priorities and reminders, which would make it a task ma
 
 ## Keyword limits
 
-A keyword is an object in `info.plist`, so the user can't create keywords at runtime (for example one per list). The text of a fixed keyword can be a User Configuration setting (`{var:…}`), as SnS's keywords are. User Configuration popups have fixed values, so a primary list can't be chosen from a list of notes in the Configuration sheet; it has to be set from inside the workflow.
+A keyword is an object in `info.plist`, so the user can't create keywords at runtime (for example one per list). The text of a fixed keyword can be a User Configuration setting (`{var:…}`), as SnS's keywords are. User Configuration popups have fixed values, so a list can't be chosen from a list of notes in the Configuration sheet.
 
-A picker sorted by last edited and filtered by the query is about as fast as a per-list keyword: `check ↩` opens the most recently edited list, and `check gro ↩` opens Groceries.
+Between them, `tasks` and a picker sorted by last edited and filtered by the query are about as fast as a per-list keyword: `tasks` opens the most recently edited list, and `checklists gro ↩` opens Groceries.
 
 ## Keeping Alfred open after ↩
 
@@ -49,9 +88,25 @@ A prototype tested two ways of using it, by posting keys to Alfred:
 
 Pressed by hand, ⌥↩ on its own connection (`modifiers` 524288, also set not to close) deleted the item, with Alfred staying open.
 
-The workflow uses **A**. Alfred doesn't run the Script Filter again after the action, so how quickly a tick shows depends on the `rerun` interval (0.1 to 5 s). The rerun needs to be short (0.1–0.2 s), and so every run must be cheap. Most runs find nothing changed: a zsh wrapper compares the notes' modification times with those of the last run and prints the last output again, so `osascript` (about 70 ms to start) runs only after a change. Reruns only happen while the results are showing.
+Ticking, deleting and adding use **A**. Going from `checklists` to `tasks` chains one Script Filter straight to the other, with no Run Script between. Alfred doesn't run the Script Filter again after the action, so how quickly a tick shows depends on the `rerun` interval (0.1 to 5 s). The rerun needs to be short (0.1–0.2 s), and so every run must be cheap. Most runs find nothing changed: a zsh wrapper compares the notes' modification times with those of the last run and prints the last output again, so `osascript` (about 25 ms to start on an M4 Pro, more on older Macs) runs only after a change. Reruns only happen while the results are showing.
 
-Each item's `uid` must stay the same when other lines move: the prototype used line numbers, so after a delete the selection went to the item that took over the deleted one's line. A hash of the item's text, numbered when the text repeats, keeps it.
+Each item's `uid` must stay the same when other lines move: the prototype used line numbers, so after a delete the selection went to the item that took over the deleted one's line. A hash of the item's text, numbered when the text repeats, keeps it. The hash leaves out the box, so ticking an item keeps its `uid`.
+
+### What Alfred does on a rerun
+
+Found by posting keys to test Script Filters (see [Testing in Alfred](#testing-in-alfred)):
+
+- **The selection follows the selected result's `uid`** to wherever it is in the new results, except when the first result is selected, where the selection stays on the first result. So with done items sorted last on every run, ticking any item but the first sends the selection to the bottom.
+- **When the selected `uid` is gone** from the new results, the selection goes to the first result. A done item can't be given a `uid` of its own to avoid the above. (↑ on the first result wraps to the last.)
+- **A Script Filter's own top-level `variables`** come back to it on every rerun, after an action on a `vitoclose` connection, and when the query is edited. They're cleared when Alfred is opened again.
+- **A result's `variables`** reach a Script Filter chained after it, and stay through its reruns, but are gone after an action from it on a `vitoclose` connection.
+- **A result's `arg`** becomes the query of a Script Filter chained after it, shown in Alfred's query field.
+
+So:
+
+- `tasks` keeps its order in its own `variables` (`order`, the `uid`s in order) and sorts only on a run without it, which is when it opens. With the order kept, ↓ ↩ ↓ ↩ ticked the second item and then the third.
+- `tasks` keeps the list's ID in its own `variables` (`list`).
+- A list result in `checklists` has an empty `arg`.
 
 ## Relationship to Scratch'n'Stick
 
@@ -69,7 +124,6 @@ What it costs:
 SnS's developer notes list what Checklister relies on, under [Other workflows](../../release/scratch-n-stick/DEVELOPMENT.md#other-workflows). What follows from it here:
 
 - SnS renames a note's file when its title changes, so Checklister keeps a note's ID and finds its file again for each action. New notes must follow the same rules.
-- Sidecars keep keys SnS doesn't know, so Checklister can add its own.
 - Saves that skip unchanged text keep "last edited" meaningful.
 - Preview finds task boxes with markdown-it, so a task box inside a code fence isn't one. Checklister uses the same parser so the two never disagree.
 
@@ -104,20 +158,76 @@ If the installed SnS is older than the first version with the features Checklist
 
 SnS's windows handle a note changed elsewhere, with no signal from Checklister: every save checks the file first and, if it changed, asks in a bar whether to keep the saved copy or the window's text; and while Checklister is installed (SnS looks for its bundle ID, `net.smithnz.carl.checklister`), sticky windows get a 5-second pulse that shows a change made here, or closes the window when its note is deleted. See SnS's [Changes made elsewhere](../../release/scratch-n-stick/dev/docs/windows.md#changes-made-elsewhere).
 
+## Structure
+
+JXA, as in SnS, for the shared code and markdown-it, with zsh for the cheap rerun check.
+
+Turning a note into results is kept apart from everything else, as it will change most while the workflow is built: plain functions with no file access and no ObjC, tested without Alfred.
+
+- `scripts/model.js`: `parseChecklist(text, md)`, a note's items as data (text, done, line range, depth, parent, heading, `uid`). markdown-it is passed in.
+- `scripts/results.js`: `listResults(lists, query)` and `itemResults(model, query, options)`, Alfred's items: the order, matching, subtitles, the Add and undo rows, and the ⌥ subtitles.
+- `scripts/edits.js`: toggle, delete, add, clear done and untick all, each from a note's text and model to its new text.
+
+Around them:
+
+- `scripts/lib.js`: finding the notes folder, reading the notes, `state.json`, and saving under the save lock.
+- `scripts/filter.sh` and `filter.js`: both Script Filters, `filter.sh lists` and `filter.sh tasks`. The zsh wrapper prints the last output again while its key is unchanged: the mode, the variables `list` and `order`, the query, the modification times of the notes folder and its newest note, and the undo row. Otherwise `filter.js` runs, marks any new checklists, and prints the results with the variables (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). For `checklists` it parses only the notes that are marked or have a line matching `NOTE_TASK_LINE`; for `tasks`, only the one note.
+- `scripts/action.js <verb>`: ↩, ⌥↩ and the other actions. Its argument is JSON naming the note's ID and the item's `uid` and text. It finds the note's file from the ID and the item from its `uid`, does nothing if the item has gone or changed, applies the edit and saves under the save lock. A delete keeps what it removed in the cache, for the undo row.
+- The shared copies (see [Sharing code](#sharing-code)), and markdown-it in `vendor/`.
+- `info.plist`: the two keywords' Script Filters (external scripts, `filter.sh`), with `checklists` connected to `tasks`; in `tasks`, a Run Script on a `vitoclose` connection for ↩ and another for ⌥↩; for ⌘↩ in `checklists`, a Call External Trigger aimed at SnS's `stick`; and the `mark` External Trigger.
+- `dev/fixtures/`: sample notes, each beside the results JSON expected for a few queries, which `dev/test-results.sh` checks through `osascript`, so a change to the results shows as a diff. `dev/` is listed in `.wfignore`, as in SnS, so it isn't built.
+
+### Parsing cost
+
+Measured on an M4 Pro, warm, for a whole `checklists` run (`osascript` included), with notes copied from SnS's examples, a third of them with tasks:
+
+| Notes | Run |
+| ----- | --------------------------- |
+| 6 (a real folder) | 0.04 s |
+| 100 | 0.10 s |
+| 500 | 0.35 s |
+| 2,000 | 1.3 s (1.9 s cold) |
+
+Loading markdown-it takes about 5 ms; parsing a note about 0.6 ms; checking every note against `NOTE_TASK_LINE` first, under 10 ms for 2,000, and it halves the parsing. So no cache of parsed notes to start with. If `checklists` is slow on an older Mac with a large folder, step 4 can add one, keyed by each note's modification time.
+
+### Testing in Alfred
+
+Temporary objects in Checklister's `info.plist` show what Alfred does, with nothing left behind: back `info.plist` up to the scratchpad, add Script Filters and Run Scripts with inline zsh (`type` 5) that log to `$alfred_workflow_cache`, with `plutil -replace objects -json …` (and `connections`, `uidata`), reload the workflow, then restore the backup, reload again and check `git diff`. A JXA script drives Alfred: `Application("com.runningwithcrayons.Alfred").search("<keyword> ")` opens it, and keys are posted with `CGEventCreateKeyboardEvent`, `CGEventSetFlags(e, 0)` and `CGEventPost(kCGHIDEventTap, e)` (↩ 36, ↓ 125, ↑ 126, Esc 53, ⌫ 51). Wait about a second after opening and after each action before the next key; a run whose first keys landed before Alfred was ready logs nothing and is simply run again.
+
+## Build plan
+
+### Starting point
+
+- `wip/checklister/` has this file and a skeleton `info.plist` (bundle ID `net.smithnz.carl.checklister`, no objects), linked in Alfred.
+- Nothing has been moved into `shared/scripts/` yet. In SnS: `NOTE_TASK_LINE` and `toggleNoteTask` are in `scripts/lib.js`, and the task rule is `noteTaskRule` in `ui/view.js`, which `dev/test-window.sh` loads in JXA to test it. Note IDs and filenames are `formatNoteId`, `isNoteId`, `noteIdFromFileName`, `isPrefixedNoteId` and `noteFileName` in `lib.js`, and finding a note's file is `fileNamesFor`, `fileNameFor` and `ownerName` inside `noteStore`. Saving is `noteStore`'s `save` with `writeFileAtomically`, `saveLockPath`, `takeFileLock`, `releaseFileLock` and `withFileLock`. markdown-it is in SnS's `vendor/markdown-it/`, with its `LICENSE` and `VERSION`; Checklister vendors the same version.
+- SnS's tests, which pass before each move and after it: `dev/test-storage.sh`, `dev/test-list.sh` and `dev/test-window.sh`.
+- SnS loads its scripts with `loadLib` (see SnS's [Loading lib.js](../../release/scratch-n-stick/DEVELOPMENT.md#loading-libjs)); Checklister does the same.
+
+### Steps
+
+Each step is one change for review, with its tests passing, and isn't committed until it's been reviewed.
+
+1. **The model.** Move `NOTE_TASK_LINE`, `toggleNoteTask` and `noteTaskRule` into `shared/scripts/`, with SnS loading them (`view.js` is inlined into the View page by `notePageHtml`, so the page inlines the task rule's file too). Then `model.js`, `dev/fixtures/` and `dev/test-results.sh` for it.
+2. **The results.** Move note IDs and filenames, and finding a note's file, into `shared/scripts/`. Then `results.js`, `lib.js` (the notes folder: Checklister's setting, else SnS's, else its own; `state.json` with the automatic marks) and `filter.js`, called directly by the Script Filters for now: both keywords, the chaining with `list` and the empty `arg`, the order kept in `order`, filtering, and the Add row. Fixtures for the results.
+3. **The actions.** Move atomic saving and the save lock into `shared/scripts/`. Then `edits.js` and `action.js`: toggle, delete and add on `vitoclose` connections. Check ↩ ↓ ↩ and ⌥↩ in Alfred.
+4. **The rerun.** `filter.sh` and its cached output, with a 0.2 s rerun, measuring a run with nothing changed and one after a change.
+5. The [other features](#other-features).
+6. Marking by hand, in Checklister and then in SnS's Actions menu, through the `mark` trigger.
+7. A change of notes folder, the SnS version warning, and notes folders that aren't SnS's.
+8. `DEVELOPMENT.md` and the user guide in `README.md`, from this file.
+
+Steps 1 to 4 make a usable Checklister.
+
 ## Open questions
 
-- **Choosing a list.** Either the same Script Filter, with ↩ on a list setting the query to `check Groceries › ` through `autocomplete`, so ⌫ goes back to the lists and one script with `rerun` serves both; or a second Script Filter, chained, where Esc closes Alfred rather than going back.
-- **The primary list.** How it's set (⌘↩ "Make this my to-do list" in `check`?), where it's stored (`primary: true` in the note's sidecar, which travels with the notes folder to other Macs, or Checklister's own state, which is per Mac), the keyword (`todo`?), and whether there's one or a few.
-- **"Last" list.** Whether `check` sorted by last edited is enough or a `last` keyword is still wanted (too generic a word to claim). "Last edited" counts any edit, so a note with one forgotten box jumps up when edited for something else; "last used in Checklister" would need recording.
-- **Rerun.** The interval (0.1 or 0.2 s), and how the cached output is kept. Option B could be used alongside A if it can keep the query: the toggle script passing the query to the chained Script Filter is untested. Its selection would still move to the top.
-- **Where Add puts an item** in a note with several lists or headings: after the last task in the note, or at the end of the selected item's list. Also where the Add row sits when the query matches items.
-- **Deleting** an item that has nested items or continuation lines: delete them with it, or keep them.
+- **Where marks set by hand are kept**: per Mac in `state.json`, as the automatic ones are (the likely choice), or with the notes, so they follow them to other Macs, which means SnS's sidecars and their write race, or a `.checklister` folder of Checklister's own beside the notes.
+- **Rerun.** The interval (0.1 or 0.2 s). Option B would show a tick at once rather than at the next rerun, and could keep the query, as a chained Script Filter takes the incoming `arg` as its query, but its selection would still move to the top.
+- **The Add row** when the query matches items: where it sits, or whether it shows at all.
+- **Adding to a section or under an item**: Add puts items at the top level after the last task, which in a note with sections is the last section. Perhaps `tasks Hardware › nails`.
 - **Editing an item's text**: a stacked Alfred UI text input filled with the text, or `autocomplete` putting the text in the query, with an Update row.
-- **Which notes count as checklists**: every note with a task box (SnS's welcome note is a checklist tour), only notes with open items, or a way to hide a note from `check`.
-- **New checklists**: `check Packing` with no matching list offering "New checklist: Packing", named as SnS names notes.
+- **New checklists**: `checklists Packing` with no matching list offering "New checklist: Packing", named as SnS names notes.
 - **Reordering**: Alfred results can't be dragged; at most a "Move to top".
-- **Notes folders that aren't SnS's** (Obsidian, iA Writer): how much to support. Notes there have no sidecars, and there's no `.scratchnstick` folder to write one to unless Checklister creates it.
-- **The SnS version check**: the minimum version, and where the warning shows (a row at the top of `check` rather than a notification on every run).
+- **Notes folders that aren't SnS's** (Obsidian, iA Writer): how much to support.
+- **The SnS version check**: the minimum version, and where the warning shows (a row at the top of `checklists` rather than a notification on every run).
 - **Pushing changes to windows**: Alfred UI has no way for anything outside a window to send it an action. A request to Alfred's developer for one (say, an AppleScript command or External Trigger output that sends actions to the open UI with a given bundle path) would let a sticky note update the moment Checklister changes it; it's not yet in the repo's `Alfred requests.md`.
-- **More ways in**: an "Add to to-do list" Universal Action on selected text, and a hotkey for the primary list.
-- **Language**: JXA as in SnS (needed for the shared code and markdown-it), with zsh for the cheap rerun check.
+- **More ways in**: an "Add to checklist" Universal Action on selected text, and a hotkey for `tasks`.

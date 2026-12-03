@@ -118,7 +118,6 @@ function loadLib(argv, relativePath) {
 - The bundle ID, `net.smithnz.carl.scratchnstick`, by which Checklister finds SnS's workflow, data and cache folders.
 - The `notes_folder` setting in `prefs.plist`, which may start with `~` for the home folder, and the default notes folder when it's blank (see [The notes folder](dev/docs/storage.md#the-notes-folder)).
 - Note IDs and filenames, including which file is a note's when two share an ID (see [Note IDs and filenames](dev/docs/storage.md#note-ids-and-filenames)).
-- Sidecars keeping keys SnS doesn't know (see [Metadata sidecars](dev/docs/storage.md#metadata-sidecars)).
 - Saves that replace the file whole, and the save lock, `locks/save` in the cache folder (see [Saving](dev/docs/storage.md#saving)).
 - What counts as a task box: `NOTE_TASK_LINE`, and `ui/view.js`'s markdown-it rule (see [Ticking task boxes](dev/docs/view-mode.md#ticking-task-boxes)).
 - The `stick` External Trigger, whose argument is a note ID (see [The routes](dev/docs/windows.md#the-routes)).
