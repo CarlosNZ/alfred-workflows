@@ -6,8 +6,9 @@
 # copied from: a shared User Configuration item (shared/userconfig) that
 # differs from the shared one, a readme that differs from the user guide in
 # the workflow's README.md, or a copy of a shared script (shared/scripts) that
-# differs from it; and commits where a workflow's README.md doesn't link to its
-# latest release on GitHub.
+# differs from it; commits where a workflow's README.md doesn't link to its
+# latest release on GitHub; and commits that change a workflow's version from
+# its latest release tag's.
 
 emulate -L zsh
 setopt pipe_fail
@@ -18,10 +19,27 @@ config=0
 readme=0
 scripts=0
 download=0
+version=0
 check_config=0
 check_readme=0
 tmp=$(mktemp -d)
 trap "rm -rf ${(q)tmp}" EXIT
+
+# A staged workflow info.plist's version against its latest release tag
+# (<slug>/v<version>, latest by when it was made): only `wf release` changes
+# it, and a save in Alfred's workflow editor can write an old one back.
+# `wf release` commits the new version before tagging it, so it names the tag
+# it's about to make in $WF_RELEASING.
+check_version() {
+  local f=$1 slug=${${1#*/}%%/*} tag have
+  tag=$(git for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' "refs/tags/$slug/v*")
+  [[ ${WF_RELEASING:-} == $slug/v* ]] && tag=$WF_RELEASING
+  [[ -n $tag ]] || return 0
+  have=$(git show ":$f" | plutil -extract version raw -o - - 2>/dev/null) || have=
+  [[ $have == "${tag#$slug/v}" ]] && return 0
+  print -u2 -r -- "$f: version is ${have:-empty}, but the latest release is $tag. To put it back: plutil -replace version -string ${tag#$slug/v} $f"
+  return 1
+}
 
 git diff --cached --name-only --diff-filter=ACMRD -z | while IFS= read -r -d '' f; do
   [[ $f == shared/userconfig/* ]] && check_config=1
@@ -36,6 +54,7 @@ git diff --cached --name-only --diff-filter=ACMRD -z | while IFS= read -r -d '' 
     info.plist)
       check_config=1
       git show ":$f" | python3 -I "$repo/bin/lib/plisttool.py" check "$f" >&2 || secrets=1
+      [[ $f == (wip|release|gallery)/*/info.plist ]] && { check_version "$f" || version=1 }
       ;;
   esac
 done
@@ -117,5 +136,8 @@ fi
 if (( download )); then
   print -u2 -- "\nCommit blocked. Link each workflow's README.md to its latest release, as above, and stage the result."
 fi
-(( secrets || config || readme || scripts || download )) && exit 1
+if (( version )); then
+  print -u2 -- "\nCommit blocked. Only 'bin/wf release' changes a workflow's version: put it back as above (and reload the workflow in Alfred), and stage the result."
+fi
+(( secrets || config || readme || scripts || download || version )) && exit 1
 exit 0

@@ -72,9 +72,39 @@ links_to() {
   return 0
 }
 
+# Tell Alfred to reload a linked workflow whose info.plist was just edited
+# here. Until it reloads, Alfred keeps its own copy, and the next save in its
+# workflow editor writes that copy back over the edit. Skipped when Alfred
+# isn't running, and under $ALFRED_WORKFLOWS_DIR, whose links aren't Alfred's.
+reload_in_alfred() {
+  local d=$1 bid
+  [[ -z ${ALFRED_WORKFLOWS_DIR:-} ]] || return 0
+  links_to $d
+  (( $#reply )) || return 0
+  bid=$(plist_get $d/info.plist bundleid)
+  [[ -n $bid ]] || return 0
+  osascript - $bid >/dev/null 2>&1 <<'EOF' ||
+on run argv
+  if application id "com.runningwithcrayons.Alfred" is running then
+    tell application id "com.runningwithcrayons.Alfred" to reload workflow (item 1 of argv)
+  end if
+end run
+EOF
+    print -u2 -r -- "wf: warning: couldn't ask Alfred to reload ${d:t}. Before editing it in Alfred, run: osascript -e 'tell application id \"com.runningwithcrayons.Alfred\" to reload workflow \"$bid\"'"
+  return 0
+}
+
+# A workflow's latest release tag, <slug>/v<version>, or nothing before its
+# first release. Latest by when it was made, as releases are tagged in order
+# and a pre-release can follow a release with a higher number.
+latest_tag() {
+  git -C $REPO for-each-ref --sort=-creatordate --count=1 --format='%(refname:short)' "refs/tags/$1/v*"
+}
+
 cmd_status() {
-  local ad=$(alfred_dir) area d l linked
+  local ad=$(alfred_dir) area d l linked ver tag
   local fmt='%-10s %-20s %-26s %-9s %s\n'
+  local -a stale
   info "Alfred workflows dir: $ad"
   info
   printf $fmt AREA SLUG NAME VERSION LINKED
@@ -83,10 +113,18 @@ cmd_status() {
       [[ -f $d/info.plist ]] || continue
       links_to $d
       if (( $#reply )); then linked=yes; else linked=no; fi
-      printf $fmt $area ${d:t} "$(plist_get $d/info.plist name)" \
-        "${$(plist_get $d/info.plist version):--}" $linked
+      ver=$(plist_get $d/info.plist version)
+      printf $fmt $area ${d:t} "$(plist_get $d/info.plist name)" ${ver:--} $linked
+      tag=$(latest_tag ${d:t})
+      [[ -n $tag && ${tag#${d:t}/v} != "$ver" ]] &&
+        stale+=("${d#$REPO/}: version is ${ver:-empty}, but its latest release is $tag")
     done
   done
+  if (( $#stale )); then
+    info
+    info "Version not its latest release's (only wf release changes it; Alfred's workflow editor may have saved over it):"
+    for l in $stale; do info "  $l"; done
+  fi
   for l in $ad/*(N@); do
     if [[ $(readlink $l) == $REPO/* && ! -e $l ]]; then
       info
@@ -397,9 +435,12 @@ cmd_release() {
   # With --allow-unsigned the build step gives the warning.
   (( allow_unsigned )) || check_notarised $d
   plutil -replace version -string $ver $d/info.plist
+  reload_in_alfred $d
   if [[ -n $(git -C $REPO status --porcelain -- $rel/info.plist) ]]; then
     git -C $REPO add -- $rel/info.plist
-    git -C $REPO commit -q -m "$slug: release v$ver" -- $rel/info.plist
+    # The pre-commit hook expects the version of the latest tag; this one
+    # comes next.
+    WF_RELEASING=$tag git -C $REPO commit -q -m "$slug: release v$ver" -- $rel/info.plist
   fi
   git -C $REPO tag -a $tag -m "$slug v$ver"
   if (( allow_unsigned )); then
@@ -420,14 +461,16 @@ cmd_release() {
 # plutil's -replace on an array index inserts beside the old item. Sets the
 # caller's $changed to 1 if it changes anything.
 sync_config() {
-  local d=$1 i variable item
+  local d=$1 i variable item edited=0
   $USERCONFIG_TOOL diff $SHARED_USERCONFIG < $d/info.plist | while IFS=$'\t' read -r i variable item; do
     plutil -remove userconfigurationconfig.$i $d/info.plist
     plutil -insert userconfigurationconfig.$i -json $item $d/info.plist
     info "Updated ${d#$REPO/}/info.plist: $variable"
     changed=1
+    edited=1
   done
   plutil -lint -s $d/info.plist
+  if (( edited )); then reload_in_alfred $d; fi
 }
 
 # File in which sync_readme records the readme it last wrote into a
@@ -464,6 +507,7 @@ sync_readme() {
     fi
     plutil -replace readme -json "$($README_TOOL json $d/README.md)" $d/info.plist
     plutil -lint -s $d/info.plist
+    reload_in_alfred $d
     info "Updated $rel/info.plist: readme"
     changed=1
   fi

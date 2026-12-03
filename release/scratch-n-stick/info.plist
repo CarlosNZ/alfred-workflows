@@ -1823,7 +1823,7 @@ Workflow created with the assistance of [Claude Code](https://claude.com/product
 		<string>scratchnstick_macos_version</string>
 	</array>
 	<key>version</key>
-	<string></string>
+	<string>1.0.0</string>
 	<key>webaddress</key>
 	<string>https://github.com/CarlosNZ/alfred-workflows/tree/main/release/scratch-n-stick#readme</string>
 </dict>
