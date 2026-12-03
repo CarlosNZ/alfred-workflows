@@ -5,7 +5,7 @@ Carl's workflows for [Alfred](https://www.alfredapp.com).
 ## Published workflows
 
 - [Now Playing](release/now-playing#readme): see the status of currently playing media, and launch a mini player panel.
-- [World Clock Cities](release/world-clock-cities#readme): view the current time around the world, using cities from your Clock app, or set a specific time or offset (e.g. "+6") to plan for meetings.
+- [World Clock Cities](https://github.com/CarlosNZ/alfred-workflows/tree/main/release/world-clock-cities#readme): view the current time around the world, using cities from your Clock app, or set a specific time or offset (e.g. "+6") to plan for meetings.
 - [Scratch'n'Stick](release/scratch-n-stick#readme): Scratch pad and sticky notes.
 
 ## Layout
