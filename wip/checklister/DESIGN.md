@@ -39,13 +39,13 @@ Ticking an item mustn't close Alfred. A connection's Connection Configuration sh
 
 A prototype tested two ways of using it, by posting keys to Alfred:
 
-| | A: Script Filter → Run Script, connection set not to close | B: Script Filter → Run Script → a second Script Filter showing the list |
-|---|---|---|
-| Alfred stays open after ↩ | Yes | Yes |
-| Keys still work after ↩ (↩, ↓, ↩ ticked two items) | Yes | Yes |
-| The list updates | At the next `rerun`: within 0.23 s with a 0.2 s rerun | Immediately, about 30 ms |
-| The selection stays on the ticked item | Yes | No: it moves to the first result |
-| The query (a typed filter) is kept | Yes | No: the query field is emptied |
+|                                                    | A: Script Filter → Run Script, connection set not to close | B: Script Filter → Run Script → a second Script Filter showing the list |
+| -------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Alfred stays open after ↩                          | Yes                                                        | Yes                                                                     |
+| Keys still work after ↩ (↩, ↓, ↩ ticked two items) | Yes                                                        | Yes                                                                     |
+| The list updates                                   | At the next `rerun`: within 0.23 s with a 0.2 s rerun      | Immediately, about 30 ms                                                |
+| The selection stays on the ticked item             | Yes                                                        | No: it moves to the first result                                        |
+| The query (a typed filter) is kept                 | Yes                                                        | No: the query field is emptied                                          |
 
 Pressed by hand, ⌥↩ on its own connection (`modifiers` 524288, also set not to close) deleted the item, with Alfred staying open.
 
@@ -106,7 +106,7 @@ Nothing outside an Alfred UI window can send it an action: a window changes only
 
 So a sticky window that needs live updates has an Alfred UI `pulse` (a timer in `ui.json`, as in Now Playing and World Clock Cities) every **5 seconds**, so a change made in Checklister shows in a sticky note within 5 s.
 
-**Only with Checklister installed.** SnS looks for Checklister's bundle ID (`net.smithnz.carl.checklist`) in Alfred's workflows when it writes a sticky window's bundle, and puts the pulse in its `ui.json` only if it finds it, enabled or not. A window decides when it opens, so installing or removing Checklister reaches each sticky note the next time it opens, as a changed setting does. There's no setting for it.
+**Only with Checklister installed.** SnS looks for Checklister's bundle ID (`net.smithnz.carl.checklister`) in Alfred's workflows when it writes a sticky window's bundle, and puts the pulse in its `ui.json` only if it finds it, enabled or not. A window decides when it opens, so installing or removing Checklister reaches each sticky note the next time it opens, as a changed setting does. There's no setting for it.
 
 The pulse:
 

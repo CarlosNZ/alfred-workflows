@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>bundleid</key>
-	<string>net.smithnz.carl.checklist</string>
+	<string>net.smithnz.carl.checklister</string>
 	<key>connections</key>
 	<dict/>
 	<key>createdby</key>
