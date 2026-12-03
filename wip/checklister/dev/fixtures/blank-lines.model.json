@@ -1,0 +1,8 @@
+[
+{"text":"loose one","done":false,"line":0,"range":[0,1],"depth":0,"parent":null,"heading":null,"uid":"xi96rd"},
+{"text":"loose two with more","done":false,"line":2,"range":[2,6],"depth":0,"parent":null,"heading":null,"uid":"z2yoky"},
+{"text":"last before a paragraph","done":false,"line":8,"range":[8,9],"depth":0,"parent":null,"heading":null,"uid":"13bl4k1"},
+{"text":"quoted","done":false,"line":13,"range":[13,14],"depth":0,"parent":null,"heading":null,"uid":"3956m9"},
+{"text":"quoted last","done":false,"line":15,"range":[15,16],"depth":0,"parent":null,"heading":null,"uid":"1dhq44z"},
+{"text":"at the end","done":false,"line":19,"range":[19,20],"depth":0,"parent":null,"heading":null,"uid":"1k8zd2u"}
+]

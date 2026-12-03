@@ -20,7 +20,9 @@ function noteTaskParser(markdownit) {
 
 // A core rule, after `inline`: a list item whose paragraph starts with "[ ] ",
 // "[x] " or "[X] " gets a checkbox in place of that, carrying the paragraph's
-// first source line (`map`), which is the line toggleNoteTask ticks.
+// first source line (`map`), which is the line toggleNoteTask ticks. The list
+// item's token records the task as `meta.task`, { done, line }, for code that
+// reads the parsed tokens rather than the HTML.
 function noteTaskRule(state) {
   const tokens = state.tokens;
   for (let i = 2; i < tokens.length; i++) {
@@ -31,6 +33,7 @@ function noteTaskRule(state) {
     const first = inline.children && inline.children[0];
     if (!match || !inline.map || !first || first.type !== "text" || !first.content.startsWith(match[0])) continue;
     const done = match[1] !== " ";
+    tokens[i - 2].meta = Object.assign({}, tokens[i - 2].meta, { task: { done, line: inline.map[0] } });
     first.content = first.content.slice(match[0].length);
     const box = new state.Token("html_inline", "", 0);
     box.content = `<input type="checkbox" data-line="${inline.map[0]}"${done ? " checked" : ""}>`;
