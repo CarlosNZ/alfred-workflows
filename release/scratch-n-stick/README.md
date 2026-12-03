@@ -85,9 +85,7 @@ List just your sticky notes via the `sticky` keyword, or configure the Hotkey to
 
 Use the buttons at the top of any note to change its colour, icon and font size. The colour and icon help distinguish your notes in the results list, too.
 
-![Choosing a colour](docs/color-select.png)
-
-![Choosing an icon](docs/icon-select.png)
+![Choosing a colour & icon](docs/color-icon-select.png)
 
 - <kbd>⌘</kbd><kbd>1</kbd> to <kbd>⌘</kbd><kbd>6</kbd> Set the colour
 - <kbd>⌘</kbd><kbd>I</kbd> Choose an icon
