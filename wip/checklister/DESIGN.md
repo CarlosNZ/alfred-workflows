@@ -62,6 +62,7 @@ What it costs:
 - It depends on parts of SnS that are internal to it (listed below), which become an interface between the two workflows. They rarely change. SnS's developer notes should list them, so a change to SnS shows up as a change to that list.
 - SnS's quick view can't be opened seamlessly from here: that needs a Script Filter connected straight to SnS's Alfred UI object, inside SnS. A quick view opened while Alfred's window is hidden also closes at once. Sticky windows are fine, through the `stick` trigger.
 - An old SnS, or none, has to be handled (see [SnS versions](#sns-versions)).
+- SnS has to look for Checklister in turn, to decide whether its sticky windows check for changes on a timer (see [Live updates in SnS's sticky notes](#live-updates-in-snss-sticky-notes)).
 
 ### What it relies on in SnS
 
@@ -93,13 +94,21 @@ If the installed SnS is older than the first version with the features Checklist
 
 ## Live updates in SnS's sticky notes
 
-When a note changes on disk, its open SnS sticky window should show the change. SnS doesn't do this yet: a window reads its note when it opens and never looks at the file again, and one in Edit writes its old text back over the change when typing stops or it closes. It's SnS's planned "changes made elsewhere" (see SnS's [Planned](../../release/scratch-n-stick/dev/docs/planned.md#changes-made-elsewhere)), and needs no signal from Checklister.
+When a note changes on disk, its open SnS sticky window should show the change. SnS doesn't do this yet: a window reads its note when it opens and never looks at the file again, and one in Edit writes its old text back over the change when typing stops or it closes. It's SnS's planned "changes made elsewhere" (see SnS's [Planned](../../release/scratch-n-stick/dev/docs/planned.md#changes-made-elsewhere)), and needs no signal from Checklister. It comes in two parts: every window checks the file before it saves, which costs nothing between saves; and only windows that need live updates check it on a timer, so people who don't use Checklister have nothing running in their sticky notes.
+
+### Checking before saving
+
+Every sticky window and quick view checks, before each save, that the file is still what it last loaded or saved, as Preview's ticks already do (`textHash`), so no window writes over a change it hasn't seen. That fixes data loss for anyone whose notes change elsewhere (another Mac through a sync, another app), with or without Checklister. A window without a pulse finds the change only when it's about to save, and then handles it as one with a pulse does (see [What a window does with a change](#what-a-window-does-with-a-change)).
 
 ### Why a pulse
 
 Nothing outside an Alfred UI window can send it an action: a window changes only through the output of its own scripts, run on its events or its `pulse`. Its events are `launched`, `preload`, `actioned`, `changed`, `typingstopped`, `mousedown`, `mouseup`, `clicked`, `doubleclicked` and `quit` (from Alfred's framework); none fires when the window is activated. (`focus` is a component key, which puts the cursor in a field, and `blur` a window key, for its background; neither is an event.) An External Trigger runs in Alfred, not in a sticky window's helper process, so a "refresh" trigger could only force-quit and reopen the window, which takes the focus, flashes and loses unsaved typing, or leave a marker file that the window would still have to check. Checking the note itself costs the same, and also catches edits from other apps and syncs from other Macs.
 
-So each sticky window has an Alfred UI `pulse` (a timer in `ui.json`, as in Now Playing and World Clock Cities) every **5 seconds**, so a change made in Checklister shows in a sticky note within 5 s:
+So a sticky window that needs live updates has an Alfred UI `pulse` (a timer in `ui.json`, as in Now Playing and World Clock Cities) every **5 seconds**, so a change made in Checklister shows in a sticky note within 5 s.
+
+**Only with Checklister installed.** SnS looks for Checklister's bundle ID (`net.smithnz.carl.checklist`) in Alfred's workflows when it writes a sticky window's bundle, and puts the pulse in its `ui.json` only if it finds it, enabled or not. A window decides when it opens, so installing or removing Checklister reaches each sticky note the next time it opens, as a changed setting does. There's no setting for it.
+
+The pulse:
 
 - **The check**: a `zsh -f` script compares the file's modification time and size with those the window last loaded or saved, which the window records after each of its own saves, so it doesn't reload its own changes. It writes nothing. `osascript` runs only when something has changed. A check, starting the process included, takes about 3.8 ms, so a few windows cost a negligible fraction of a core. A repeated check of an unchanged file is answered from macOS's in-memory file metadata, not the disk (a measurement couldn't separate the checks from the Mac's own background reads, which were around 1–2 GB in 20 s).
 - **Renames** aren't changes: SnS renames a note when its title changes, and the window finds its note by ID.
@@ -109,7 +118,7 @@ So each sticky window has an Alfred UI `pulse` (a timer in `ui.json`, as in Now 
 
 - **Preview**, where a checklist's sticky note usually is: reloads the page with the note, as it already does when a tick is refused, keeping the scroll position.
 - **Edit, with no typing since the window last loaded or saved**: replaces the editor's text, keeping the cursor near where it was.
-- **Edit, with unsaved typing**: the conflict. The window mustn't drop either version silently; what it does is an open question. SnS's saves also check that the file is still what the window last loaded or saved, as Preview's ticks already do (`textHash`), so a window can never write over a change it hasn't seen.
+- **Edit, with unsaved typing**: the conflict. The window mustn't drop either version silently; what it does is an open question. Its next save finds the change (see [Checking before saving](#checking-before-saving)), so it can't write over it meanwhile.
 - **The file is gone** (trashed or deleted elsewhere): the window closes without its final save, so closing doesn't bring the note back.
 - **A collapsed window** shows the new title in its title strip. The window's own title (what ⌘-Tab shows) can't change while it's open.
 
@@ -117,8 +126,8 @@ Only sticky windows need this: a quick view and Checklister's results both live 
 
 ### Work in SnS first
 
-1. The 5-second pulse that reloads a window when its file changes, and closes it when the file is gone (see [What a window does with a change](#what-a-window-does-with-a-change)).
-2. Saves that check the file hasn't changed since the window loaded or last saved it.
+1. Saves that check the file hasn't changed since the window loaded or last saved it, in every window (see [Checking before saving](#checking-before-saving)).
+2. The 5-second pulse, in sticky windows opened while Checklister is installed, that reloads a window when its file changes and closes it when the file is gone (see [What a window does with a change](#what-a-window-does-with-a-change)).
 3. The shared storage scripts (see [Sharing code](#sharing-code)).
 4. A section in SnS's developer notes listing what Checklister relies on.
 
@@ -139,6 +148,7 @@ Released together as the minimum SnS version for Checklister.
 - **Notes folders that aren't SnS's** (Obsidian, iA Writer): how much to support. Notes there have no sidecars, and there's no `.scratchnstick` folder to write one to unless Checklister creates it.
 - **The SnS version check**: the minimum version, and where the warning shows (a row at the top of `check` rather than a notification on every run).
 - **A change under unsaved typing** in an SnS sticky window in Edit: merge, or keep both versions and tell the user.
+- **A pulse for synced notes folders**: whether sticky windows should also get the pulse, without Checklister, when the notes folder is synced (under `~/Library/CloudStorage` or iCloud Drive), where changes from another Mac are likely. Without it, such a change shows the next time the note opens, and checking before saving keeps it safe.
 - **Pushing changes to windows**: Alfred UI has no way for anything outside a window to send it an action. A request to Alfred's developer for one (say, an AppleScript command or External Trigger output that sends actions to the open UI with a given bundle path) would let a sticky note update the moment Checklister changes it; it's not yet in the repo's `Alfred requests.md`.
 - **More ways in**: an "Add to to-do list" Universal Action on selected text, and a hotkey for the primary list.
 - **Language**: JXA as in SnS (needed for the shared code and markdown-it), with zsh for the cheap rerun check.
