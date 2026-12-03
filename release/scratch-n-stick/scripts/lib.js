@@ -2345,7 +2345,7 @@ function writeNoteWindow(
     cornerRadius: stickyCornerRadius(variable),
   });
   if (size && form === "sticky") ui.window.size = size;
-  const pulse = form === "sticky" && checklisterInstalled(variable);
+  const pulse = form === "sticky" && stickyWindowHasPulse(variable);
   if (pulse) ui.pulse = notePulse(workflowFolder, id);
   const script = notePageScript(
     mode === "view" ? text : null,
@@ -2994,6 +2994,15 @@ function checklisterInstalled(variable = workflowVariable) {
   if (plists.length === 0) return false;
   const pattern = `<string>${CHECKLISTER_BUNDLE_ID}</string>`;
   return programOutput("/usr/bin/grep", ["-l", "-F", "-m", "1", "--", pattern, ...plists]) !== "";
+}
+
+// Whether a sticky window gets a pulse: while Checklister is installed, unless
+// the workflow variable PULSE_ACTIVE is "true" or "false", which decides
+// instead, for development.
+function stickyWindowHasPulse(variable = workflowVariable) {
+  const override = variable("PULSE_ACTIVE");
+  if (override === "true" || override === "false") return override === "true";
+  return checklisterInstalled(variable);
 }
 
 // The pulse of a sticky window, for its ui.json: scripts/pulse.sh with the

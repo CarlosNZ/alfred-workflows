@@ -892,7 +892,10 @@ v1=$'# Changes\n- [ ] one'
 replace_file changes $v1
 bundle=$(open_note alfred_preferences=$prefs stick changes)
 expect "no Checklister: no pulse, and nothing recorded for one" "$(json $bundle/ui.json '"pulse" in d') $(json $bundle/context.json d.pulse) $([[ -e $cache/state/changes.disk ]] && print disk || print none)" "false false none"
+expect "no Checklister, PULSE_ACTIVE=true: the pulse anyway" "$(json $(open_note alfred_preferences=$prefs PULSE_ACTIVE=true stick changes)/ui.json '"pulse" in d')" "true"
+expect "…PULSE_ACTIVE=yes isn't true or false, so the usual rule: none" "$(json $(open_note alfred_preferences=$prefs PULSE_ACTIVE=yes stick changes)/ui.json '"pulse" in d')" "false"
 print -r -- '<plist><dict><key>bundleid</key><string>net.smithnz.carl.checklister</string></dict></plist>' > $prefs/workflows/checklister/info.plist
+expect "Checklister installed, PULSE_ACTIVE=false: no pulse" "$(json $(open_note alfred_preferences=$prefs PULSE_ACTIVE=false stick changes)/ui.json '"pulse" in d')" "false"
 bundle=$(open_note alfred_preferences=$prefs stick changes)
 expect "Checklister installed, enabled or not: the sticky window's pulse runs pulse.sh with its ID every 5 s" "$(json $bundle/ui.json '[d.pulse.src, d.pulse.args.join(" "), d.pulse.interval, d.pulse.intervalmode].join(" ")') $(json $bundle/context.json d.pulse)" "$scripts/pulse.sh changes sticky 5 delay true"
 expect "…and the file's signature is recorded" "$(cat $cache/state/changes.disk)" "*:*:* $notes/changes.md"

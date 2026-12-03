@@ -1813,12 +1813,15 @@ Workflow created with the assistance of [Claude Code](https://claude.com/product
 	</array>
 	<key>variables</key>
 	<dict>
+		<key>PULSE_ACTIVE</key>
+		<string></string>
 		<key>scratchnstick_macos_version</key>
 		<string></string>
 	</dict>
 	<key>variablesdontexport</key>
 	<array>
 		<string>scratchnstick_macos_version</string>
+		<string>PULSE_ACTIVE</string>
 	</array>
 	<key>version</key>
 	<string>1.0.1</string>
