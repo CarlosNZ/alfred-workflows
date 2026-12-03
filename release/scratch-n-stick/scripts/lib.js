@@ -405,18 +405,29 @@ function noteStore(folder = notesFolder(), { lockFile = null } = {}) {
 
   // Saves `text` as the note's whole content, atomically, holding the save
   // lock, and names a prefixed note's file for its title. Returns what it did:
-  // "created"   a new note was written "saved"     an existing note was changed
-  // "unchanged" the file already had this text, and wasn't rewritten "blank"
-  // a new note with blank text, which isn't written The sidecar gets `created`
-  // on the first save. See "Saving" in dev/docs/storage.md.
-  function save(id, text) {
+  //
+  //   "created"    a new note was written
+  //   "saved"      an existing note was changed
+  //   "unchanged"  the file already had this text, and wasn't rewritten
+  //   "blank"      a new note with blank text, which isn't written
+  //   "conflict"   the file has changed since `base`, and wasn't written
+  //   "gone"       the file has gone since `base`, and wasn't written again
+  //
+  // `base`, if given, is the textHash of the text the caller last read or
+  // wrote, or null if the note had no file then: a window's check that it
+  // doesn't save over a change it hasn't seen. The sidecar gets `created` on
+  // the first save. See "Saving" in dev/docs/storage.md.
+  function save(id, text, { base } = {}) {
     checkId(id);
     return withSaveLock(() => {
       const name = fileNameFor(id);
       const path = `${folder}/${name}`;
       const existed = fm.fileExistsAtPath(path);
+      if (base !== undefined && !existed && base !== null) return "gone";
       if (existed) {
-        if (readText(path) === text) return "unchanged";
+        const current = readText(path);
+        if (current === text) return "unchanged";
+        if (base !== undefined && (current === null || textHash(current) !== base)) return "conflict";
         const birth = fileDate(path, "NSFileCreationDate");
         writeFileAtomically(path, text);
         matchFileName(id, name, text);
@@ -798,6 +809,13 @@ function noteTrashedMessage(title) {
 }
 function noteTrashFailedMessage(error) {
   return `Couldn't move the note to the Trash: ${error.message}`;
+}
+
+// What the notification says when a window closes with its note changed
+// elsewhere and unanswered, and its text is saved as a new note (window.js
+// quit): the title of the note it would have replaced.
+function noteUnsavedChangesMessage(title) {
+  return `Your unsaved changes to “${title}” were saved as a new note`;
 }
 
 // Starts a program that runs on its own, with its input and output on
@@ -1675,6 +1693,21 @@ const NOTE_WINDOW_LAYOUT = {
   // (ui/content.json) and the page's --clear-bottom (ui/view.html) keep the
   // note's text clear of them.
   keyHints: { bottom: 8, right: 12, spacing: 6, size: 12 },
+  // The bar a window shows along its bottom when its note changed elsewhere
+  // (see "Changes made elsewhere" in dev/docs/windows.md), for each form: its
+  // height, where its text and its buttons go, and the editor's bottom inset
+  // while it shows, which keeps the note's text clear of it. A quick view's
+  // has two lines of text at the bottom left, in line with the editor's text,
+  // and its buttons at the bottom right, in place of the key hints. A sticky
+  // window's has its first line across the top, cut short in a narrow window,
+  // with the buttons under it at the right.
+  conflictBar: {
+    quick: { height: 46, text: { bottom: 9, left: 19 }, buttons: { bottom: 8, right: 12 }, editorBottom: 52 },
+    sticky: { height: 58, text: { top: 4, left: 19, right: 12 }, buttons: { bottom: 8, right: 12 }, editorBottom: 62 },
+    textSpacing: 1,
+    buttonSpacing: 8,
+    size: 12,
+  },
   // The size of the row's button icons: the note's icon, the Font size
   // button's and the actions', all the same so that their strokes match.
   // `buttonIconSizes` overrides it for glyphs that look small at that size,
@@ -1790,7 +1823,9 @@ function noteDropdownShadowFile(name) {
 //   note's root view is always in light appearance), icons (whether the
 //   window can show note icons; see noteIconsSupported), collapsed (whether
 //   a sticky window is collapsed; see noteCollapsedHeight), cornerRadius (a
-//   sticky window's corner radius; see stickyCornerRadius)
+//   sticky window's corner radius; see stickyCornerRadius), conflict (the
+//   conflict bar to show, "changed" or "gone", or null for none; see
+//   NOTE_CONFLICT_PROMPTS)
 // Each of NOTE_WINDOW_BUTTON_ICONS is a token too, "@buttonIcon:<name>", its
 // button icon as a button's image at its size in the top row, or its SF Symbol
 // in a window without note icons.
@@ -1808,6 +1843,7 @@ function noteWindowTokens({
   appearance = "light",
   icons = true,
   cornerRadius = STICKY_CORNER_RADIUS.default,
+  conflict = null,
 }) {
   const current = notePaletteColour(palette, colour) || notePaletteColour(palette, DEFAULT_COLOUR);
   const currentIcon = icons ? noteIconByName(icon) : null;
@@ -1873,6 +1909,19 @@ function noteWindowTokens({
     "@keyHintsFont": { size: layout.keyHints.size },
     "@keyHintsColour": noteButtonColour(appearance).colour,
     "@keyHintsOpacity": noteButtonColour(appearance).opacity,
+    "@conflictBarHidden": !conflict,
+    "@conflictBarBox": { size: { width: 1, height: layout.conflictBar[form].height } },
+    "@conflictTextPlace":
+      form === "quick"
+        ? { position: "bottomleft", insets: Object.assign({}, layout.conflictBar.quick.text) }
+        : { position: "top", stretch: "horizontal", insets: Object.assign({}, layout.conflictBar.sticky.text) },
+    "@conflictTextSpacing": layout.conflictBar.textSpacing,
+    "@conflictTitleFont": { size: layout.conflictBar.size, weight: "bold" },
+    "@conflictDetailFont": { size: layout.conflictBar.size },
+    "@conflictTextColour": noteButtonColour(appearance).colour,
+    "@conflictButtonsPlace": { position: "bottomright", insets: Object.assign({}, layout.conflictBar[form].buttons) },
+    "@conflictButtonsSpacing": layout.conflictBar.buttonSpacing,
+    ...noteConflictTokens(conflict || "changed"),
     "@dropdowns": [
       noteDropdownCatcher({ workflowFolder, note, form }),
       // Without note icons, update actions still name the icon picker; Alfred
@@ -2195,6 +2244,7 @@ function resolveNoteTemplate(template, { form, mode, icons = true, collapsed = f
 const NOTE_WINDOW_PARTS = [
   "content",
   "keyhints",
+  "conflictbar",
   "customise",
   "actions",
   "collapsedtitle",
@@ -2261,7 +2311,8 @@ function noteWindowMode(requestedMode, note, text) {
 // stuck), otherwise noteOpenMode's; a blank note opens in Edit either way.
 // `appearance`, if given, saves working it out per bundle (quickWindows).
 // `size`, if given, replaces window.json's (fittedStickyWindowSize); a saved
-// frame wins over either.
+// frame wins over either. A sticky window gets a pulse while Checklister is
+// installed (see "Changes made elsewhere" in dev/docs/windows.md).
 function writeNoteWindow(
   { store, workflowFolder, id, form, note, text, mode: requestedMode, appearance: quickAppearance, size = null },
   variable = workflowVariable,
@@ -2294,6 +2345,8 @@ function writeNoteWindow(
     cornerRadius: stickyCornerRadius(variable),
   });
   if (size && form === "sticky") ui.window.size = size;
+  const pulse = form === "sticky" && checklisterInstalled(variable);
+  if (pulse) ui.pulse = notePulse(workflowFolder, id);
   const script = notePageScript(
     mode === "view" ? text : null,
     noteContextColour({ palette, colour }).tint,
@@ -2311,9 +2364,12 @@ function writeNoteWindow(
     appearance,
     icons,
     collapsed,
-    textHash: textHash(text),
+    textHash: note || store.exists(id) ? textHash(text) : null,
+    pulse,
   };
-  return writeNoteBundle(id, form, { ui, context, page, script }, variable);
+  const bundle = writeNoteBundle(id, form, { ui, context, page, script }, variable);
+  if (pulse) recordNoteWindowFile(store, id, form, variable);
+  return bundle;
 }
 
 // The size a sticky window with no saved frame opens at, for its note's `text`:
@@ -2895,6 +2951,7 @@ function removeNoteState(id, variable = workflowVariable) {
   const path = noteStatePath(id, variable);
   if ($.NSFileManager.defaultManager.fileExistsAtPath(path)) removeFile(path);
   closeNotePickerState(id, variable);
+  removeNoteDiskState(id, variable);
 }
 
 // Closes a window's open drop-down in its state (see above), and returns
@@ -2904,6 +2961,168 @@ function closeNotePickerState(id, variable = workflowVariable) {
   if (!$.NSFileManager.defaultManager.fileExistsAtPath(path)) return false;
   removeFile(path);
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// Changes made elsewhere
+//
+// A window checks that its note's file hasn't changed before each save, and
+// a sticky window with a pulse watches it. See "Changes made elsewhere" in
+// dev/docs/windows.md.
+
+// How often a sticky window's pulse checks its note's file, in seconds.
+const NOTE_PULSE_SECONDS = 5;
+
+// How long the user must have pressed no key and clicked nothing before a
+// window in Edit shows a change made elsewhere, in seconds: long enough for
+// typingstopped's save to have happened, so the editor holds no unsaved
+// typing.
+const NOTE_REFRESH_QUIET_SECONDS = 2;
+
+const CHECKLISTER_BUNDLE_ID = "net.smithnz.carl.checklister";
+
+// Whether Checklister is installed, enabled or not: its bundle ID in a
+// workflow's info.plist in Alfred's preferences.
+function checklisterInstalled(variable = workflowVariable) {
+  const preferences = variable("alfred_preferences");
+  if (!preferences) return false;
+  const folder = `${expandPath(preferences)}/workflows`;
+  const fm = $.NSFileManager.defaultManager;
+  const plists = (ObjC.deepUnwrap(fm.contentsOfDirectoryAtPathError(folder, null)) || [])
+    .map((name) => `${folder}/${name}/info.plist`)
+    .filter((path) => fm.fileExistsAtPath(path));
+  if (plists.length === 0) return false;
+  const pattern = `<string>${CHECKLISTER_BUNDLE_ID}</string>`;
+  return programOutput("/usr/bin/grep", ["-l", "-F", "-m", "1", "--", pattern, ...plists]) !== "";
+}
+
+// The pulse of a sticky window, for its ui.json: scripts/pulse.sh with the
+// note's escaped ID.
+function notePulse(workflowFolder, id) {
+  return {
+    src: `${workflowFolder}/scripts/pulse.sh`,
+    args: [escapeForAlfredUi(id), "sticky"],
+    interval: NOTE_PULSE_SECONDS,
+    intervalmode: "delay",
+  };
+}
+
+// <cache>/state/<id>.disk: what scripts/pulse.sh compares the note's file
+// with (noteFileSignature).
+function noteDiskStatePath(id, variable = workflowVariable) {
+  return `${noteStatePath(id, variable).slice(0, -".json".length)}.disk`;
+}
+
+function removeNoteDiskState(id, variable = workflowVariable) {
+  const path = noteDiskStatePath(id, variable);
+  if ($.NSFileManager.defaultManager.fileExistsAtPath(path)) removeFile(path);
+}
+
+// A file's inode, modification time in whole seconds and size, then its path,
+// as "<inode>:<mtime>:<size> <path>", or "none" when there's no file (`path`
+// null, or nothing there). scripts/pulse.sh builds the same from zstat.
+function noteFileSignature(path) {
+  if (path === null) return "none";
+  const attributes = $.NSFileManager.defaultManager.attributesOfItemAtPathError(path, null);
+  if (attributes.isNil()) return "none";
+  const inode = attributes.objectForKey("NSFileSystemFileNumber").js;
+  const mtime = Math.floor(attributes.objectForKey("NSFileModificationDate").timeIntervalSince1970);
+  const size = attributes.objectForKey("NSFileSize").js;
+  return `${inode}:${mtime}:${size} ${path}`;
+}
+
+// Records that a window has `text` as its note's, as it last loaded or saved
+// it: its textHash in the bundle's context, or null when the note has no file
+// (a note not saved yet), and the file's signature for the pulse.
+function recordNoteWindowText(store, id, form, text, variable = workflowVariable) {
+  updateNoteContext(id, form, { textHash: store.exists(id) ? textHash(text) : null }, variable);
+  recordNoteWindowFile(store, id, form, variable);
+}
+
+// Writes the signature of the note's file for the window's pulse, if it has
+// one.
+function recordNoteWindowFile(store, id, form, variable = workflowVariable) {
+  const context = readNoteContext(id, form, variable);
+  if (!context || !context.pulse) return;
+  const path = noteDiskStatePath(id, variable);
+  ensureFolder($(path).stringByDeletingLastPathComponent.js, true);
+  writeFileAtomically(path, noteFileSignature(store.exists(id) ? store.notePath(id) : null) + "\n");
+}
+
+// Whether the user has pressed no key and no mouse button, anywhere, for
+// NOTE_REFRESH_QUIET_SECONDS. `scratchnstick_input_seconds` stands in for the
+// time since they did, for tests.
+function noteUserIsQuiet(variable = workflowVariable) {
+  let seconds = parseFloat(variable("scratchnstick_input_seconds"));
+  if (Number.isNaN(seconds)) {
+    ObjC.import("CoreGraphics");
+    // Key down, left, right and other mouse down, in the combined session state.
+    seconds = Math.min(...[10, 1, 3, 25].map((type) => $.CGEventSourceSecondsSinceLastEventType(0, type)));
+  }
+  return seconds >= NOTE_REFRESH_QUIET_SECONDS;
+}
+
+// What a window asks when a save finds its note changed elsewhere ("changed")
+// or deleted ("gone"), in a bar along its bottom (ui/conflictbar.json): its
+// text, and each button's label and the choice it passes to window.js
+// resolve. See "Changes made elsewhere" in dev/docs/windows.md.
+const NOTE_CONFLICT_PROMPTS = {
+  changed: {
+    title: "This note changed on disk.",
+    detail: "Replace your text with the saved copy, or keep yours?",
+    buttons: [
+      ["Replace it", "replace"],
+      ["Keep mine", "keep"],
+    ],
+  },
+  gone: {
+    title: "This note was deleted elsewhere.",
+    detail: "Keep your text as a note, or close it?",
+    buttons: [
+      ["Keep it", "keep"],
+      ["Close", "discard"],
+    ],
+  },
+};
+
+// The bar's tokens for the prompt of `kind`.
+function noteConflictTokens(kind) {
+  const prompt = NOTE_CONFLICT_PROMPTS[kind];
+  return {
+    "@conflictTitle": prompt.title,
+    "@conflictDetail": prompt.detail,
+    "@firstButton": prompt.buttons[0][0],
+    "@firstChoice": prompt.buttons[0][1],
+    "@secondButton": prompt.buttons[1][0],
+    "@secondChoice": prompt.buttons[1][1],
+  };
+}
+
+// The action that shows the bar asking about a change of `kind` in a window
+// whose bundle has `context`: the bar, built for the kind, in place of a quick
+// view's key hints, and the editor shortened so that it covers none of the
+// note.
+function noteConflictPrompt({ workflowFolder, context, id, form, kind }) {
+  const options = Object.assign(noteWindowOptions(context, { workflowFolder, id, form, mode: "edit" }), { conflict: kind });
+  return {
+    replace: { ids: { conflictbar: noteWindowPart(options, "conflictbar") } },
+    update: { ids: { keyhints: { hidden: true }, editor: { constraints: noteEditorConstraints(workflowFolder, form, true) } } },
+  };
+}
+
+// The action that takes a window's bar away (see noteConflictPrompt).
+function noteConflictPromptClose({ workflowFolder, form }) {
+  const editor = { constraints: noteEditorConstraints(workflowFolder, form, false) };
+  return { update: { ids: { conflictbar: { hidden: true }, keyhints: { hidden: false }, editor } } };
+}
+
+// The editor's constraints in a window of `form`, from ui/content.json, with
+// the bottom inset that clears the conflict bar when `bar`.
+function noteEditorConstraints(workflowFolder, form, bar) {
+  const template = findNoteComponent(readNoteTemplate(workflowFolder, "content"), "editor");
+  const { constraints } = resolveNoteTemplate(template, { form, mode: "edit", tokens: {}, workflowFolder });
+  if (bar) constraints.insets = Object.assign({}, constraints.insets, { bottom: NOTE_WINDOW_LAYOUT.conflictBar[form].editorBottom });
+  return constraints;
 }
 
 // The process ID of the note's sticky window, or null if it has none (see
@@ -3008,6 +3227,7 @@ function isForgetTimerFor(argument, statePath, closed) {
 // process that has.
 function keepClosedNoteState(id, state, variable = workflowVariable) {
   closeNotePickerState(id, variable);
+  removeNoteDiskState(id, variable);
   const closed = Date.now();
   writeNoteState(id, Object.assign(state, { closed }), variable);
   const argument = forgetTimerArgument(noteStatePath(id, variable), closed, CLOSE_GRACE_SECONDS);

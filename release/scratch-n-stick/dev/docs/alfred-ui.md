@@ -23,7 +23,9 @@ What Alfred and Alfred UI do that the workflow depends on, mostly undocumented, 
 - `root` goes inside `window` in `ui.json`; at the top level the helper creates a window and never shows it.
 - The root view's `events` take `launched` and `quit`; a top-level `events` key doesn't fire.
 - **`quit` fires however a window closes**, with nothing to tell the ways apart: its close button, ⌘W, an Esc shortcut followed by `finish`, a `finish`, `NSRunningApplication`'s `terminate` (the process exits about 100 ms later, after the `quit` script's writes), ⌘Q and Quit from the helper's menu or Dock (as `terminate`), and for a quick view Alfred's window closing for any reason. `{value:<id>.text}` still holds the final text. It doesn't fire when the process is killed.
-- **`typingstopped`** on a `textarea` fires about a second after typing stops, with the whole text, newlines included, in `{value:editor.text}`. It still fires for a `textarea` just removed from the window, with empty text.
+- **`typingstopped`** on a `textarea` fires about 0.3 s after the last key, so at any brief pause, with the whole text, newlines included, in `{value:editor.text}`. It still fires for a `textarea` just removed from the window, with empty text. Its `changed` event fires for every keystroke.
+- **The `pulse`** (a top-level key of `ui.json`: `src`, `args`, `interval`, `intervalmode`) runs its script on a timer, and prints actions as any script does. Its `args` are passed as written: `{value:…}` isn't expanded there, so a pulse can't read the window's text.
+- **A view put in by `replace` doesn't run its `launched` or `preload` events**; only a sheet runs a new view's events (`preload`).
 - **Esc in a quick view** is handled by Alfred, which closes, or goes back to the results under a stacked view (see [Stacking](#stacking)); a `⎋` shortcut doesn't run there, but `quit` does.
 - A quick view's `finish` carries on down the Alfred UI object's output connection, with the variables it set.
 
@@ -56,6 +58,8 @@ What Alfred and Alfred UI do that the workflow depends on, mostly undocumented, 
 - A view's `appearance` applies to everything inside it, menus included; only the title bar follows the window's.
 - Only macOS's named colours follow the appearance; hex, `rgb()`, `hsv()` and `ui.json`'s `colours` constants are fixed. Inside Alfred's window a named colour such as `secondaryLabelColor` can resolve to different appearances for different labels, so set colours explicitly there.
 - **Labels**: an `update` of a label's text doesn't re-measure it, so text that changes length needs a `replace`. `linebreak: "truncatetail"` cuts a long label with "…".
+- **A `textarea`'s `constraints`** can be changed by an `update` (with `stretch` given again), which moves its insets while it keeps its text. Its `caretstart` and `caretend` keys exist, but an `update` setting them didn't move the cursor, and `{value:editor.caretstart}` isn't expanded. An `update` of its `text` puts the cursor at the end.
+- **Bordered buttons** with `text` are ordinary push buttons; none is a default button, so Return in the window doesn't press one.
 - An `update` ignores ids the window doesn't have and applies the rest.
 - An empty view laid over content gets mouse events (`mousedown`, `doubleclicked`) and lets scrolling through, but blocks selecting text and clicking links under it. `doubleclicked` fires only when the view also handles `mousedown` (an empty `json` action).
 - There's no popover component, no shadow (`blur` is the window's, `effect: glass` a button's), and no event for a click outside a view. An untested `grid` layout exists (`AUIGridLayout`).
@@ -78,6 +82,15 @@ What Alfred and Alfred UI do that the workflow depends on, mostly undocumented, 
 - An item's `action` is any action (a `script`, `json`, or an array); nothing says which item was chosen, so each carries its own.
 - Every component's `menu` key is its right-click menu (`setMenu:`); a child without one shows its parent's. A `textarea` or `markdownarea` keeps its standard text menu.
 - A menu takes the appearance of the view it opens from. In a quick view it doesn't close Alfred; Esc closes only the menu.
+
+## Sheets
+
+`AUIActionJSONProcessorSheet` (undocumented) shows a view as a native sheet over the window, in a sticky window and over a quick view in Alfred's window alike:
+
+- `{"sheet": {"id": "<name>", "root": {…a view…}, "closeonescape": false}}` opens it, sized to fit the view; `{"sheet": {"close": "<name>"}}` closes it (`{"close": true}` and `"close"` don't). Its view's `preload` events run as it opens, and its buttons' actions can update the window under it and read the window's values (`{value:editor.text}`).
+- It takes the system's appearance, not the window's. Return and Esc do nothing; `closeonescape` (`AUIActionJSONProcessorSheetWindow`) is meant to let Esc close it, untested.
+- It's modal: keys typed while it's open are lost. Over a quick view it holds Alfred's window open, so Esc, a click elsewhere and the Alfred hotkey don't close it, and nothing else in Alfred can be used until a button in it is clicked. Don't use one in a quick view.
+- An event can have a `confirm` (`AUIEventConfirmation`: `messagetext`, `informativetext`, `confirmbuttontext`, `cancelbuttontext`, `iconpath`) that asks before its action runs; untested.
 
 ## Images
 

@@ -171,6 +171,18 @@ function testSave(store) {
 
   throws("ID with a slash", () => store.save("../escape", "x"), /Not a note ID/);
   throws("hidden ID", () => store.save(".hidden", "x"), /Not a note ID/);
+
+  // A window's save, checked against the text it last loaded or saved.
+  const base = "checked";
+  const basePath = `${store.folder}/${base}.md`;
+  eq("base null, no file: a note not saved yet is created", store.save(base, "one", { base: null }), "created");
+  eq("base matching the file: saved", [store.save(base, "two", { base: textHash("one") }), readText(basePath)], ["saved", "two"]);
+  eq("base not matching: a conflict, not written", [store.save(base, "mine", { base: textHash("one") }), readText(basePath)], ["conflict", "two"]);
+  eq("base not matching, but the file has the text already: unchanged", store.save(base, "two", { base: textHash("one") }), "unchanged");
+  eq("base null, but a file has appeared: a conflict", store.save(base, "mine", { base: null }), "conflict");
+  removeFile(basePath);
+  eq("base given, the file gone: gone, not written", [store.save(base, "mine", { base: textHash("two") }), exists(basePath)], ["gone", false]);
+  eq("no base: saved over anything, as before", store.save(base, "again"), "created");
   eq("no temporary files left", leftoverTemps(store.folder), []);
 }
 

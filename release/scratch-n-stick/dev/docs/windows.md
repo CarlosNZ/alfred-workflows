@@ -61,7 +61,7 @@ The `ui/` files are `ui.json` as Alfred UI reads it, plus directives that `resol
 
 ## Window state
 
-Variable persistence (`persist`) is keyed on a UI's `bundleid`, which all windows share, so each window's state is a file keyed by note ID, `$alfred_workflow_cache/state/<id>.json`: form, PID, mode, whether collapsed, and for a sticky window `launched`, when its helper started. `launched` writes it (the PID is `window.js`'s parent: the helper's when sticky, Alfred's when quick), and the mode switch and collapsing update it. A quick view's `quit` removes it; a sticky window's keeps it a while (see [Reopening after a restart](#reopening-after-a-restart)). `<id>.picker` beside it exists while a drop-down is open (see [Drop-downs](window-ui.md#drop-downs)).
+Variable persistence (`persist`) is keyed on a UI's `bundleid`, which all windows share, so each window's state is a file keyed by note ID, `$alfred_workflow_cache/state/<id>.json`: form, PID, mode, whether collapsed, and for a sticky window `launched`, when its helper started. `launched` writes it (the PID is `window.js`'s parent: the helper's when sticky, Alfred's when quick), and the mode switch and collapsing update it. A quick view's `quit` removes it; a sticky window's keeps it a while (see [Reopening after a restart](#reopening-after-a-restart)). `<id>.picker` beside it exists while a drop-down is open (see [Drop-downs](window-ui.md#drop-downs)), and `<id>.disk` holds what a pulse watches (see [Changes made elsewhere](#changes-made-elsewhere)). The state also records a question the window is asking (`conflict`) and a window closing on a note deleted elsewhere (`gone`).
 
 A note has a sticky window only while its state is `sticky`, not closed, and its PID is still an Alfred UI helper started when `launched` says (`stickyNotePid`), so neither another app nor a later helper with the same PID counts; a state without `launched` is checked by PID alone. `noteWindowStates()` reads the folder once and sorts sticky states into open windows and notes to reopen. A window's own actions treat a closed state as none (`windowState` in `window.js`), and a `quit` with no state (its `launched` failed) saves only non-blank text.
 
@@ -121,7 +121,8 @@ A quick view with no state (its `launched` failed) can't be marked, which is why
 
 ## Saving from a window
 
-- `typingstopped` runs `window.js save` with the editor's text (`{value:editor.text}`) about a second after typing stops, and `quit` saves once more. The actions aren't `async`, so an earlier save can't overtake the `quit` one.
+- `typingstopped` runs `window.js save` with the editor's text (`{value:editor.text}`) shortly after typing stops, and `quit` saves once more. The actions aren't `async`, so an earlier save can't overtake the `quit` one.
+- Every save from the editor first checks that the note hasn't changed elsewhere (see [Changes made elsewhere](#changes-made-elsewhere)).
 - Both save only while the state says Edit (`isEditorText`): in Preview the hidden editor holds the text it last showed, which ticks may have changed on disk, and a late `typingstopped` after a switch to Preview must not write stale text.
 - `quit` fires however a window closes (close button, ⌘W, Esc, sticking, Alfred closing a quick view), but not when its process is killed.
 - Switching to Preview saves and reloads the page; ticking a task box edits the file (see [Preview](view-mode.md#ticking-task-boxes)). A note blank when its window closes is deleted with its bundles (see [Storage](storage.md#empty-notes)).
@@ -140,4 +141,29 @@ AppKit restores a saved frame only on the active screen, so a note left on one d
 
 ## Changes made elsewhere
 
-A window doesn't notice its file changing on disk (another editor, a sync), so its next save overwrites that change; Preview's ticks check the text first (see [Preview](view-mode.md#ticking-task-boxes)). ⌥↩ in the results closes a sticky note's window before trashing it, but a note deleted any other way leaves its window open, and closing it writes the note back. Reloading or closing the window when its file changes or goes is [planned](planned.md#changes-made-elsewhere).
+A note can change while its window is open: Checklister ticks or adds an item, another app edits it, or a sync brings an edit from another Mac. A window mustn't write over a change it hasn't seen, and a sticky window should show it.
+
+**Checking before saving.** Each window's bundle context holds `textHash`, the hash of the text the window last loaded or saved, or null while the note has no file. Every save from the editor (`saveEditorText` in `window.js`) passes it to `store.save` as `base` (see [Storage](storage.md#saving)), which writes only if the file still has that text, and records the new hash after it does. Otherwise the save writes nothing and the window asks what to do. Preview's ticks check the same hash (see [Preview](view-mode.md#ticking-task-boxes)). This holds in every window, with or without Checklister.
+
+**Asking.** A bar along the window's bottom (`ui/conflictbar.json`; its layout is in [The conflict bar](window-ui.md#the-conflict-bar)):
+
+| The note | Says | Buttons |
+|---|---|---|
+| changed | This note changed on disk. Replace your text with the saved copy, or keep yours? | **Replace it** puts the file's text in the editor; **Keep mine** saves the editor's text over it |
+| was deleted | This note was deleted elsewhere. Keep your text as a note, or close it? | **Keep it** writes the note again, under its own ID, so it keeps its sidecar; **Close** closes the window without saving |
+
+- The bar isn't modal: the user can type on, and the buttons only answer to the mouse, so no stray key picks a version. Until it's answered, saves write nothing and show nothing more, the mode switch, collapsing, Stick and Share do nothing, and Move to Trash does nothing on a changed note and just closes the window on a deleted one.
+- A window that closes with the bar unanswered, or whose final save finds the change, keeps the change elsewhere and saves the editor's text as a new note, with a notification ("Your unsaved changes to “<title>” were saved as a new note"). Its title is the same, as it's the same text. A deleted note is written again instead.
+- A sheet was tried and dropped. It's modal, and appears at the first brief pause in typing (`typingstopped` comes about 0.3 s after the last key), so it swallowed the keys typed after it; and in a quick view it held Alfred's window open, so even the Alfred hotkey couldn't close it. See [Alfred UI](alfred-ui.md#sheets).
+
+**The pulse.** While Checklister is installed (enabled or not: its bundle ID in a workflow in Alfred's preferences, `checklisterInstalled`), a sticky window gets a `pulse` every 5 s (`NOTE_PULSE_SECONDS`), which runs `scripts/pulse.sh`. A window decides as its bundle is written, so installing or removing Checklister reaches each sticky note the next time it opens. Without Checklister there's no pulse, so nothing runs in the sticky notes of people who don't use it, and a change shows when the window next saves or opens. Quick views have none: they reload a changed note as they open, and can't be open alongside Checklister's results.
+
+- Why a pulse: nothing outside a window can send it an action; it changes only through the output of its own scripts, on its events or its pulse, and no event fires when it's activated. An External Trigger runs in Alfred, not in the window's helper, so Checklister could only force the window to quit and reopen (taking the focus, flashing, losing unsaved typing) or leave a marker file that the window would still have to check. Checking the note itself costs the same, and also catches other apps and syncs.
+- A check that finds nothing takes about 4 ms, starting the process included, so a few windows cost a negligible fraction of a core; macOS answers a repeated look at an unchanged file from memory, not the disk.
+
+- `pulse.sh` compares the note's file with `state/<id>.disk`, `<inode>:<mtime>:<size> <path>` as the window last loaded or saved it (`noteFileSignature`), written when the bundle is written and after each save. It runs `window.js refresh` only when they differ; otherwise it takes a few milliseconds, with zsh builtins and `zsh/stat`. The modification time is in whole seconds, so an edit in place that keeps the size within the same second goes unseen until the next change; SnS's and Checklister's saves replace the file, so its inode changes. A rename isn't a change: the path is only where to look.
+- `refresh` compares the file's text with `textHash`. In Preview it reloads the page; in Edit it replaces the editor's text, only once no key or mouse button has been pressed anywhere for 2 s (`NOTE_REFRESH_QUIET_SECONDS`, from `CGEventSourceSecondsSinceLastEventType`), by when typing has been saved. The pulse's script can't read the editor's text (see [Alfred UI](alfred-ui.md#window-lifecycle-and-events)), so it can't tell unsaved typing apart; until the user stops, it tries again at each pulse, and a save meanwhile asks. Text added without a key or a click (dictation) could be replaced if the file changes in the moment before it's saved. A collapsed window's title is replaced too. The cursor goes to the end of the text: Alfred UI can't read or set it.
+- A note deleted elsewhere closes its window, marked `gone` so that `quit` doesn't write it back.
+- `pulse.sh` and `refresh` do nothing while the window is asking.
+
+⌥↩ in the results closes a sticky note's window before trashing it.

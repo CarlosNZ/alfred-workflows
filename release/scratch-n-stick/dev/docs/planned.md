@@ -2,10 +2,6 @@
 
 Features planned for after the first release, with what's known about each. Part of Scratch'n'Stick's [developer notes](../../DEVELOPMENT.md), whose "Still to do" list has the work before the first release.
 
-## Changes made elsewhere
-
-A note's window doesn't notice its file changing or being deleted (see [Changes made elsewhere](windows.md#changes-made-elsewhere)). The plan: a slow `pulse` in each window that checks the file's modification time, reloads the window when it has no unsaved typing, and closes it without a final save when the file has gone.
-
 ## Dark appearance
 
 - **The palette.** Hex colours don't follow the appearance, so adaptive notes need a light and a dark tint per colour, chosen when the window opens, or a translucent tint that suits both. Sticky windows stay in the light appearance until then (see [Colour in the window](colours-and-icons.md#colour-in-the-window)).

@@ -14,6 +14,7 @@ This file is the overview: what the workflow does, how its parts fit together, a
 - **The sticky notes list** (`sticky`) lists the sticky notes, those on the desktop and then those closed, to bring one to the front or close it, reopen or unstick a closed one, or show or close them all.
 - **Reopening after a restart**: sticky notes closed by a restart, shutdown or logout (or a crash) are offered back by "Reopen sticky notes" at the top of both lists.
 - **A note's window** has an editor (Edit) and a rendered view (Preview, with task boxes that can be ticked, and images and links to local files by paths relative to the notes folder, from `~/`, or absolute), switched with ↩ (to Edit) and ⌘↩ (to Preview). Its top row sets the note's colour (six slots, customisable), icon (44 Lucide icons) and font size, and its actions menu (⌘K) has Stick, Close, Move to Trash, Share and Copy. Sticky windows collapse to their top strip with a double-click, and reopen where they were left.
+- **Changes made elsewhere** (Checklister, another app, a sync): a window never saves over a change it hasn't seen, but asks in a bar along its bottom whether to keep it or the window's text. While Checklister is installed, sticky notes show such a change within 5 seconds.
 
 ## Names
 
@@ -42,7 +43,7 @@ Sticky notes don't float above other windows (Alfred UI can't), so the user guid
 | External Trigger `stick` | | The stick route (`stickies.js reopen`, one note per run) |
 | External Trigger `forget` | `forget.sh` (concurrent) | A closed sticky window's forget timer, started by its `quit` |
 
-**The lists' Conditional** sends a result on by the variable it sets: `stick` to **the stick route** (`open.js stick`, a Conditional on `open_window`, then the sticky Alfred UI object), `sticky_action` to `stickies.js`, and `show_old_notes` to `show-old-notes.js`; ↩ on a note that isn't sticky sets none, so only its quick view opens. The quick view's Alfred UI object connects on to the stick route, for Stick to the desktop. Alfred UI objects open a bundle generated for each note, whose actions run `scripts/window.js` and two zsh scripts by absolute path. See [The routes](dev/docs/windows.md#the-routes).
+**The lists' Conditional** sends a result on by the variable it sets: `stick` to **the stick route** (`open.js stick`, a Conditional on `open_window`, then the sticky Alfred UI object), `sticky_action` to `stickies.js`, and `show_old_notes` to `show-old-notes.js`; ↩ on a note that isn't sticky sets none, so only its quick view opens. The quick view's Alfred UI object connects on to the stick route, for Stick to the desktop. Alfred UI objects open a bundle generated for each note, whose actions run `scripts/window.js` and three zsh scripts by absolute path. See [The routes](dev/docs/windows.md#the-routes).
 
 ### Scripts
 
@@ -55,16 +56,17 @@ All JXA unless noted.
 | `scripts/list.js` | The results list's Script Filter; writes each note's quick bundle when out of date, and the theme stylesheet. With `stickies`, the sticky notes list. |
 | `scripts/new.js` | The new-note keywords' Script Filter (`sticky` for `newsticky`), writing each result's quick bundle first. |
 | `scripts/open.js` | `stick`: sticks a note (writes its sticky bundle, or brings its live window to the front). `quick`: writes a quick bundle, for the New scratch note Universal Action. |
-| `scripts/window.js` | A note window's actions: `launched`, `save`, `quit`, `toggle` / `edit` / `view`, `stick`, `colour`, `icon`, `fontsize`, `collapse`, `menu`, `trash`, `share`, `copyrich`, `copytext`, `tick`. |
+| `scripts/window.js` | A note window's actions: `launched`, `save`, `quit`, `toggle` / `edit` / `view`, `stick`, `colour`, `icon`, `fontsize`, `collapse`, `menu`, `trash`, `share`, `copyrich`, `copytext`, `tick`, `resolve` (the conflict bar's buttons), `refresh` (from the pulse). |
 | `scripts/changed.sh` | zsh. The web view's `changed` action: shows the page once drawn, passes task ticks to `window.js tick`. |
 | `scripts/picker.sh` | zsh. Opens and closes the icon and colour pickers. |
+| `scripts/pulse.sh` | zsh. A sticky window's pulse while Checklister is installed: runs `window.js refresh` when the note's file has changed (see [Changes made elsewhere](dev/docs/windows.md#changes-made-elsewhere)). |
 | `scripts/stickies.js` | Both lists' actions on sticky notes: `close [<id>]`, `show`, `unstick <id>`; and Reopen sticky notes': `reopen`, `forget`. |
 | `scripts/forget.sh` | zsh. A closed sticky window's forget timer, run by Alfred: deletes its state `CLOSE_GRACE_SECONDS` later, unless a session ending kills it first. |
 | `scripts/trash.js` | ⌥↩: closes a note's sticky window and moves the note to the Trash. |
 | `scripts/show-old-notes.js` | ↩ on "Your earlier notes are still in the workflow's own folder": shows the default notes folder in Finder. |
 | `scripts/place-window.sh`, `scripts/place-window.js` | Move a sticky window that opened on the wrong screen back where it was left. Copies of the repo's shared scripts: edit them in `shared/scripts/` (see [Shared scripts](../../README.md#shared-scripts)). |
 
-`examples/` holds the example notes and their sidecars, laid out as a notes folder, and the files they show (`example-3-icon.svg`). `ui/` holds the templates a window's `ui.json` is built from (`window.json`, `content.json`, `customise.json`, `actions.json`, `menubutton.json`, `windowbuttons.json`, `titlestrip.json`, `collapsedtitle.json`, `keyhints.json`), Preview's page (`view.html`, `view.js`) and `appicon.png`, sticky windows' app icon. `vendor/markdown-it/` is markdown-it 15.0.3. `icons/` holds the images that ship: button icons, drop-down shadows, and New note's icons.
+`examples/` holds the example notes and their sidecars, laid out as a notes folder, and the files they show (`example-3-icon.svg`). `ui/` holds the templates a window's `ui.json` is built from (`window.json`, `content.json`, `customise.json`, `actions.json`, `menubutton.json`, `windowbuttons.json`, `titlestrip.json`, `collapsedtitle.json`, `keyhints.json`, `conflictbar.json`), Preview's page (`view.html`, `view.js`) and `appicon.png`, sticky windows' app icon. `vendor/markdown-it/` is markdown-it 15.0.3. `icons/` holds the images that ship: button icons, drop-down shadows, and New note's icons.
 
 ### Where things are kept
 
@@ -75,7 +77,7 @@ All JXA unless noted.
 | `$alfred_workflow_data/state.json` | `lastNotesFolder`, the folder the notes were last in, to notice a change of setting, `leftoverNotesShown`, whether the notes left in the default folder have been shown, `lastSidecarSweep`, when sidecars were last swept, and `examplesInstalled`, when the example notes were added |
 | `$alfred_workflow_cache/quick/<id>.alfredui` | Each note's quick view bundle, and `quick/.index.json`, their fingerprints |
 | `$alfred_workflow_cache/windows/<id>.alfredui` | Each stuck note's sticky window bundle, kept so its saved position stays, until the note and its sidecar are gone |
-| `$alfred_workflow_cache/state/<id>.json` | An open window's state: form, PID, mode, collapsed; `<id>.picker` while a drop-down is open |
+| `$alfred_workflow_cache/state/<id>.json` | An open window's state: form, PID, mode, collapsed, and a question it's asking; `<id>.picker` while a drop-down is open; `<id>.disk`, the note's file as a sticky window with a pulse last loaded or saved it |
 | `$alfred_workflow_cache/icons/` | Badges and dots, made when needed |
 | `$alfred_workflow_cache/theme.css` | The quick view's colours from Alfred's theme |
 | `$alfred_workflow_cache/locks/` | `save`, the save lock (`flock`) |
@@ -85,7 +87,7 @@ A bundle holds `ui.json`, `context.json` (what the window's scripts need from th
 
 ### Language
 
-Everything is JavaScript for Automation (JXA), as external script files with an `osascript -l JavaScript` shebang: JSON is native (Script Filter output, Alfred UI actions), string handling is Unicode-safe, Cocoa is there through the ObjC bridge (atomic writes, file dates, the Trash through Finder), and it ships with every macOS that Alfred 6 supports. It costs about 70 ms to start `osascript`. zsh is used only where Alfred waits on every event and start-up time shows (`changed.sh`, `picker.sh`). zsh with `jq` was rejected for this much text handling (and `/usr/bin/jq` only ships from macOS 15); Swift would need signed, notarised binaries; Python doesn't ship with macOS.
+Everything is JavaScript for Automation (JXA), as external script files with an `osascript -l JavaScript` shebang: JSON is native (Script Filter output, Alfred UI actions), string handling is Unicode-safe, Cocoa is there through the ObjC bridge (atomic writes, file dates, the Trash through Finder), and it ships with every macOS that Alfred 6 supports. It costs about 70 ms to start `osascript`. zsh is used only where Alfred waits on every event and start-up time shows (`changed.sh`, `picker.sh`), or that runs every few seconds (`pulse.sh`). zsh with `jq` was rejected for this much text handling (and `/usr/bin/jq` only ships from macOS 15); Swift would need signed, notarised binaries; Python doesn't ship with macOS.
 
 ### Loading lib.js
 
@@ -132,8 +134,8 @@ Window scripts don't get these, so `list.js`, `new.js` and `open.js` write what 
 
 - [Storage](dev/docs/storage.md): the notes folder, IDs, sidecars, titles and previews, saving, empty notes, the Trash, sweeping sidecars, the example notes, and changing the notes folder.
 - [Results and new notes](dev/docs/results.md): the results list, the sticky notes list, creating notes and text as a heading.
-- [Note windows](dev/docs/windows.md): quick views and sticky notes, the routes, generated bundles and templates, window state, reopening after a restart, seamless quick views, saving, escaping Alfred's placeholders, and window positions.
-- [Window layout and controls](dev/docs/window-ui.md): the top row, keys, key hints, drop-downs, collapsing, the actions menu, font sizes, and a sticky window's first size.
+- [Note windows](dev/docs/windows.md): quick views and sticky notes, the routes, generated bundles and templates, window state, reopening after a restart, seamless quick views, saving, escaping Alfred's placeholders, window positions, and changes made elsewhere.
+- [Window layout and controls](dev/docs/window-ui.md): the top row, keys, key hints, the conflict bar, drop-downs, collapsing, the actions menu, font sizes, and a sticky window's first size.
 - [Preview](dev/docs/view-mode.md): the web view, markdown-it, local links and images, task boxes, and showing the page without a flash.
 - [Colours and icons](dev/docs/colours-and-icons.md): the palette and custom colours, note icons, the images and how they're made, macOS 12, and the workflow's own icons.
 - [Alfred UI and Alfred behaviour](dev/docs/alfred-ui.md): undocumented behaviour of Alfred and Alfred UI that the workflow relies on.
@@ -151,7 +153,7 @@ Run from anywhere; each uses temporary folders from `mktemp`, deleted afterwards
 |---|---|
 | `dev/test-storage.sh` | Everything in [Storage](dev/docs/storage.md) (with `dev/test-storage.js`), loading `lib.js`, titles and previews, and `fittedNoteSize`. The Trash case trashes only a note it made; `SKIP_TRASH=1` skips it. |
 | `dev/test-list.sh` | `list.js` and `new.js`: both lists, searching, result icons, the quick bundles and the theme stylesheet, the palette, macOS 12, Reopen sticky notes (from state files written by hand), the example notes' first run, and the new-note keywords (from a private pasteboard, not the clipboard). Sticky windows are given in `scratchnstick_sticky_ids`, as it can't open any. |
-| `dev/test-window.sh` | `open.js`, `window.js`, `changed.sh`, `picker.sh` and `forget.sh` (with a 1 s grace): bundles and templates in both forms and modes, every window action, macOS 12's windows, a new sticky note's size, saved window frames, and the page's task rule and addresses, run in JXA with the vendored markdown-it. |
+| `dev/test-window.sh` | `open.js`, `window.js`, `changed.sh`, `picker.sh`, `pulse.sh` and `forget.sh` (with a 1 s grace): bundles and templates in both forms and modes, every window action, changes made elsewhere (against a scratch Alfred preferences folder, with and without Checklister), macOS 12's windows, a new sticky note's size, saved window frames, and the page's task rule and addresses, run in JXA with the vendored markdown-it. |
 
 Run the three after any change to `lib.js`, the templates or a script. `dev/test-window.sh` checks the drop-downs' sizes, so update it with `NOTE_WINDOW_LAYOUT`.
 
@@ -203,9 +205,11 @@ Before the first release:
   - A collapsed sticky note stays collapsed through sleep and a display connected or disconnected.
   - Preview's fades: scrolling, ↓ and Home after a click in the page, and a translucent theme.
   - The icon picker in a sticky window at its minimum width (220 pt), which it doesn't fit; perhaps raise the minimum.
+  - The conflict bar in a quick view with a light Alfred theme, and in a sticky window of each colour.
+  - The pulse across a sleep and a display sleep, and with the window hidden (App Nap): log its times, to confirm that a late pulse runs once on waking and picks up changes made meanwhile.
   - Changing the notes folder with sticky notes open: they close, each saved in the old folder, as the next list opens (the windows are closed from a Script Filter's run, which is only tested outside Alfred); notes then moved by hand have their colours and icons; and from the default folder, both lists start with "Your earlier notes are still in the workflow's own folder", which ↩ shows in Finder and doesn't show again.
   - Reopening: a sticky note closed with its button keeps its state with `closed` for 2 minutes, with no Reopen item meanwhile, and can be stuck again straight away; a helper killed with `kill -9` gives the item at once, ↩ reopens the note where and as it was, and ⌘↩ leaves it closed, in both lists; several notes reopen one at a time, the most recently edited on top.
 - Check on macOS 12 (in a UTM VM) the system calls the storage uses: two windows saving one note at once leave one file, and a note is renamed as its title changes (including a change of case alone) (`flock` and `renamex_np`).
 - Check reopening in real sessions (in a UTM VM): a restart, a shutdown and a logout with sticky notes open give the item straight after logging back in, and ↩ reopens them all. That confirms that `quit` runs as the session ends, that its `forget` trigger reaches Alfred or is skipped, and that `forget.sh` dies with the session.
 
-Later: see [Planned](dev/docs/planned.md) (reloading windows on changes made elsewhere, dark appearance, the workflow's own Quick Look preview, and adding files to a note).
+Later: see [Planned](dev/docs/planned.md) (dark appearance, the workflow's own Quick Look preview, and adding files to a note).

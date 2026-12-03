@@ -22,16 +22,24 @@
 //   stick <id> <form> <text>      Stick or ⌘D in a quick view
 //   unstick <id> <form> <text>    Close and Unstick in a sticky window
 //   tick <id> <form> <line> <x|o>  a task box in Preview (from changed.sh)
+//   resolve <id> <form> <choice> <text>
+//                                 a button in the bar a save showed when the
+//                                 note changed elsewhere: "replace", "keep" or
+//                                 "discard"
+//   refresh <id> <form>           the note's file changed (from pulse.sh)
 //   quit <id> <form> <text>       the window closed
 //
 // The pickers open and close through scripts/picker.sh, not here.
 //
 // Nothing is saved from Preview, where the hidden editor holds stale text, so
-// the mode comes from the window's state. Every action but launched, save,
-// stick and quit does nothing when the window has no state of its form (its
-// `launched` failed, or it handed over to a sticky window), as its mode is
-// unknown. In a quick view these run inside Alfred's process, so nothing here
-// may wait on Alfred. See dev/docs/windows.md and dev/docs/window-ui.md.
+// the mode comes from the window's state. Saves check that the note hasn't
+// changed elsewhere since the window last loaded or saved it, and ask what to
+// do if it has (see "Changes made elsewhere" in dev/docs/windows.md). Every
+// action but launched, save, stick and quit does nothing when the window has
+// no state of its form (its `launched` failed, or it handed over to a sticky
+// window), as its mode is unknown. In a quick view these run inside Alfred's
+// process, so nothing here may wait on Alfred. See dev/docs/windows.md and
+// dev/docs/window-ui.md.
 
 ObjC.import("Foundation");
 ObjC.import("unistd");
@@ -49,17 +57,16 @@ function run(argv) {
     case "launched":
       return launched(store, workflowFolder, context, id, form, rest[0]);
     case "save":
-      save(store, id, form, unescapeFromAlfredUi(rest[0] || ""));
-      return;
+      return save(store, workflowFolder, context, id, form, unescapeFromAlfredUi(rest[0] || ""));
     case "toggle":
     case "edit":
     case "view":
       return switchMode(store, workflowFolder, context, id, form, unescapeFromAlfredUi(rest[0] || ""), command === "toggle" ? null : command);
     case "quit":
-      quit(store, id, form, unescapeFromAlfredUi(rest[0] || ""));
+      quit(store, context, id, form, unescapeFromAlfredUi(rest[0] || ""));
       return;
     case "stick":
-      return stick(store, id, form, unescapeFromAlfredUi(rest[0] || ""));
+      return stick(store, workflowFolder, context, id, form, unescapeFromAlfredUi(rest[0] || ""));
     case "unstick":
       return closeAndUnstick(id, form);
     case "colour":
@@ -73,13 +80,17 @@ function run(argv) {
     case "menu":
       return actionsMenu(store, workflowFolder, id, form, unescapeFromAlfredUi(rest[0] || ""));
     case "trash":
-      return trashNote(store, id, form, unescapeFromAlfredUi(rest[0] || ""));
+      return trashNote(store, workflowFolder, context, id, form, unescapeFromAlfredUi(rest[0] || ""));
     case "share":
     case "copyrich":
     case "copytext":
-      return shareNote(store, workflowFolder, id, form, command, unescapeFromAlfredUi(rest[0] || ""));
+      return shareNote(store, workflowFolder, context, id, form, command, unescapeFromAlfredUi(rest[0] || ""));
     case "tick":
       return tick(store, context, id, form, Number(rest[0]), rest[1]);
+    case "resolve":
+      return resolve(store, workflowFolder, id, form, rest[0], unescapeFromAlfredUi(rest[1] || ""));
+    case "refresh":
+      return refresh(store, workflowFolder, context, id, form);
     default:
       throw new Error(`Unknown command: ${command}`);
   }
@@ -111,10 +122,104 @@ function launched(store, workflowFolder, context, id, form, mode) {
   return JSON.stringify({ update: { ids: { web: { src: writeNotePage(id, form, note.text) } } } });
 }
 
-// Typing has stopped: saves the editor's text, if it's the editor's. The event
-// fires about a second late, so it can come after a switch to Preview.
-function save(store, id, form, text) {
-  if (isEditorText(windowState(id), form, text)) store.save(id, text);
+// Typing has stopped: saves the editor's text, if it's the editor's, or asks
+// what to do if the note changed elsewhere. The event fires about a second
+// late, so it can come after a switch to Preview.
+function save(store, workflowFolder, context, id, form, text) {
+  const state = windowState(id);
+  if (!isEditorText(state, form, text)) return;
+  return conflictPrompt(workflowFolder, context, id, form, state, saveEditorText(store, context, id, form, text));
+}
+
+// Saves the editor's text, unless the note changed or went elsewhere since
+// the window last loaded or saved it (its context's textHash), and records
+// it. Returns store.save's result.
+function saveEditorText(store, context, id, form, text) {
+  const base = "textHash" in context ? { base: context.textHash } : {};
+  const result = store.save(id, text, base);
+  if (result !== "conflict" && result !== "gone") recordNoteWindowText(store, id, form, text);
+  return result;
+}
+
+// Whether a save's result says the note changed ("conflict") or went ("gone")
+// elsewhere, so it wasn't saved.
+function isConflict(result) {
+  return result === "conflict" || result === "gone";
+}
+
+// Asks what to do in a bar, if a save's `result` says the note changed or
+// went elsewhere (isConflict), and records that in the window's state, so the
+// pulse leaves the window alone until it's answered; otherwise undefined. The
+// bar stays up while the user types on, and their saves meanwhile find the
+// same change, so it's shown once for each.
+function conflictPrompt(workflowFolder, context, id, form, state, result) {
+  const kind = { conflict: "changed", gone: "gone" }[result];
+  if (!kind) return undefined;
+  if (state && state.conflict === kind) return undefined;
+  if (state) writeNoteState(id, Object.assign(state, { conflict: kind }));
+  return JSON.stringify(noteConflictPrompt({ workflowFolder, context, id, form, kind }));
+}
+
+// A button in the bar: "replace" puts the file's text in the editor,
+// "keep" saves the editor's text over it (or as it, if the note went), and
+// "discard" closes the window without saving. A note gone by the time of
+// "replace" has nothing to replace with, so the window closes then too.
+function resolve(store, workflowFolder, id, form, choice, text) {
+  const state = windowState(id);
+  const close = noteConflictPromptClose({ workflowFolder, form });
+  if (!state || state.form !== form) return JSON.stringify(close);
+  delete state.conflict;
+  const note = choice === "replace" ? store.read(id) : null;
+  if (choice === "discard" || (choice === "replace" && !note)) {
+    writeNoteState(id, Object.assign(state, { gone: true }));
+    return JSON.stringify(Object.assign(close, noteCloseAction(form).src));
+  }
+  if (choice === "keep") {
+    store.save(id, text);
+    recordNoteWindowText(store, id, form, text);
+    writeNoteState(id, state);
+    return JSON.stringify(close);
+  }
+  if (choice !== "replace") throw new Error(`Unknown choice: ${choice}`);
+  recordNoteWindowText(store, id, form, note.text);
+  writeNoteState(id, state);
+  const update = close.update || (close.update = { ids: {} });
+  update.ids.editor = Object.assign(update.ids.editor || {}, { text: escapeForAlfredUi(note.text) });
+  return JSON.stringify(close);
+}
+
+// The pulse found the note's file changed: shows it as it is now, or closes
+// the window if it's gone. In Edit, only once the user has pressed no key and
+// clicked nothing for a moment, so the editor's text has been saved; until
+// then the pulse tries again, and a save meanwhile asks what to do. See
+// "Changes made elsewhere" in dev/docs/windows.md.
+function refresh(store, workflowFolder, context, id, form) {
+  const state = windowState(id);
+  if (!state || state.form !== form || state.conflict || state.gone) return;
+  const mode = state.mode === "view" ? "view" : "edit";
+  if (mode === "edit" && !noteUserIsQuiet()) return;
+  const note = store.read(id);
+  if (!note && context.textHash === null) {
+    recordNoteWindowFile(store, id, form);
+    return;
+  }
+  if (!note) {
+    writeNoteState(id, Object.assign(state, { gone: true }));
+    return JSON.stringify(noteCloseAction(form).src);
+  }
+  if (textHash(note.text) === context.textHash) {
+    recordNoteWindowFile(store, id, form);
+    return;
+  }
+  const ids = mode === "edit" ? { editor: { text: escapeForAlfredUi(note.text) } } : { web: { src: writeNotePage(id, form, note.text) } };
+  recordNoteWindowText(store, id, form, note.text);
+  const actions = { update: { ids } };
+  if (state.collapsed) {
+    const options = noteWindowOptions(context, { workflowFolder, id, form, mode });
+    options.text = note.text;
+    actions.replace = { ids: { collapsedtitle: noteWindowPart(options, "collapsedtitle") } };
+  }
+  return JSON.stringify(actions);
 }
 
 // Switches to mode `to` ("edit" or "view"), or to the other mode when `to` is
@@ -127,7 +232,10 @@ function switchMode(store, workflowFolder, context, id, form, text, to) {
   if (!state || state.form !== form || state.collapsed) return;
   const from = state.mode === "view" ? "view" : "edit";
   if (to === from) return;
-  if (from === "edit") store.save(id, text);
+  if (from === "edit") {
+    const saved = saveEditorText(store, context, id, form, text);
+    if (isConflict(saved)) return conflictPrompt(workflowFolder, context, id, form, state, saved);
+  }
   const mode = from === "edit" ? "view" : "edit";
   const note = store.read(id);
   const current = note ? note.text : "";
@@ -147,6 +255,7 @@ function switchMode(store, workflowFolder, context, id, form, text, to) {
   } else {
     Object.assign(ids, { editor: { hidden: true }, web: { src: writeNotePage(id, form, current) } });
   }
+  recordNoteWindowText(store, id, form, current);
   writeNoteState(id, Object.assign(state, { mode }));
   store.updateMeta(id, { mode });
   return JSON.stringify({ replace, update: { ids } });
@@ -235,7 +344,8 @@ function stickyWindowSize(pid, collapsed) {
 }
 
 // Collapses a sticky window to its top strip, or expands it (see "Collapsing"
-// in dev/docs/window-ui.md). Does nothing in a quick view.
+// in dev/docs/window-ui.md). Does nothing in a quick view. A note changed
+// elsewhere asks what to do instead of collapsing.
 function toggleCollapsed(store, workflowFolder, context, id, form, text) {
   const state = windowState(id);
   if (form !== "sticky" || !state || state.form !== form) return;
@@ -244,7 +354,10 @@ function toggleCollapsed(store, workflowFolder, context, id, form, text) {
   const collapsing = !state.collapsed;
   let expandTo = null;
   if (collapsing) {
-    if (mode === "edit") store.save(id, text);
+    if (mode === "edit") {
+      const saved = saveEditorText(store, context, id, form, text);
+      if (isConflict(saved)) return conflictPrompt(workflowFolder, context, id, form, state, saved);
+    }
     const height = noteWindowHeight(state.pid);
     expandTo = height !== null && height > layout.height ? height : layout.defaultHeight;
   }
@@ -291,12 +404,16 @@ function actionsMenu(store, workflowFolder, id, form, text) {
 // Share…, Copy as Rich Text and Copy as Markdown Text (`how` is "share",
 // "copyrich" or "copytext"), on the note as it is on screen: each saves the
 // editor's text first in Edit (a new note is saved then, as sharing it makes it
-// worth keeping), and does nothing for a blank note. Share names no view, as
-// the menu opens at the window's top centre whatever it names.
-function shareNote(store, workflowFolder, id, form, how, text) {
+// worth keeping), and does nothing for a blank note. A note changed elsewhere
+// asks what to do instead. Share names no view, as the menu opens at the
+// window's top centre whatever it names.
+function shareNote(store, workflowFolder, context, id, form, how, text) {
   const state = windowState(id);
   if (!state || state.form !== form) return;
-  if (state.mode !== "view") store.save(id, text);
+  if (state.mode !== "view") {
+    const saved = saveEditorText(store, context, id, form, text);
+    if (isConflict(saved)) return conflictPrompt(workflowFolder, context, id, form, state, saved);
+  }
   const note = store.read(id);
   if (!note || isBlankText(note.text)) return;
   if (how === "copyrich") {
@@ -316,11 +433,17 @@ function shareNote(store, workflowFolder, id, form, how, text) {
 // doesn't save the note back. A sticky window waits for the notification to be
 // sent, as its helper is about to quit and macOS refuses an Apple event from
 // one that has. If Finder fails, the error stops here and the window stays
-// open.
-function trashNote(store, id, form, text) {
+// open. A note changed elsewhere asks what to do instead, and one deleted
+// elsewhere just closes the window.
+function trashNote(store, workflowFolder, context, id, form, text) {
   const state = windowState(id);
   if (!state || state.form !== form) return;
-  if (state.mode !== "view") store.save(id, text);
+  const saved = state.mode !== "view" ? saveEditorText(store, context, id, form, text) : null;
+  if (saved === "conflict") return conflictPrompt(workflowFolder, context, id, form, state, saved);
+  if (saved === "gone") {
+    writeNoteState(id, Object.assign(state, { gone: true }));
+    return JSON.stringify(noteCloseAction(form).src);
+  }
   if (!store.deleteIfEmpty(id)) {
     const note = store.read(id);
     const wait = form === "sticky";
@@ -348,18 +471,27 @@ function tick(store, context, id, form, line, to) {
   const note = store.read(id);
   const text = note ? note.text : "";
   const ticked = note && textHash(text) === context.textHash ? toggleNoteTask(text, line, to === "x") : null;
-  if (ticked === null) return JSON.stringify({ update: { ids: { web: { src: writeNotePage(id, form, text) } } } });
+  if (ticked === null) {
+    const src = writeNotePage(id, form, text);
+    recordNoteWindowFile(store, id, form);
+    return JSON.stringify({ update: { ids: { web: { src } } } });
+  }
   store.save(id, ticked);
   writeNotePage(id, form, ticked);
+  recordNoteWindowFile(store, id, form);
 }
 
 // Stick in a quick view: saves the editor's text, marks the view's state
-// `stick`, and finishes with `stick_note` and `stick_mode` for the stick route.
+// `stick`, and finishes with `stick_note` and `stick_mode` for the stick route;
+// or asks what to do if the note changed elsewhere.
 // It must save here, as Alfred runs the stick route without waiting for the
 // view's `quit` (see "Sticking from a quick view" in dev/docs/windows.md).
-function stick(store, id, form, text) {
+function stick(store, workflowFolder, context, id, form, text) {
   const state = windowState(id);
-  save(store, id, form, text);
+  if (isEditorText(state, form, text)) {
+    const saved = saveEditorText(store, context, id, form, text);
+    if (isConflict(saved)) return conflictPrompt(workflowFolder, context, id, form, state, saved);
+  }
   const mode = state && state.form === form ? state.mode : "";
   if (state && state.form === form) writeNoteState(id, Object.assign(state, { stick: true }));
   return JSON.stringify({ finish: { variables: { stick_note: escapeForAlfredUi(id), stick_mode: mode } } });
@@ -383,20 +515,28 @@ function closeAndUnstick(id, form) {
 // restart" in dev/docs/windows.md).
 //
 // A state of the other form is another window's, so a quick view that handed
-// over to its sticky window leaves everything alone. A trashed note's window
-// removes its state and bundles and saves nothing. A quick view finishing with
-// Stick runs this alongside the stick route, so it never deletes the note and
-// removes the state only if it's still its own (see "Sticking from a quick
-// view" in dev/docs/windows.md).
-function quit(store, id, form, text) {
+// over to its sticky window leaves everything alone. The window of a note
+// trashed, or deleted elsewhere and closed for it (`gone`), removes its state
+// and bundles and saves nothing. A note changed elsewhere, with its question
+// unanswered, keeps that change, and the editor's text is saved as a new note;
+// one deleted elsewhere is saved again (see "Changes made elsewhere" in
+// dev/docs/windows.md). A quick view finishing with Stick runs this alongside
+// the stick route, so it never deletes the note and removes the state only if
+// it's still its own (see "Sticking from a quick view" in
+// dev/docs/windows.md).
+function quit(store, context, id, form, text) {
   const state = windowState(id);
   if (state && state.form !== form) return;
-  if (state && state.trashed) {
+  if (state && (state.trashed || state.gone)) {
     removeNoteState(id);
     removeNoteBundle(id);
     return;
   }
-  if (isEditorText(state, form, text)) store.save(id, text);
+  if (isEditorText(state, form, text)) {
+    const saved = saveEditorText(store, context, id, form, text);
+    if (saved === "conflict") saveAsNewNote(store, id, form, text);
+    else if (saved === "gone") store.save(id, text);
+  }
   if (state && state.stick) {
     if (store.exists(id)) store.updateMeta(id, { mode: state.mode === "view" ? "view" : "edit" });
     else removeNoteBundle(id, form);
@@ -414,6 +554,17 @@ function quit(store, id, form, text) {
   if (state && exists) store.updateMeta(id, { mode: state.mode === "view" ? "view" : "edit", ...sticky });
   if (state && exists && form === "sticky" && !state.unstick) keepClosedNoteState(id, state);
   else removeNoteState(id);
+}
+
+// Saves `text` as a new note, for a window closing on a note changed
+// elsewhere, and says so in a notification, naming the note it didn't
+// replace. A sticky window waits for the notification to be sent, as its
+// helper is about to quit; a quick view mustn't wait on Alfred.
+function saveAsNewNote(store, id, form, text) {
+  const newId = store.newId({ isTaken: (candidate) => isNoteIdInUse(candidate) });
+  if (store.save(newId, text) !== "created") return;
+  const note = store.read(id) || store.read(newId);
+  postNotesNotification(noteUnsavedChangesMessage(note.title), workflowVariable, { wait: form === "sticky" });
 }
 
 // Whether `text`, a window's {value:editor.text}, is its editor's text, and so

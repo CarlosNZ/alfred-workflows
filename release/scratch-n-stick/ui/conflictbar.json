@@ -1,0 +1,53 @@
+{
+  "id": "conflictbar",
+  "type": "view",
+  "layout": "stack",
+  "hidden": "@conflictBarHidden",
+  "constraints": { "position": "bottom", "stretch": "horizontal" },
+  "components": [
+    { "id": "conflictbarheight", "type": "view", "constraints": "@conflictBarBox" },
+    {
+      "id": "conflicttext",
+      "type": "view",
+      "layout": "inline",
+      "direction": "vertical",
+      "spacing": "@conflictTextSpacing",
+      "constraints": "@conflictTextPlace",
+      "components": [
+        {
+          "id": "conflicttitle",
+          "type": "label",
+          "text": "@conflictTitle",
+          "font": "@conflictTitleFont",
+          "colour": "@conflictTextColour",
+          "@sticky": { "tooltip": "@conflictDetail", "linebreak": "truncatetail" }
+        },
+        { "@form": "quick", "id": "conflictdetail", "type": "label", "text": "@conflictDetail", "font": "@conflictDetailFont", "colour": "@conflictTextColour" }
+      ]
+    },
+    {
+      "id": "conflictbuttons",
+      "type": "view",
+      "layout": "inline",
+      "direction": "horizontal",
+      "spacing": "@conflictButtonsSpacing",
+      "constraints": "@conflictButtonsPlace",
+      "components": [
+        {
+          "id": "conflictfirst",
+          "type": "button",
+          "text": "@firstButton",
+          "bordered": true,
+          "events": [{ "triggers": "actioned", "action": { "type": "script", "src": "scripts/window.js", "args": ["resolve", "@note", "@form", "@firstChoice", "{value:editor.text}"] } }]
+        },
+        {
+          "id": "conflictsecond",
+          "type": "button",
+          "text": "@secondButton",
+          "bordered": true,
+          "events": [{ "triggers": "actioned", "action": { "type": "script", "src": "scripts/window.js", "args": ["resolve", "@note", "@form", "@secondChoice", "{value:editor.text}"] } }]
+        }
+      ]
+    }
+  ]
+}

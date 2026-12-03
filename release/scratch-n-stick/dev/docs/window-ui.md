@@ -1,6 +1,6 @@
 # Window layout and controls
 
-What's in a note's window, and how its controls work: the editor, the top row, keys, the drop-downs, collapsing, the actions menu, font sizes and a sticky window's first size. Part of Scratch'n'Stick's [developer notes](../../DEVELOPMENT.md). Preview's web view is in [Preview](view-mode.md); the pickers' colours and icons are in [Colours and icons](colours-and-icons.md).
+What's in a note's window, and how its controls work: the editor, the top row, keys, the conflict bar, the drop-downs, collapsing, the actions menu, font sizes and a sticky window's first size. Part of Scratch'n'Stick's [developer notes](../../DEVELOPMENT.md). Preview's web view is in [Preview](view-mode.md); the pickers' colours and icons are in [Colours and icons](colours-and-icons.md).
 
 ## The window
 
@@ -65,6 +65,14 @@ A quick view shows key hints at its bottom right, in 12 pt text in the buttons' 
 - A mode switch replaces them rather than updating their text, as Alfred UI doesn't re-measure a label on an `update` (see [Alfred UI](alfred-ui.md#layout-and-components)).
 - Return is shown as ↵ (U+21B5) rather than ↩: in the system font ↩ is centred on the height of + and =, so beside ⌘ and text it seems to float; ↵ sits near the baseline.
 - Their colour is a hex colour and `opacity` (`noteButtonColour` in `lib.js`, the grey `dev/make-icons.js` draws button icons in), not a named colour: inside Alfred's window with a dark theme, `"colour": "secondaryLabelColor"` drew one label in the light appearance's grey and the one beside it in the dark's.
+
+## The conflict bar
+
+The bar a window shows when its note changed elsewhere (what it does is in [Changes made elsewhere](windows.md#changes-made-elsewhere)) is a part of its own, `conflictbar` (`ui/conflictbar.json`), hidden until needed and replaced whole when shown, so its text is laid out for the question it asks. It's a stack along the window's bottom, its height set by an empty view inside it (a view stretched across with only a height would fill the window, and take the editor's clicks), with its text and its two bordered buttons placed in it (`conflictBar` in `NOTE_WINDOW_LAYOUT`):
+
+- **Quick view**: 46 pt, in place of the key hints, which it hides: two lines of 12 pt text at the bottom left, in line with the editor's text (the question in bold, then what the buttons do), and the buttons at the bottom right.
+- **Sticky window**: 58 pt: the question in bold along the top, cut short with "…" in a narrow window, with the rest in its tooltip, and the buttons under it at the right, so it fits the narrowest window (220 pt).
+- The text is in the buttons' colour (`noteButtonColour`), at full strength. While the bar shows, the editor's bottom inset is raised (to 52 and 62 pt) so the bar covers none of the note.
 
 ## Drop-downs
 

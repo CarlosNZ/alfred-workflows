@@ -114,7 +114,7 @@ print -rn -- $'Vars: {var:x} and {const:y}\n' > "$notes/vars.md"
 bundle=$(open_note quick meeting)
 expect "quick: the bundle is the note's, in the cache's quick folder" "$bundle" "$cache/quick/meeting.alfredui"
 ui=$bundle/ui.json
-expect "quick: a stack of the page's web view, the editor, the icon picker and the top row's two groups" "$(json $ui $ids)" "note:view content:view page:view web:webkitview editor:textarea pickercatcher:view iconpicker:view iconpickershadow:imageview iconpickerbox:view icon-none:button icon-sticky-note:button * icon-flag:button colourpicker:view colourpickershadow:imageview colourpickerbox:view colourmark-1:view colour-1:button * colourmark-6:view colour-6:button keyhints:view modehint:label hintseparator:label actionshint:label menuanchor:view titlestrip:view titlestripheight:view customise:view colourbox:view colour:button icon:button fontsize:button actions:view toggle:button stick:button menubutton:view menu:button"
+expect "quick: a stack of the page's web view, the editor, the icon picker and the top row's two groups" "$(json $ui $ids)" "note:view content:view page:view web:webkitview editor:textarea pickercatcher:view iconpicker:view iconpickershadow:imageview iconpickerbox:view icon-none:button icon-sticky-note:button * icon-flag:button colourpicker:view colourpickershadow:imageview colourpickerbox:view colourmark-1:view colour-1:button * colourmark-6:view colour-6:button keyhints:view modehint:label hintseparator:label actionshint:label conflictbar:view conflictbarheight:view conflicttext:view conflicttitle:label conflictdetail:label conflictbuttons:view conflictfirst:button conflictsecond:button menuanchor:view titlestrip:view titlestripheight:view customise:view colourbox:view colour:button icon:button fontsize:button actions:view toggle:button stick:button menubutton:view menu:button"
 expect "quick: the root and content are stacks filling the window" "$(json $ui 'd.window.root.layout + " " + d.window.root.components[0].layout + " " + d.window.root.components[0].constraints.stretch')" "stack stack both"
 expect "quick: the colour and icon at the top left, the actions at the top right" "$(json $ui '['$customise', '$actions'].map(g => g.constraints.position + " " + JSON.stringify(g.constraints.insets)).join(" ")')" 'topleft {"top":5,"left":12} topright {"top":5,"right":42}'
 expect "quick: the web view shows view.html, from opacity 0, links in the browser" "$(json $ui '['$web'.src, '$web'.opacity, '$web'.openlinksexternally].join(" ")')" "view.html 0 true"
@@ -154,7 +154,7 @@ note_mode meeting edit
 bundle=$(open_note font_size=17 stick meeting)
 expect "sticky: the bundle is in the cache's windows folder" "$bundle" "$cache/windows/meeting.alfredui"
 ui=$bundle/ui.json
-expect "sticky: the same layout, without Stick" "$(json $ui $ids)" "note:view content:view page:view web:webkitview editor:textarea pickercatcher:view iconpicker:view iconpickershadow:imageview iconpickerbox:view icon-none:button * icon-flag:button colourpicker:view colourpickershadow:imageview colourpickerbox:view colourmark-1:view colour-1:button * colourmark-6:view colour-6:button menuanchor:view collapsedtitle:label titlestrip:view titlestripheight:view customise:view colourbox:view colour:button icon:button fontsize:button actions:view toggle:button windowbuttons:view close:button menubutton:view menu:button"
+expect "sticky: the same layout, without Stick" "$(json $ui $ids)" "note:view content:view page:view web:webkitview editor:textarea pickercatcher:view iconpicker:view iconpickershadow:imageview iconpickerbox:view icon-none:button * icon-flag:button colourpicker:view colourpickershadow:imageview colourpickerbox:view colourmark-1:view colour-1:button * colourmark-6:view colour-6:button conflictbar:view conflictbarheight:view conflicttext:view conflicttitle:label conflictbuttons:view conflictfirst:button conflictsecond:button menuanchor:view collapsedtitle:label titlestrip:view titlestripheight:view customise:view colourbox:view colour:button icon:button fontsize:button actions:view toggle:button windowbuttons:view close:button menubutton:view menu:button"
 expect "sticky: resizable down to the collapsed height" "$(json $ui '[d.window.minsize.width, d.window.minsize.height].join(" ")')" "220 32"
 expect "sticky: borderless, with rounded corners" "$(json $ui '[d.window.borderless, d.window.cornerradius].join(" ")')" "true 10"
 expect "sticky: the close button at the top left, then the colour and icon, level with the actions" "$(json $ui '['$windowbuttons', '$customise', '$actions'].map(g => g.constraints.position + " " + JSON.stringify(g.constraints.insets)).join(" ")') $(json $ui '('$windowbuttons').components.map(b => b.id).join(",")')" 'topleft {"top":5,"left":9} topleft {"top":5,"left":44} topright {"top":5,"right":42} close'
@@ -330,7 +330,7 @@ print -rn -- $'# Groceries\n- milk\n' > "$notes/groceries.md"
 bundle=$(open_note stick groceries)
 ui=$bundle/ui.json
 expect_exact "sticky: the title is hidden, cut off at its end" "$(json $ui '[('$collapsedtitle').hidden, ('$collapsedtitle').text, ('$collapsedtitle').linebreak].join(" | ")')" "true | Groceries | truncatetail"
-expect_exact "sticky: a strip along the top, the collapsed height, over the title and under the top row, whose double-click collapses" "$(json $ui '[JSON.stringify(('$titlestrip').constraints), JSON.stringify(('$titlestrip').components[0].constraints), d.window.root.components.map(c => c.id).join(","), ('$titlestrip').events.map(e => e.triggers + " " + JSON.stringify(e.action.type === "json" ? e.action.src : e.action.args)).join(", ")].join(" | ")')" '{"position":"top","stretch":"horizontal"} | {"size":{"width":1,"height":32}} | content,menuanchor,collapsedtitle,titlestrip,customise,actions,windowbuttons,menubutton | mousedown {}, doubleclicked ["collapse","groceries","sticky","{value:editor.text}"]'
+expect_exact "sticky: a strip along the top, the collapsed height, over the title and under the top row, whose double-click collapses" "$(json $ui '[JSON.stringify(('$titlestrip').constraints), JSON.stringify(('$titlestrip').components[0].constraints), d.window.root.components.map(c => c.id).join(","), ('$titlestrip').events.map(e => e.triggers + " " + JSON.stringify(e.action.type === "json" ? e.action.src : e.action.args)).join(", ")].join(" | ")')" '{"position":"top","stretch":"horizontal"} | {"size":{"width":1,"height":32}} | content,conflictbar,menuanchor,collapsedtitle,titlestrip,customise,actions,windowbuttons,menubutton | mousedown {}, doubleclicked ["collapse","groceries","sticky","{value:editor.text}"]'
 expect "collapse in a quick view: nothing" "$(window_js collapse meeting quick "")" ""
 window_js launched groceries sticky view
 update=$(window_js collapse groceries sticky "")
@@ -845,7 +845,7 @@ expect "a new note with an icon closed blank: its sidecar goes too" "$(ls -A $no
 print -r -- '{"icon":"heart"}' > $notes/.scratchnstick/icons.json
 bundle=$(open_note scratchnstick_macos_version=12 quick icons)
 ui=$bundle/ui.json
-expect "macOS 12: no icon button or icon picker; the colour picker and the catcher stay" "$(json $ui $ids)" "note:view content:view page:view web:webkitview editor:textarea pickercatcher:view colourpicker:view colourpickershadow:imageview colourpickerbox:view colourmark-1:view colour-1:button * keyhints:view modehint:label hintseparator:label actionshint:label menuanchor:view titlestrip:view titlestripheight:view customise:view colourbox:view colour:button fontsize:button actions:view toggle:button stick:button menubutton:view menu:button"
+expect "macOS 12: no icon button or icon picker; the colour picker and the catcher stay" "$(json $ui $ids)" "note:view content:view page:view web:webkitview editor:textarea pickercatcher:view colourpicker:view colourpickershadow:imageview colourpickerbox:view colourmark-1:view colour-1:button * keyhints:view modehint:label hintseparator:label actionshint:label conflictbar:view conflictbarheight:view conflicttext:view conflicttitle:label conflictdetail:label conflictbuttons:view conflictfirst:button conflictsecond:button menuanchor:view titlestrip:view titlestripheight:view customise:view colourbox:view colour:button fontsize:button actions:view toggle:button stick:button menubutton:view menu:button"
 expect "macOS 12: no ⌘I" "$(json $ui 'd.window.root.shortcuts.map(s => s.shortcut).join(" ")')" "⌘↩ ⌘D ⌘⌫ ⌘K ⌘1 ⌘2 ⌘3 ⌘4 ⌘5 ⌘6 ⌘= ⇧⌘= ⌘+ ⌘- ⌘0"
 expect_exact "macOS 12: the actions and the Font size button are SF Symbols" "$(json $ui '['$actions'.components.map(b => '$image'(b)), '$image'('$sizebtn')].join(", ")')" "symbol pencil,symbol note.text.badge.plus, symbol textformat.size"
 expect "macOS 12: the context says so, without the note's icon" "$(json $bundle/context.json '[d.icons, d.icon].join(" ")')" "false "
@@ -874,6 +874,160 @@ positions() {
 }
 expect_exact "positions: the key is the bundle name and the SHA-1 of its path" "$(positions 'stickyWindowFrameKey("/Users/x/windows/20261126-084443.alfredui")')" "NSWindow Frame 20261126-084443-$(print -rn -- /Users/x/windows/20261126-084443.alfredui | shasum -a 1 | cut -d' ' -f1)"
 expect_exact "positions: the path is hashed standardised, as Alfred UI hashes it" "$(positions 'stickyWindowFrameKey("'${cache:A}'/../cache") === stickyWindowFrameKey("'${${cache:A}#/private}'")')" "true"
+
+# Changes made elsewhere: a save checks that the note hasn't changed since the
+# window last loaded or saved it, and shows a bar asking what to do if it has;
+# a sticky window gets a pulse that follows the file, but only while
+# Checklister is installed (looked for in a scratch Alfred preferences
+# folder). Files are changed as SnS and Checklister change them, replaced
+# whole. scratchnstick_input_seconds stands in for the time since the last key
+# press or click.
+prefs=$tmp/prefs
+mkdir -p $prefs/workflows/other $prefs/workflows/checklister
+print -r -- '<plist><dict><key>bundleid</key><string>com.example.other</string></dict></plist>' > $prefs/workflows/other/info.plist
+replace_file() { print -rn -- "$2" > $notes/.replacing && mv -f $notes/.replacing $notes/$1.md }
+pulse() { env alfred_workflow_cache=$cache "$@" $scripts/pulse.sh changes sticky }
+bar_summary='[d.replace.ids.conflictbar.hidden, d.replace.ids.conflictbar.components[1].components.map(l => l.text + (l.tooltip ? " (" + l.tooltip + ")" : "")).join(" "), d.replace.ids.conflictbar.components[2].components.map(b => b.text + ": " + [b.events[0].action.src].concat(b.events[0].action.args).join(" ")).join(", "), d.update.ids.editor.constraints.insets.bottom].join(" | ")'
+v1=$'# Changes\n- [ ] one'
+replace_file changes $v1
+bundle=$(open_note alfred_preferences=$prefs stick changes)
+expect "no Checklister: no pulse, and nothing recorded for one" "$(json $bundle/ui.json '"pulse" in d') $(json $bundle/context.json d.pulse) $([[ -e $cache/state/changes.disk ]] && print disk || print none)" "false false none"
+print -r -- '<plist><dict><key>bundleid</key><string>net.smithnz.carl.checklister</string></dict></plist>' > $prefs/workflows/checklister/info.plist
+bundle=$(open_note alfred_preferences=$prefs stick changes)
+expect "Checklister installed, enabled or not: the sticky window's pulse runs pulse.sh with its ID every 5 s" "$(json $bundle/ui.json '[d.pulse.src, d.pulse.args.join(" "), d.pulse.interval, d.pulse.intervalmode].join(" ")') $(json $bundle/context.json d.pulse)" "$scripts/pulse.sh changes sticky 5 delay true"
+expect "…and the file's signature is recorded" "$(cat $cache/state/changes.disk)" "*:*:* $notes/changes.md"
+expect "…the context has the hash of the text it opened with" "$(json $bundle/context.json 'typeof d.textHash')" "string"
+expect "Checklister installed: a quick view has no pulse" "$(json $(open_note alfred_preferences=$prefs quick changes)/ui.json '"pulse" in d')" "false"
+window_js launched changes sticky edit >/dev/null
+
+# pulse.sh on its own, beside a window.js that only says it ran.
+fake=$tmp/fake-scripts
+mkdir -p $fake && cp $scripts/pulse.sh $fake/
+print -r -- $'#!/bin/zsh -f\nprint -r -- "ran $*"' > $fake/window.js && chmod +x $fake/window.js
+fake_pulse() { env alfred_workflow_cache=$cache $fake/pulse.sh changes sticky }
+expect "pulse.sh, the file as recorded: doesn't run window.js" "$(fake_pulse)" ""
+touch -t 202001010000 $notes/changes.md
+expect "pulse.sh, the file touched but unchanged: runs it anyway, as only window.js reads the text" "$(fake_pulse)" "ran refresh changes sticky"
+cp $cache/state/changes.disk $tmp/changes.disk
+replace_file changes $v1
+expect "pulse.sh, the file replaced with the same text: runs refresh" "$(fake_pulse)" "ran refresh changes sticky"
+rm $cache/state/changes.disk
+expect "pulse.sh, nothing recorded: runs refresh" "$(fake_pulse)" "ran refresh changes sticky"
+print -r -- none > $cache/state/changes.disk
+expect "pulse.sh, the window's note had no file: nothing to watch" "$(fake_pulse)" ""
+mv $tmp/changes.disk $cache/state/changes.disk
+expect "pulse.sh, a quick view's state: nothing" "$(env alfred_workflow_cache=$cache $fake/pulse.sh changes quick)" ""
+expect "window.js refresh, the text unchanged: records the file, so the pulse finds nothing" "$(pulse scratchnstick_input_seconds=10) $(fake_pulse)" " "
+
+expect "pulse, the file as recorded: nothing" "$(pulse scratchnstick_input_seconds=10)" ""
+v2=$'# Changes\n- [ ] one\n- [ ] two'
+expect_exact "the window's own save: saved, nothing to show" "$(window_js save changes sticky $v2) $(cat $notes/changes.md)" " $v2"
+expect "…and recorded, so the pulse finds nothing" "$(pulse scratchnstick_input_seconds=10)" ""
+v3=$'# Changes\n- [x] one\n- [ ] two'
+replace_file changes $v3
+expect "pulse after a change elsewhere, in Edit, a key pressed just now: nothing yet" "$(pulse scratchnstick_input_seconds=0.5)" ""
+expect_exact "…nothing pressed for 2 s: the editor gets the file's text" "$(pulse scratchnstick_input_seconds=2 | json - 'd.update.ids.editor.text')" "$v3"
+expect "…recorded, so the next pulse finds nothing" "$(pulse scratchnstick_input_seconds=10)" ""
+expect_exact "…and a save from the updated editor goes ahead" "$(window_js save changes sticky "$v3!") $(cat $notes/changes.md)" " $v3!"
+
+v4=$'# Changes\n- [x] one\n- [x] two'
+replace_file changes $v4
+bar=$(window_js save changes sticky $'# Changes\n- [x] one\n- [ ] two\n- [ ] three')
+expect_exact "a save after a change elsewhere: a bar along the bottom asks, its line cut short in a narrow window, and the editor stops short of it" "$(print -r -- $bar | json - $bar_summary)" "false | This note changed on disk. (Replace your text with the saved copy, or keep yours?) | Replace it: $scripts/window.js resolve changes sticky replace {value:editor.text}, Keep mine: $scripts/window.js resolve changes sticky keep {value:editor.text} | 62"
+expect_exact "…the file is left alone, and the state records the question" "$(cat $notes/changes.md) $(json $cache/state/changes.json d.conflict)" "$v4 changed"
+expect "…while it's up, the pulse does nothing" "$(rm $cache/state/changes.disk; pulse scratchnstick_input_seconds=10)" ""
+expect_exact "…until it's answered, a save, the mode switch, collapsing and the menu's Share save nothing and show nothing more, as the bar is up" "$(for c in save view collapse share; do window_js $c changes sticky mine; done)$(cat $notes/changes.md) $(json $cache/state/changes.json '[d.mode, d.collapsed].join(" ")')" "$v4 edit false"
+update=$(window_js resolve changes sticky replace mine)
+expect_exact "Replace it: hides the bar, gives the editor back its inset and puts the file's text in it" "$(print -r -- $update | json - '[d.update.ids.conflictbar.hidden, d.update.ids.editor.constraints.insets.bottom, d.update.ids.editor.text].join(" | ")')" "true | 10 | $v4"
+expect_exact "…the question is gone from the state, and a save goes ahead" "$(json $cache/state/changes.json '"conflict" in d') $(window_js save changes sticky "$v4!") $(cat $notes/changes.md)" "false  $v4!"
+
+replace_file changes $v1
+window_js save changes sticky mine >/dev/null
+update=$(window_js resolve changes sticky keep "mine {${wj}var:x}")
+expect_exact "Keep mine: hides the bar and saves the editor's text over the file" "$(print -r -- $update | json - '[d.update.ids.conflictbar.hidden, "text" in d.update.ids.editor].join(" ")') $(cat $notes/changes.md)" 'true false mine {var:x}'
+expect "…and a later save goes ahead" "$(window_js save changes sticky "mine too") $(cat $notes/changes.md)" " mine too"
+
+replace_file changes $v1
+window_js save changes sticky "mine, unanswered" >/dev/null
+before=$(ls $notes | wc -l)
+window_js quit changes sticky "mine, unanswered"
+expect_exact "quit with the bar unanswered: the change elsewhere stays" "$(cat $notes/changes.md)" "$v1"
+expect "…and the editor's text is saved as a new note" "$(( $(ls $notes | wc -l) - before )) $(grep -l -x 'mine, unanswered' $notes/*.md | wc -l | tr -d ' ')" "1 1"
+rm -f -- $(grep -l -x 'mine, unanswered' $notes/*.md)
+
+window_js launched changes sticky edit >/dev/null
+rm $notes/changes.md
+bar=$(window_js save changes sticky "typed after it went")
+expect_exact "a save after the note was deleted elsewhere: the other question, and the note isn't written" "$(print -r -- $bar | json - $bar_summary) $([[ -e $notes/changes.md ]] && print written || print absent)" "false | This note was deleted elsewhere. (Keep your text as a note, or close it?) | Keep it: $scripts/window.js resolve changes sticky keep {value:editor.text}, Close: $scripts/window.js resolve changes sticky discard {value:editor.text} | 62 absent"
+expect "…the state records it" "$(json $cache/state/changes.json d.conflict)" "gone"
+window_js resolve changes sticky keep "typed after it went" >/dev/null
+expect "Keep it: the note is written again" "$(cat $notes/changes.md)" "typed after it went"
+rm $notes/changes.md
+window_js save changes sticky "again" >/dev/null
+update=$(window_js resolve changes sticky discard "again")
+expect "Close: closes the window, and marks the state gone" "$(print -r -- $update | json - 'JSON.stringify(d.finish)') $(json $cache/state/changes.json d.gone)" "{} true"
+window_js quit changes sticky "again"
+expect "…so quit writes nothing, and removes the state" "$([[ -e $notes/changes.md ]] && print written || print absent) $([[ -e $cache/state/changes.json ]] && print state || print no-state)" "absent no-state"
+
+replace_file changes $v1
+bundle=$(open_note alfred_preferences=$prefs stick changes)
+window_js launched changes sticky edit >/dev/null
+rm $notes/changes.md
+window_js save changes sticky "typed, then closed" >/dev/null
+window_js quit changes sticky "typed, then closed"
+expect "quit with the deleted question unanswered: the note is kept" "$(cat $notes/changes.md)" "typed, then closed"
+
+bundle=$(open_note alfred_preferences=$prefs stick changes)
+window_js launched changes sticky edit >/dev/null
+rm $notes/changes.md
+expect "pulse after the note was deleted elsewhere, in Edit, nothing pressed for 2 s: the window closes" "$(pulse scratchnstick_input_seconds=10 | json - 'JSON.stringify(d.finish)') $(json $cache/state/changes.json d.gone)" "{} true"
+window_js quit changes sticky ""
+expect "…and quit doesn't write it again" "$([[ -e $notes/changes.md ]] && print written || print absent)" "absent"
+
+replace_file changes $v1
+note_mode changes view
+bundle=$(open_note alfred_preferences=$prefs stick changes)
+window_js launched changes sticky view >/dev/null
+replace_file changes $v3
+update=$(pulse scratchnstick_input_seconds=0)
+expect_exact "pulse after a change elsewhere, in Preview, even while typing elsewhere: the page reloads with the file" "$(print -r -- $update | json - 'Object.keys(d.update.ids).join(" ")') $(page_text $bundle)" "web $v3"
+expect_exact "…and a tick on the reloaded page goes ahead" "$(window_js tick changes sticky 2 x) $(cat $notes/changes.md)" " $v4"
+expect "…and is recorded, so the pulse finds nothing" "$(pulse scratchnstick_input_seconds=10)" ""
+window_js collapse changes sticky "" >/dev/null
+replace_file changes $'# Changed while collapsed\n'
+update=$(pulse scratchnstick_input_seconds=10)
+expect "collapsed: the collapsed title is replaced with the new title" "$(print -r -- $update | json - 'd.replace.ids.collapsedtitle.text + " " + d.replace.ids.collapsedtitle.hidden')" "Changed while collapsed false"
+window_js quit changes sticky ""
+
+open_note quick changes >/dev/null
+window_js launched changes quick edit >/dev/null
+replace_file changes $v3
+bar_summary='[d.replace.ids.conflictbar.hidden, d.replace.ids.conflictbar.components[1].components.map(l => l.text).join(" "), d.replace.ids.conflictbar.components[2].components.map(b => b.text + ": " + b.events[0].action.args.join(" ")).join(", "), d.update.ids.keyhints.hidden, d.update.ids.editor.constraints.insets.bottom].join(" | ")'
+expect_exact "a quick view: a save after a change elsewhere shows the bar too, two lines in place of the key hints" "$(window_js save changes quick mine | json - $bar_summary)" "false | This note changed on disk. Replace your text with the saved copy, or keep yours? | Replace it: resolve changes quick replace {value:editor.text}, Keep mine: resolve changes quick keep {value:editor.text} | true | 52"
+expect_exact "…a save while it's up: nothing more to show, nothing saved" "$(window_js save changes quick "mine!") $(cat $notes/changes.md)" " $v3"
+expect "…the mode switch: stays in Edit" "$(window_js view changes quick "mine!") $(json $cache/state/changes.json d.mode)" " edit"
+update=$(window_js resolve changes quick replace "mine!")
+expect_exact "…Replace it: the bar goes, the key hints and the editor's inset come back, and the editor gets the file's text" "$(print -r -- $update | json - '[d.update.ids.conflictbar.hidden, d.update.ids.keyhints.hidden, d.update.ids.editor.constraints.insets.bottom, d.update.ids.editor.text].join(" | ")')" "true | false | 28 | $v3"
+replace_file changes $v1
+window_js save changes quick mine >/dev/null
+window_js quit changes quick mine
+expect_exact "…and quit with it unanswered keeps the change and saves the text as a new note" "$(cat $notes/changes.md) $(grep -l -x mine $notes/*.md | wc -l | tr -d ' ')" "$v1 1"
+rm -f -- $(grep -l -x mine $notes/*.md)
+
+open_note quick changes >/dev/null
+window_js launched changes quick edit >/dev/null
+rm $notes/changes.md
+expect "Move to Trash on a note deleted elsewhere: closes the window" "$(window_js trash changes quick mine)" '{"finish":{"variables":{"close_view":"1"}}}'
+window_js quit changes quick mine
+expect "…and quit doesn't write it again" "$([[ -e $notes/changes.md ]] && print written || print absent)" "absent"
+
+replace_file changes $v1
+open_note quick changes >/dev/null
+window_js launched changes quick edit >/dev/null
+replace_file changes $v3
+expect_exact "Move to Trash on a note changed elsewhere: the bar, and nothing trashed" "$(window_js trash changes quick mine | json - 'd.replace.ids.conflictbar.hidden') $(cat $notes/changes.md)" "false $v3"
+window_js quit changes quick mine
+rm -f -- $notes/changes.md $(grep -l -x mine $notes/*.md) $notes/.scratchnstick/changes.json
 
 # Sticky windows.
 mkdir -p $cache/state && print -r -- '{"form":"sticky","pid":'$$',"mode":"edit"}' > $cache/state/vars.json

@@ -87,6 +87,8 @@ These rules are `splitTitleLine` in `scripts/text-rules.js`, tuned by the consta
 
 It returns `"created"`, `"saved"`, `"unchanged"` (nothing written) or `"blank"` (a new note with blank text, nothing written), and records `created` on a note's first save. A new prefixed note is written with the name for its title, and an existing one is renamed after it's written if its title has changed.
 
+**Checked saves.** `save(id, text, { base })` writes only if the note is as the caller last read or wrote it: `base` is that text's `textHash`, or null if the note had no file then. Under the save lock, it returns `"conflict"` if the file's text has changed since, and `"gone"` if the file has gone, writing nothing; a file that already has `text` is `"unchanged"` either way. A window's saves pass `base` (see [Changes made elsewhere](windows.md#changes-made-elsewhere)); without it, `save` writes whatever is there.
+
 **The save lock.** Saving and `deleteIfEmpty` hold the save lock, `$alfred_workflow_cache/locks/save`, one per Mac for all notes: without it, a save could write to a note's name after another save had renamed it, leaving two files. Saves hold it for milliseconds. One that waits more than 2 s (`SAVE_LOCK_TIMEOUT`), or can't take it, saves without it: at worst that leaves a second, unlisted file (see Copies above), where giving up would lose a window's last save. Readers don't take it: a rename is atomic, and `read` looks for the note again if it vanishes between finding its name and reading it.
 
 When a window saves is in [Note windows](windows.md#saving-from-a-window).
