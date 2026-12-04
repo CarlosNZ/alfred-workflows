@@ -40,6 +40,7 @@ function run(argv) {
   const workflowFolder = $(loadLib(argv, "../scripts/lib.js")).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent.js;
   loadLib(argv, "../scripts/text-rules.js");
   loadLib(argv, "../scripts/note-files.js");
+  loadLib(argv, "../scripts/note-saving.js");
   const review = argv.indexOf("--review");
   if (review >= 0) {
     if (!argv[review + 1]) throw new Error("Usage: dev/make-icons.js --review <folder> [--png]");

@@ -19,6 +19,7 @@ function run(argv) {
   const workflowFolder = $(loadLib(argv, "lib.js")).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent.js;
   loadLib(argv, "text-rules.js");
   loadLib(argv, "note-files.js");
+  loadLib(argv, "note-saving.js");
   const form = argv[0] === "stick" ? "sticky" : "quick";
   if (workflowVariable("close_view") === "1") return output("");
   const paletteProblems = notePaletteProblems();

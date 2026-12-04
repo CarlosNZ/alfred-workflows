@@ -42,6 +42,7 @@ function run(argv) {
   loadLib(argv, "../scripts/lib.js");
   loadLib(argv, "../scripts/text-rules.js");
   loadLib(argv, "../scripts/note-files.js");
+  loadLib(argv, "../scripts/note-saving.js");
   const command = argv[0];
   if (command !== "install" && command !== "uninstall") return "Usage: dev/docs-examples.js install | uninstall";
   const workflow = $(scriptFolder(argv)).stringByDeletingLastPathComponent.js;

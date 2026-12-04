@@ -48,6 +48,7 @@ function run(argv) {
   const workflowFolder = $(loadLib(argv, "lib.js")).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent.js;
   loadLib(argv, "text-rules.js");
   loadLib(argv, "note-files.js");
+  loadLib(argv, "note-saving.js");
   loadLib(argv, "note-tasks.js");
   const [command, escapedId, form, ...rest] = argv;
   const id = unescapeFromAlfredUi(escapedId || "");

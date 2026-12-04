@@ -12,7 +12,7 @@ Ticking, adding and deleting checklist items should take as few steps as possibl
 - **`tasks`** shows a list's tasks: the one chosen in `checklists`, or typed on its own, the most recently edited checklist. One result per task (see [Nested items and headings](#nested-items-and-headings)):
   - ↩ ticks the item, or unticks one that's done.
   - ⌥↩ deletes the item from the note, with its nested items and continuation lines (the range markdown-it gives the list item). The ⌥ subtitle says when there's more than the one line ("Delete, with 2 nested items"), and undo covers mistakes. Deleting only the line and outdenting the children would be more surprising and harder to undo.
-  - **Add item** comes from the query: text that matches no item puts **Add "\<text>"** first, as SnS's "New note: \<query>" does, so `tasks buy milk ↩` adds in one step. A separate stacked text input for adding isn't needed. The new item goes after the last task in the note, at the top level, with that task's indent and bullet; in an empty checklist, at the end of the note.
+  - **Add item** comes from the query: text that matches no item puts **Add "\<text>"** first, as SnS's "New note: \<query>" does, so `tasks buy milk ↩` adds in one step. A separate stacked text input for adding isn't needed. The new item goes after the last task in the note, or the outermost task it's inside, with that task's indent and bullet (after its nested items); in an empty checklist, at the end of the note.
 - **Open sticky notes** of a changed note show the change, through SnS (see [Live updates in SnS's sticky notes](#live-updates-in-snss-sticky-notes)).
 
 The keywords are User Configuration settings, `keyword_lists` and `keyword_tasks`, as SnS's are; `checklists` and `tasks` are their defaults.
@@ -134,7 +134,7 @@ SnS's developer notes list what Checklister relies on, under [Other workflows](.
 The rules Checklister and SnS must agree on exactly live in files in the repo's `shared/scripts/`, copied into both workflows by `bin/wf sync-scripts`:
 
 - Note IDs, filenames, finding a note's file, and titles: `note-files.js`. Filenames follow titles, so Checklister names lists as SnS does. Titles split a long line with `splitTitleLine`, from SnS's tuned rules in `text-rules.js`, which is shared whole: it stands alone, and its other rules share helpers with that one.
-- Atomic saving and the save lock.
+- Atomic saving and the save lock's file lock: `note-saving.js`, with `writeFileAtomically`, `takeFileLock` and `releaseFileLock`. Each workflow finds the lock's path itself: Checklister takes SnS's, `locks/save` in SnS's cache folder, whenever SnS is installed, so the two never save at once.
 - markdown-it itself, so both parse with the same version.
 - Task boxes: `note-tasks.js`, with `noteTaskParser` (markdown-it with Preview's options and the task rule), `noteTaskLine` and `toggleNoteTask`.
 
@@ -201,7 +201,7 @@ Temporary objects in Checklister's `info.plist` show what Alfred does, with noth
 ### Starting point
 
 - `wip/checklister/` has this file and a skeleton `info.plist` (bundle ID `net.smithnz.carl.checklister`, no objects), linked in Alfred.
-- `shared/scripts/note-tasks.js` has the task code, which SnS's `window.js` loads and its Preview page inlines, tested by `shared/test/note-tasks.sh`. `shared/scripts/note-files.js` has note IDs, filenames, finding a note's file (`noteFileNameFor`, `noteFilesIn`) and titles (`noteSummary`), with `text-rules.js` beside it; SnS loads both. Saving, not shared yet, is `noteStore`'s `save` with `writeFileAtomically`, `saveLockPath`, `takeFileLock`, `releaseFileLock` and `withFileLock`. markdown-it is shared too: each workflow's `vendor/markdown-it/` has the shared `markdown-it.umd.min.js`, with its `LICENSE` and `VERSION`.
+- `shared/scripts/note-tasks.js` has the task code, which SnS's `window.js` loads and its Preview page inlines, tested by `shared/test/note-tasks.sh`. `shared/scripts/note-files.js` has note IDs, filenames, finding a note's file (`noteFileNameFor`, `noteFilesIn`) and titles (`noteSummary`), with `text-rules.js` beside it; SnS loads both. `shared/scripts/note-saving.js` has `writeFileAtomically`, `takeFileLock` and `releaseFileLock`, which SnS's `noteStore` `save` uses, and SnS loads too; Checklister has a copy, not loaded yet. markdown-it is shared too: each workflow's `vendor/markdown-it/` has the shared `markdown-it.umd.min.js`, with its `LICENSE` and `VERSION`.
 - SnS's tests, which pass before each move and after it: `dev/test-storage.sh`, `dev/test-list.sh` and `dev/test-window.sh`.
 - SnS loads its scripts with `loadLib` (see SnS's [Loading lib.js](../../release/scratch-n-stick/DEVELOPMENT.md#loading-libjs)); Checklister does the same.
 
@@ -211,7 +211,7 @@ Each step is one change for review, with its tests passing, and isn't committed 
 
 1. **The model** (done). The task code in `shared/scripts/note-tasks.js`, with SnS loading it; then `model.js`, `dev/fixtures/` and `dev/test-results.sh` for it.
 2. **The results** (done; the Script Filters run `filter.js` directly until step 4). Move note IDs and filenames, and finding a note's file, into `shared/scripts/`. Then `results.js`, `lib.js` (the notes folder: Checklister's setting, else SnS's, else its own; `state.json` with the automatic marks) and `filter.js`, called directly by the Script Filters for now: both keywords, the chaining with `list` and the empty `arg`, the order kept in `order`, filtering, and the Add row. Fixtures for the results.
-3. **The actions.** Move atomic saving and the save lock into `shared/scripts/`. Then `edits.js` and `action.js`: toggle, delete and add on `vitoclose` connections. Check ↩ ↓ ↩ and ⌥↩ in Alfred.
+3. **The actions.** Move atomic saving and the save lock into `shared/scripts/`. Then `edits.js` and `action.js`: toggle, delete and add on `vitoclose` connections. Check ↩ ↓ ↩ and ⌥↩ in Alfred, and ↩ on a list in `checklists` reaching `tasks` with an empty query.
 4. **The rerun.** `filter.sh` and its cached output, with a 0.2 s rerun, measuring a run with nothing changed and one after a change.
 5. The [other features](#other-features).
 6. Marking by hand, in Checklister and then in SnS's Actions menu, through the `mark` trigger.
@@ -227,9 +227,10 @@ Steps 1 to 4 make a usable Checklister.
 - **The Add row** when the query matches items: where it sits, or whether it shows at all.
 - **Adding to a section or under an item**: Add puts items at the top level after the last task, which in a note with sections is the last section. Perhaps `tasks Hardware › nails`.
 - **Editing an item's text**: a stacked Alfred UI text input filled with the text, or `autocomplete` putting the text in the query, with an Update row.
-- **New checklists**: `checklists Packing` with no matching list offering "New checklist: Packing", named as SnS names notes.
+- **New checklists**: `checklists Packing` with no matching list offering "New checklist: Packing", named as SnS names notes. `tasks milk` with no checklists yet could start one the same way. In Checklister's own notes folder, the first one creates the folder, which `checklistNotesFolder` doesn't.
 - **Reordering**: Alfred results can't be dragged; at most a "Move to top".
 - **Notes folders that aren't SnS's** (Obsidian, iA Writer): how much to support.
 - **The SnS version check**: the minimum version, and where the warning shows (a row at the top of `checklists` rather than a notification on every run).
 - **Pushing changes to windows**: Alfred UI has no way for anything outside a window to send it an action. A request to Alfred's developer for one (say, an AppleScript command or External Trigger output that sends actions to the open UI with a given bundle path) would let a sticky note update the moment Checklister changes it; it's not yet in the repo's `Alfred requests.md`.
 - **More ways in**: an "Add to checklist" Universal Action on selected text, and a hotkey for `tasks`.
+- **Going back from `tasks` to the lists**: Esc can't, as Alfred closes the window on Esc without telling the workflow, and it keeps no history of chained Script Filters. Untested ways: one Script Filter for both, where a list's `autocomplete` puts `<title> › ` in the query and ⌫ past the `›` shows the lists again (the list is then named by text in the query, so its ID would have to be kept in the variables); or a modifier (⌃↩) or a row in `tasks` that goes back to `checklists`, by a connection or through an External Trigger if the editor won't loop (does the window stay open, and what happens to the query?).

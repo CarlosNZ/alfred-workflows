@@ -24,6 +24,7 @@ function run(argv) {
   runnerPath = $(libPath).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent.stringByAppendingPathComponent("dev/test-storage.js").js;
   loadLib(argv, "../scripts/text-rules.js");
   loadLib(argv, "../scripts/note-files.js");
+  loadLib(argv, "../scripts/note-saving.js");
   const [command, ...args] = argv;
   if (command === "loader") return print(`loaded ${libPath} (noteStore: ${typeof noteStore})`);
   if (command === "save") return print(noteStore(args[0], { lockFile: args[3] }).save(args[1], readText(args[2])));

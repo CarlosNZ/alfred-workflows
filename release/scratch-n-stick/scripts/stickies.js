@@ -18,6 +18,7 @@ function run(argv) {
   loadLib(argv, "lib.js");
   loadLib(argv, "text-rules.js");
   loadLib(argv, "note-files.js");
+  loadLib(argv, "note-saving.js");
   const [command, id = ""] = argv;
   if (id && !isNoteId(id)) throw new Error(`Not a note ID: ${JSON.stringify(id)}`);
   if (command === "close") return quitStickyNoteWindows(id ? { ids: [id] } : {});

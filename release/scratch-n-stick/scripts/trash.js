@@ -10,6 +10,7 @@ function run(argv) {
   loadLib(argv, "lib.js");
   loadLib(argv, "text-rules.js");
   loadLib(argv, "note-files.js");
+  loadLib(argv, "note-saving.js");
   try {
     const store = noteStore();
     const note = store.read(argv[0]);

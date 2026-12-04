@@ -83,7 +83,7 @@ These rules are `splitTitleLine` in `scripts/text-rules.js`, tuned by the consta
 
 ## Saving
 
-`save(id, text)` writes the whole text atomically: to a hidden temporary file (`.scratchnstick-save-…`) in the same folder, which then replaces the note through `NSFileManager`'s `replaceItemAtURL`. So nothing ever sees half a note, and of two racing saves (a window's `typingstopped` and `quit` saves are separate processes) the last to finish wins whole. `replaceItemAtURL` keeps the note's birth time, permissions and Finder tags; Cocoa's `writeToFile:atomically:` loses them. Racing processes writing 5 MB notes in place left mixed notes every time; the atomic save never did.
+`save(id, text)` writes the whole text atomically (`writeFileAtomically`, in `note-saving.js`, shared with Checklister): to a hidden temporary file (`.scratchnstick-save-…`) in the same folder, which then replaces the note through `NSFileManager`'s `replaceItemAtURL`. So nothing ever sees half a note, and of two racing saves (a window's `typingstopped` and `quit` saves are separate processes) the last to finish wins whole. `replaceItemAtURL` keeps the note's birth time, permissions and Finder tags; Cocoa's `writeToFile:atomically:` loses them. Racing processes writing 5 MB notes in place left mixed notes every time; the atomic save never did.
 
 It returns `"created"`, `"saved"`, `"unchanged"` (nothing written) or `"blank"` (a new note with blank text, nothing written), and records `created` on a note's first save. A new prefixed note is written with the name for its title, and an existing one is renamed after it's written if its title has changed.
 
@@ -160,7 +160,7 @@ The `notes_folder` field's description says that changing it doesn't move the no
 
 ## Locks
 
-The save lock is a file in `$alfred_workflow_cache/locks/`, locked with `flock(2)`, the kernel's advisory lock (`takeFileLock`, `releaseFileLock`, `withFileLock`):
+The save lock is a file in `$alfred_workflow_cache/locks/`, locked with `flock(2)`, the kernel's advisory lock (`takeFileLock` and `releaseFileLock`, in `note-saving.js`, shared with Checklister, which takes the save lock too; `withFileLock` in `lib.js`):
 
 - One process holds a lock at a time; even the holder can't take it twice, as each take opens the file afresh.
 - It's released when its process exits, however it exits (a crash, `kill -9`, Alfred stopping a Script Filter's process group), so there are no stale locks to detect.
