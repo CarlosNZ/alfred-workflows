@@ -30,6 +30,7 @@ const RERUN_SECONDS = 1.5;
 function run(argv) {
   const workflowFolder = $(loadLib(argv, "lib.js")).stringByDeletingLastPathComponent.stringByDeletingLastPathComponent.js;
   loadLib(argv, "text-rules.js");
+  loadLib(argv, "note-files.js");
   const query = (argv[0] || "").trim();
   const stickiesOnly = argv[1] === "stickies";
   // A colour in User Configuration that can't be read shows what's wrong in

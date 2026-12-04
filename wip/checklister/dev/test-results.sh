@@ -1,8 +1,21 @@
 #!/bin/zsh -f
-# Checks parseChecklist against the fixtures: each dev/fixtures/<name>.md
-# beside <name>.model.json, the items expected, one per line. With -u, writes
-# the items as they are into the .model.json files instead, so a change shows
-# in git diff.
+# Checks parseChecklist and the results against the fixtures in dev/fixtures/:
+#
+#   <name>.md             a note
+#   <name>.model.json     its items (parseChecklist), one per line
+#   <name>.queries.json   optional: cases for the note's `tasks` results, each
+#                         a query when `tasks` opens, or an object that opens
+#                         it with no query, then changes the note (`tick`: the
+#                         first item with this text; `append`: a line added at
+#                         the end) and runs again with `query` and the order
+#                         kept
+#   <name>.results.json   the results expected for each case
+#   lists.queries.json    queries for the `checklists` results, the fixture
+#                         notes being the lists, in order by name
+#   lists.results.json    the results expected for each
+#
+# With -u, writes the .model.json and .results.json files as they are instead,
+# so a change shows in git diff.
 
 emulate -L zsh
 here=${0:A:h}
@@ -16,28 +29,74 @@ trap "rm -rf ${(q)out}" EXIT
 osascript -l JavaScript -e '
   ObjC.import("Foundation");
   const read = (path) => $.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null).js;
+  const write = (path, text) => $(text).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null);
+  const exists = (path) => $.NSFileManager.defaultManager.fileExistsAtPath(path);
+  const lines = (values) => (values.length ? `[\n${values.join(",\n")}\n]\n` : "[]\n");
+  const caseJson = (label, rows, order) =>
+    `{"case": ${JSON.stringify(label)},${order === undefined ? "" : ` "order": ${JSON.stringify(order)},`} "items": [\n` +
+    rows.map((row) => JSON.stringify(row)).join(",\n") + "\n]}";
+
   function run(argv) {
-    const [workflow, out, ...notes] = argv;
-    for (const file of ["vendor/markdown-it/markdown-it.umd.min.js", "scripts/note-tasks.js", "scripts/model.js"])
+    const [workflow, out, fixtures, ...notes] = argv;
+    for (const file of [
+      "vendor/markdown-it/markdown-it.umd.min.js",
+      "scripts/note-files.js",
+      "scripts/text-rules.js",
+      "scripts/note-tasks.js",
+      "scripts/model.js",
+      "scripts/results.js",
+    ])
       (0, eval)(read(`${workflow}/${file}`));
     const md = noteTaskParser(markdownit);
+    const lists = [];
     for (const note of notes) {
-      const items = parseChecklist(read(note), md);
-      const json = items.length ? `[\n${items.map((item) => JSON.stringify(item)).join(",\n")}\n]\n` : "[]\n";
-      const name = note.split("/").pop().replace(/\.md$/, ".model.json");
-      $(json).writeToFileAtomicallyEncodingError(`${out}/${name}`, true, $.NSUTF8StringEncoding, null);
+      const name = note.split("/").pop().replace(/\.md$/, "");
+      const text = read(note);
+      const items = parseChecklist(text, md);
+      write(`${out}/${name}.model.json`, lines(items.map((item) => JSON.stringify(item))));
+      const list = { id: name, title: noteSummary(text).title, items };
+      lists.push(list);
+      const queries = `${fixtures}/${name}.queries.json`;
+      if (exists(queries)) {
+        const cases = JSON.parse(read(queries)).map((c) => {
+          if (typeof c === "string") {
+            const { items: rows, order } = itemResults(list, c, "");
+            return caseJson(c, rows, order);
+          }
+          const first = itemResults(list, "", "");
+          let changed = text;
+          if (c.tick !== undefined) {
+            const item = items.find((i) => i.text === c.tick);
+            if (!item) throw new Error(`${name}: no item "${c.tick}" to tick`);
+            changed = toggleNoteTask(changed, item.line, !item.done);
+          }
+          if (c.append !== undefined) changed = changed.replace(/\n*$/, `\n${c.append}\n`);
+          const again = { id: name, title: noteSummary(changed).title, items: parseChecklist(changed, md) };
+          const { items: rows, order } = itemResults(again, c.query || "", first.order);
+          return caseJson(c, rows, order);
+        });
+        write(`${out}/${name}.results.json`, lines(cases));
+      }
     }
-  }' $workflow $out $fixtures/*.md || exit 1
+    const summaries = lists.map((list) => ({
+      id: list.id,
+      title: list.title,
+      total: list.items.length,
+      done: list.items.filter((item) => item.done).length,
+    }));
+    const cases = JSON.parse(read(`${fixtures}/lists.queries.json`)).map((query) => caseJson(query, listResults(summaries, query)));
+    write(`${out}/lists.results.json`, lines(cases));
+  }' $workflow $out $fixtures $fixtures/*.md || exit 1
 
 failures=0
-for got in $out/*.model.json; do
+for got in $out/*.json; do
   expected=$fixtures/${got:t}
   if (( update )); then
     cmp -s $got $expected || { cp $got $expected; print -r -- "wrote ${expected:t}" }
   elif cmp -s $got $expected; then
-    print -r -- "ok    ${got:t:r:r}"
+    print -r -- "ok    ${got:t:r}"
   else
-    print -r -- "FAIL  ${got:t:r:r}"
+    print -r -- "FAIL  ${got:t:r}"
     diff -u --label expected --label got $expected $got 2>&1 | sed 's/^/      /'
     (( failures++ ))
   fi

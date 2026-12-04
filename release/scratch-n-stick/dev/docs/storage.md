@@ -173,7 +173,7 @@ The save lock is a file in `$alfred_workflow_cache/locks/`, locked with `flock(2
 
 ## The storage API
 
-`noteStore(folder = notesFolder(), { lockFile })` returns the functions for the notes in a folder, taking notes by ID (`lockFile` lets the tests use their own lock). `list({ ids })` and `read(id)` return note objects, `{ id, path, fileName, text, meta, modified, created, title, preview }`, with `meta` `{}` without a sidecar and the dates as `Date`s. The rest are as above; the comments in `lib.js` describe each. `noteSummary(text)` gives the title and preview of text that isn't saved yet (a window's title).
+`noteStore(folder = notesFolder(), { lockFile })` returns the functions for the notes in a folder, taking notes by ID (`lockFile` lets the tests use their own lock). `list({ ids })` and `read(id)` return note objects, `{ id, path, fileName, text, meta, modified, created, title, preview }`, with `meta` `{}` without a sidecar and the dates as `Date`s. The rest are as above; the comments in `lib.js` describe each. `noteSummary(text)` gives the title and preview of text that isn't saved yet (a window's title). IDs, filenames, which file is a note's (`noteFileNameFor(folder, id)`, `noteFilesIn(folder)`) and titles are in `note-files.js`, shared with Checklister (see [Other workflows](../../DEVELOPMENT.md#other-workflows)), and need no store.
 
 JXA lessons from this code:
 

@@ -1,0 +1,40 @@
+[
+{"case": "", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/open.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+]},
+{"case": "book", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/open.png"}}
+]},
+{"case": "travel", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
+{"title":"Add \"travel\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"travel\"}","icon":{"path":"icons/add.png"}},
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/open.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+]},
+{"case": "trav pack", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
+{"title":"Add \"trav pack\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"trav pack\"}","icon":{"path":"icons/add.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+]},
+{"case": "TRIP", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}}
+]},
+{"case": "buy milk", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
+{"title":"Add \"buy milk\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"buy milk\"}","icon":{"path":"icons/add.png"}}
+]},
+{"case": {"tick":"Book flights"}, "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/done.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+]},
+{"case": {"tick":"Pack Remember the adaptor","append":"- [ ] Passport","query":"p"}, "order": "1vype26,18coub2,1lxm5u5,ov77j|6sk3hm", "items": [
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
+{"uid":"ov77j","title":"Passport","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"ov77j\",\"text\":\"Passport\"}","icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/open.png"}}
+]}
+]

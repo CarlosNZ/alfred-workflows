@@ -572,7 +572,8 @@ render() {
 rich=$(osascript -l JavaScript -e '
   ObjC.import("Foundation");
   function run(argv) {
-    (0, eval)($.NSString.stringWithContentsOfFileEncodingError(argv[0] + "/scripts/lib.js", $.NSUTF8StringEncoding, null).js);
+    for (const file of ["lib.js", "note-files.js"])
+      (0, eval)($.NSString.stringWithContentsOfFileEncodingError(`${argv[0]}/scripts/${file}`, $.NSUTF8StringEncoding, null).js);
     const { html, rtf } = noteRichText(argv[0], argv[1]);
     const text = $.NSString.alloc.initWithDataEncoding(rtf, $.NSUTF8StringEncoding).js;
     return [html.replace(/^.*<body>|<\/body>.*$/gs, "").replace(/\n/g, ""), text.startsWith("{\\rtf1"), ["Groceries", "milk", "eggs", "HYPERLINK"].every((w) => text.includes(w))].join(" | ");

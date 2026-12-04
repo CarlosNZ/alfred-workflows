@@ -1,11 +1,12 @@
-// Scratch'n'Stick text rules, the hand-tuned judgements about a note's text:
+// Scratch'n'Stick's text rules, the hand-tuned judgements about a note's text:
 // how text from elsewhere starts a note, the size of the window a new sticky
 // note opens at for that text, and how a note that's one long line is shown
-// as a title and a preview. Loaded beside lib.js by every script, with
-// loadLib (see "Loading lib.js" in DEVELOPMENT.md), and, like lib.js, run in
-// the global scope: its function declarations become globals, while its
-// top-level const and let stay private to this file. It stands alone, using
-// nothing from lib.js.
+// as a title and a preview. Shared with Checklister, whose titles and
+// filenames (note-files.js) need splitTitleLine; the rest is Scratch'n'Stick's
+// alone. Loaded with loadLib (see "Loading lib.js" in Scratch'n'Stick's
+// DEVELOPMENT.md) and run in the global scope: its function declarations
+// become globals, while its top-level const and let stay private to this
+// file. It stands alone, using nothing from any other file.
 //
 //   newNoteText(seed)        a new note's starting text: the seed as a heading,
 //                            or the seed exactly as given
@@ -16,7 +17,7 @@
 //
 // See "Titles and previews" in dev/docs/storage.md, "Text as a heading" in
 // dev/docs/results.md and "A sticky window's first size" in
-// dev/docs/window-ui.md.
+// dev/docs/window-ui.md, all in Scratch'n'Stick.
 //
 // Lengths count what a reader sees as one character (an emoji with modifiers,
 // a letter with combining accents, a flag) as one.
@@ -24,9 +25,9 @@
 // ---------------------------------------------------------------------------
 // Tuning
 //
-// The boundaries below are meant to be adjusted by hand. dev/test-storage.sh's
-// "Titles" cases use them as they are, so run it after changing one and update
-// any case whose expected split moves.
+// The boundaries below are meant to be adjusted by hand. The "Titles" cases
+// in Scratch'n'Stick's dev/test-storage.sh use them as they are, so run it
+// after changing one and update any case whose expected split moves.
 
 // Seed text of at most this many characters can become a heading.
 const HEADING_MAX_LENGTH = 60;
@@ -34,7 +35,7 @@ const HEADING_MAX_LENGTH = 60;
 // A note that's a single line longer than this is split into a title and a
 // preview, with the title at most this long. Alfred cuts a long title short to
 // fit its window, so this is about what shows of a title in Alfred's default
-// width, not the title's own limit (TITLE_MAX_LENGTH in lib.js).
+// width, not the title's own limit (TITLE_MAX_LENGTH in note-files.js).
 const SPLIT_LENGTH = 65;
 
 // A title made of whole sentences must be at least this long, or a break at

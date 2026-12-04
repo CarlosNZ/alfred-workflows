@@ -51,8 +51,9 @@ All JXA unless noted.
 
 | Script | Does |
 |---|---|
-| `scripts/lib.js` | Shared code, loaded by every script: configuration, the notes folder and a change of it, the note store, sidecars, titles and previews, the palette, icons and images, building and writing window bundles, the page, window state, and sticky windows. Its section comments link to the topic files. |
-| `scripts/text-rules.js` | The hand-tuned rules about a note's text, loaded beside `lib.js`: a new note's heading (`newNoteText`), a sticky window's first size (`fittedNoteSize`), and splitting a one-line note into title and preview (`splitTitleLine`), with their tuning as constants at the top. Uses nothing from `lib.js`. |
+| `scripts/lib.js` | Shared code, loaded by every script: configuration, the notes folder and a change of it, the note store, sidecars, the palette, icons and images, building and writing window bundles, the page, window state, and sticky windows. Its section comments link to the topic files. |
+| `scripts/text-rules.js` | The hand-tuned rules about a note's text, loaded beside `lib.js`: a new note's heading (`newNoteText`), a sticky window's first size (`fittedNoteSize`), and splitting a one-line note into title and preview (`splitTitleLine`), with their tuning as constants at the top. Uses nothing from any other file. A copy of the repo's shared script, as Checklister's titles need `splitTitleLine`: edit it in `shared/scripts/` (see [Shared scripts](../../README.md#shared-scripts)). |
+| `scripts/note-files.js` | Notes as files, loaded beside `lib.js`: note IDs and filenames, which file is a note's (`noteFileNameFor`, `noteFilesIn`), and titles and previews (`noteSummary`). A copy of the repo's shared script, used by Checklister too: edit it in `shared/scripts/`. |
 | `scripts/note-tasks.js` | Task boxes: markdown-it set up with Preview's options and the task rule (`noteTaskParser`), a task's line (`noteTaskLine`) and ticking it (`toggleNoteTask`). Loaded by `window.js`, and inlined into Preview's page. A copy of the repo's shared script, used by Checklister too: edit it in `shared/scripts/` (see [Shared scripts](../../README.md#shared-scripts)). |
 | `scripts/list.js` | The results list's Script Filter; writes each note's quick bundle when out of date, and the theme stylesheet. With `stickies`, the sticky notes list. |
 | `scripts/new.js` | The new-note keywords' Script Filter (`sticky` for `newsticky`), writing each result's quick bundle first. |
@@ -92,7 +93,7 @@ Everything is JavaScript for Automation (JXA), as external script files with an 
 
 ### Loading lib.js
 
-JXA has no `require`, and `Library()` only loads from `~/Library/Script Libraries`, which a workflow can't ship in. So each script ends with this function, and calls `loadLib(argv, "lib.js")` and then `loadLib(argv, "text-rules.js")` first thing in `run` (a script that loads only `lib.js` fails when it reaches titles or new notes):
+JXA has no `require`, and `Library()` only loads from `~/Library/Script Libraries`, which a workflow can't ship in. So each script ends with this function, and calls `loadLib(argv, "lib.js")`, then `loadLib(argv, "text-rules.js")` and `loadLib(argv, "note-files.js")`, first thing in `run` (a script that loads only `lib.js` fails when it reaches titles, filenames or new notes):
 
 ```js
 function loadLib(argv, relativePath) {
@@ -109,8 +110,8 @@ function loadLib(argv, relativePath) {
 
 - It finds `lib.js` from the script's own path (in `osascript`'s arguments, just before `argv`), not the working directory, so it works from Alfred, from an Alfred UI action running a script by absolute path, through a symlinked workflow folder, and from a terminal anywhere.
 - The indirect `eval` runs the file in the global scope: its function declarations become globals, while its top-level `const` and `let` stay private to it, so a value a script needs (the palette, say) comes from a function. It mustn't have `"use strict"`, which would keep the functions private too.
-- All functions share one namespace, so `lib.js` names them for what they do (`noteSummary`, not `summary`), and a script mustn't define a function with the same name.
-- `lib.js` and `text-rules.js` mustn't use regular expression lookbehind (`(?<=…)`, `(?<!…)`): macOS 12's JavaScriptCore can't parse it, and the whole file fails to load.
+- All functions share one namespace, so these files name them for what they do (`noteSummary`, not `summary`), and a script mustn't define a function with the same name.
+- `lib.js`, `text-rules.js` and `note-files.js` mustn't use regular expression lookbehind (`(?<=…)`, `(?<!…)`): macOS 12's JavaScriptCore can't parse it, and the whole file fails to load.
 
 ### Other workflows
 
