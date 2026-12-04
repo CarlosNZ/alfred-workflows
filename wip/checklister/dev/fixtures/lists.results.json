@@ -1,9 +1,14 @@
 [
 {"case": "", "items": [
 {"uid":"blank-lines","title":"loose one","subtitle":"0 of 6 done","arg":"","variables":{"list":"blank-lines"},"icon":{"path":"icons/list.png"}},
+{"uid":"blank","title":"Untitled","subtitle":"No items","arg":"","variables":{"list":"blank"},"icon":{"path":"icons/list.png"}},
+{"uid":"bullets","title":"Shopping","subtitle":"No items","arg":"","variables":{"list":"bullets"},"icon":{"path":"icons/list.png"}},
 {"uid":"no-tasks","title":"Just a note","subtitle":"No items","arg":"","variables":{"list":"no-tasks"},"icon":{"path":"icons/list.png"}},
+{"uid":"numbered","title":"Packing","subtitle":"1 of 4 done","arg":"","variables":{"list":"numbered"},"icon":{"path":"icons/list.png"}},
+{"uid":"quoted","title":"Shopping","subtitle":"1 of 2 done","arg":"","variables":{"list":"quoted"},"icon":{"path":"icons/list.png"}},
 {"uid":"sections","title":"Groceries","subtitle":"2 of 7 done","arg":"","variables":{"list":"sections"},"icon":{"path":"icons/list.png"}},
 {"uid":"syntax","title":"Tasks","subtitle":"4 of 9 done","arg":"","variables":{"list":"syntax"},"icon":{"path":"icons/list.png"}},
+{"uid":"today","title":"Today","subtitle":"No items","arg":"","variables":{"list":"today"},"icon":{"path":"icons/list.png"}},
 {"uid":"travel","title":"Travel","subtitle":"1 of 4 done","arg":"","variables":{"list":"travel"},"icon":{"path":"icons/list.png"}}
 ]},
 {"case": "trav", "items": [

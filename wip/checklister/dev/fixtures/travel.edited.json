@@ -1,0 +1,56 @@
+[
+{"case": {"tick":"Book flights"}, "lines": [
+"## Travel",
+"- [ ] Trip",
+"  - [x] Book flights",
+"  - [x] Pack",
+"    Remember the adaptor",
+"- [ ] Shop",
+"  - milk",
+""
+]},
+{"case": {"tick":"Pack Remember the adaptor"}, "lines": [
+"## Travel",
+"- [ ] Trip",
+"  - [ ] Book flights",
+"  - [ ] Pack",
+"    Remember the adaptor",
+"- [ ] Shop",
+"  - milk",
+""
+]},
+{"case": {"delete":"Trip"}, "removed": {"at":1,"lines":["- [ ] Trip","  - [ ] Book flights","  - [x] Pack","    Remember the adaptor"]}, "lines": [
+"## Travel",
+"- [ ] Shop",
+"  - milk",
+""
+]},
+{"case": {"delete":"Book flights"}, "removed": {"at":2,"lines":["  - [ ] Book flights"]}, "lines": [
+"## Travel",
+"- [ ] Trip",
+"  - [x] Pack",
+"    Remember the adaptor",
+"- [ ] Shop",
+"  - milk",
+""
+]},
+{"case": {"delete":"Shop"}, "removed": {"at":5,"lines":["- [ ] Shop","  - milk"]}, "lines": [
+"## Travel",
+"- [ ] Trip",
+"  - [ ] Book flights",
+"  - [x] Pack",
+"    Remember the adaptor",
+""
+]},
+{"case": {"add":"Passport"}, "lines": [
+"## Travel",
+"- [ ] Trip",
+"  - [ ] Book flights",
+"  - [x] Pack",
+"    Remember the adaptor",
+"- [ ] Shop",
+"  - milk",
+"- [ ] Passport",
+""
+]}
+]

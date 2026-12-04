@@ -1,0 +1,16 @@
+[
+{"case": {"delete":"flour"}, "removed": {"at":3,"lines":["> - [x] flour"]}, "lines": [
+"> Shopping",
+">",
+"> - [ ] eggs",
+""
+]},
+{"case": {"add":"milk"}, "lines": [
+"> Shopping",
+">",
+"> - [ ] eggs",
+"> - [x] flour",
+"> - [ ] milk",
+""
+]}
+]

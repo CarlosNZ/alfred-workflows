@@ -1,21 +1,26 @@
 #!/bin/zsh -f
-# Checks parseChecklist and the results against the fixtures in dev/fixtures/:
+# Checks parseChecklist, the results and the edits against the fixtures in
+# dev/fixtures/:
 #
 #   <name>.md             a note
 #   <name>.model.json     its items (parseChecklist), one per line
 #   <name>.queries.json   optional: cases for the note's `tasks` results, each
 #                         a query when `tasks` opens, or an object that opens
 #                         it with no query, then changes the note (`tick`: the
-#                         first item with this text; `append`: a line added at
-#                         the end) and runs again with `query` and the order
-#                         kept
+#                         first item with this text; `add`: an item with this
+#                         text) and runs again with `query` and the order kept
 #   <name>.results.json   the results expected for each case
+#   <name>.edits.json     optional: edits to the note, each `tick` or `delete`
+#                         (the first item with this text, ticked or unticked,
+#                         or deleted) or `add` (an item with this text)
+#   <name>.edited.json    the note's lines after each edit, and the lines a
+#                         delete removed, which put back must give the note
 #   lists.queries.json    queries for the `checklists` results, the fixture
 #                         notes being the lists, in order by name
 #   lists.results.json    the results expected for each
 #
-# With -u, writes the .model.json and .results.json files as they are instead,
-# so a change shows in git diff.
+# With -u, writes the .model.json, .results.json and .edited.json files as they
+# are instead, so a change shows in git diff.
 
 emulate -L zsh
 here=${0:A:h}
@@ -45,6 +50,7 @@ osascript -l JavaScript -e '
       "scripts/note-tasks.js",
       "scripts/model.js",
       "scripts/results.js",
+      "scripts/edits.js",
     ])
       (0, eval)(read(`${workflow}/${file}`));
     const md = noteTaskParser(markdownit);
@@ -53,6 +59,11 @@ osascript -l JavaScript -e '
       const name = note.split("/").pop().replace(/\.md$/, "");
       const text = read(note);
       const items = parseChecklist(text, md);
+      const itemNamed = (itemText) => {
+        const item = items.find((i) => i.text === itemText);
+        if (!item) throw new Error(`${name}: no item "${itemText}"`);
+        return item;
+      };
       write(`${out}/${name}.model.json`, lines(items.map((item) => JSON.stringify(item))));
       const list = { id: name, title: noteSummary(text).title, items };
       lists.push(list);
@@ -66,17 +77,40 @@ osascript -l JavaScript -e '
           const first = itemResults(list, "", "");
           let changed = text;
           if (c.tick !== undefined) {
-            const item = items.find((i) => i.text === c.tick);
-            if (!item) throw new Error(`${name}: no item "${c.tick}" to tick`);
-            changed = toggleNoteTask(changed, item.line, !item.done);
+            const item = itemNamed(c.tick);
+            changed = tickChecklistItem(changed, item, !item.done);
           }
-          if (c.append !== undefined) changed = changed.replace(/\n*$/, `\n${c.append}\n`);
+          if (c.add !== undefined) changed = addChecklistItem(changed, parseChecklist(changed, md), c.add);
           const again = { id: name, title: noteSummary(changed).title, items: parseChecklist(changed, md) };
           const { items: rows, order } = itemResults(again, c.query || "", first.order);
           return caseJson(c, rows, order);
         });
         write(`${out}/${name}.results.json`, lines(cases));
       }
+      const edits = `${fixtures}/${name}.edits.json`;
+      if (exists(edits)) {
+        const cases = JSON.parse(read(edits)).map((c) => {
+          let changed;
+          let removed;
+          if (c.tick !== undefined) {
+            const item = itemNamed(c.tick);
+            changed = tickChecklistItem(text, item, !item.done);
+          } else if (c.delete !== undefined) {
+            ({ text: changed, removed } = deleteChecklistItem(text, itemNamed(c.delete)));
+            const back = changed.split("\n");
+            back.splice(removed.at, 0, ...removed.lines);
+            if (back.join("\n") !== text) throw new Error(`${name}: putting back what ${JSON.stringify(c)} removed gives other text`);
+          } else {
+            changed = addChecklistItem(text, items, c.add);
+          }
+          return (
+            `{"case": ${JSON.stringify(c)},${removed ? ` "removed": ${JSON.stringify(removed)},` : ""} "lines": ` +
+            (changed === null ? "null}" : `[\n${changed.split("\n").map((line) => JSON.stringify(line)).join(",\n")}\n]}`)
+          );
+        });
+        write(`${out}/${name}.edited.json`, lines(cases));
+      }
+
     }
     const summaries = lists.map((list) => ({
       id: list.id,

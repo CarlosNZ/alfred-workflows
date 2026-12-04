@@ -45,7 +45,9 @@ function noMatchingListsResult() {
 // Items whose own text has every word of the query come first, then those
 // that need their heading's words too. A query that matches no item's own
 // text puts an Add row first. Each item's `arg` names the list and the item
-// for the actions.
+// for the actions, with `done` as shown, so ↩ pressed twice before the
+// results rerun doesn't untick what it ticked. ⌥↩ deletes, and its subtitle
+// says what goes with the item.
 function itemResults(list, query, order = "") {
   const ordered = checklistOrder(list.items, order);
   const words = checklistWords(query);
@@ -54,29 +56,47 @@ function itemResults(list, query, order = "") {
   for (const item of ordered.items) {
     const text = cleanInlineMarkdown(item.text);
     const heading = item.heading === null ? "" : cleanInlineMarkdown(item.heading);
+    const arg = JSON.stringify({ list: list.id, uid: item.uid, text: item.text, done: item.done });
     const row = {
       uid: item.uid,
       title: text,
       subtitle: [heading, item.parent === null ? "" : cleanInlineMarkdown(item.parent)].filter(Boolean).join(" › "),
-      arg: JSON.stringify({ list: list.id, uid: item.uid, text: item.text }),
+      arg,
+      mods: { alt: { subtitle: deleteSubtitle(item), arg } },
       icon: { path: item.done ? "icons/done.png" : "icons/open.png" },
     };
     if (checklistMatches(text, words)) own.push(row);
     else if (checklistMatches(`${text}\n${heading}`, words)) byHeading.push(row);
   }
   const rows = own.concat(byHeading);
-  const text = query.trim();
-  if (text && !own.length) rows.unshift(addItemResult(list, text));
-  if (!list.items.length && !text) rows.push(emptyChecklistResult(list));
+  const add = checklistAddText(list.items, query);
+  if (add) rows.unshift(addItemResult(list, add));
+  if (!list.items.length && !query.trim()) rows.push(emptyChecklistResult(list));
   return { items: rows, order: ordered.order };
 }
 
-// The Add row: no `uid`, so the selection doesn't follow it.
+// The text the Add row adds for `query`, or "" when there's no Add row: the
+// query is blank, or some item's own text matches it. The action checks this
+// again, so ↩ pressed twice before the results rerun adds the item once.
+function checklistAddText(items, query) {
+  const words = checklistWords(query);
+  if (items.some((item) => checklistMatches(cleanInlineMarkdown(item.text), words))) return "";
+  return query.trim();
+}
+
+function deleteSubtitle(item) {
+  if (!item.nested) return "Delete";
+  return `Delete, with ${item.nested} nested item${item.nested === 1 ? "" : "s"}`;
+}
+
+// The Add row: no `uid`, so the selection doesn't follow it, and nothing to
+// delete.
 function addItemResult(list, text) {
   return {
     title: `Add "${text}"`,
     subtitle: `To ${list.title}`,
     arg: JSON.stringify({ list: list.id, add: text }),
+    mods: { alt: { valid: false } },
     icon: { path: "icons/add.png" },
   };
 }

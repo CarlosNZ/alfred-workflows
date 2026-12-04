@@ -1,0 +1,13 @@
+[
+{"case": {"add":"milk"}, "lines": [
+"# Just a note",
+"",
+"- a bullet",
+"- another",
+"",
+"Some text with [ ] brackets.",
+"",
+"- [ ] milk",
+""
+]}
+]

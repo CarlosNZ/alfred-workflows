@@ -9,7 +9,7 @@
 //
 // `tasks` returns `list` and `order` as its own variables, which Alfred gives
 // back on each run while its results are showing (see "What Alfred does on a
-// rerun" in DESIGN.md).
+// rerun" in DESIGN.md), and reruns, so a change from action.js shows.
 
 ObjC.import("Foundation");
 
@@ -51,7 +51,9 @@ function tasksOutput(folder, query) {
     return { variables: { list: id }, items: [id ? gone : noChecklistsResult()] };
   }
   const { items, order } = itemResults(list, query, workflowVariable("order"));
-  return { skipknowledge: true, variables: { list: list.id, order }, items };
+  // Reruns so an action shows. TO-DO: step 4 of DESIGN.md's build plan makes
+  // a run with nothing changed cheap, and this 0.2.
+  return { rerun: 1, skipknowledge: true, variables: { list: list.id, order }, items };
 }
 
 // The checklists in the notes folder, most recently edited first, recording

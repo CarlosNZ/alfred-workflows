@@ -13,6 +13,7 @@
 //   range     [first, end) of the item's lines, with its nested items and
 //             continuation lines but not the blank lines after it
 //   depth     how many list items it's inside, 0 at the top level
+//   nested    how many list items are inside it, task or not
 //   parent    the text of the list item it's inside, task or not, or null
 //   heading   the text of the nearest heading above it, or null
 //   uid       for Alfred: a hash of heading, parent and text, so it survives
@@ -22,6 +23,7 @@ function parseChecklist(text, md) {
   const tokens = md.parse(text, {});
   const items = [];
   const within = [];
+  const open = [];
   let heading = null;
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
@@ -31,20 +33,26 @@ function parseChecklist(text, md) {
       const task = token.meta && token.meta.task;
       const paragraph = tokens[i + 1].type === "paragraph_open" ? tokens[i + 2].content : "";
       const own = checklistText(task ? paragraph.replace(/^\[[ xX]\] /, "") : paragraph);
+      for (const outer of open) if (outer) outer.nested++;
+      let item = null;
       if (task) {
-        items.push({
+        item = {
           text: own,
           done: task.done,
           line: task.line,
           range: checklistRange(lines, token.map),
           depth: within.length,
+          nested: 0,
           parent: within.length ? within[within.length - 1] || null : null,
           heading,
-        });
+        };
+        items.push(item);
       }
       within.push(own);
+      open.push(item);
     } else if (token.type === "list_item_close") {
       within.pop();
+      open.pop();
     }
   }
   const seen = {};

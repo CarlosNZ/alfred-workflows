@@ -1,9 +1,9 @@
 [
-{"text":"milk","done":false,"line":5,"range":[5,6],"depth":0,"parent":null,"heading":"Dairy","uid":"1rkaoxz"},
-{"text":"cheese","done":true,"line":6,"range":[6,7],"depth":0,"parent":null,"heading":"Dairy","uid":"rearax"},
-{"text":"milk","done":false,"line":7,"range":[7,8],"depth":0,"parent":null,"heading":"Dairy","uid":"1rkaoxz-2"},
-{"text":"**bread**, [the good one](https://example.com)","done":false,"line":10,"range":[10,11],"depth":0,"parent":null,"heading":"Bakery","uid":"1q92fik"},
-{"text":"milk","done":false,"line":11,"range":[11,12],"depth":0,"parent":null,"heading":"Bakery","uid":"1q17t9e"},
-{"text":"hose","done":false,"line":16,"range":[16,17],"depth":1,"parent":"Garden","heading":"Hardware","uid":"ctjl13"},
-{"text":"nails","done":true,"line":17,"range":[17,18],"depth":1,"parent":"Garden","heading":"Hardware","uid":"1u1zywz"}
+{"text":"milk","done":false,"line":5,"range":[5,6],"depth":0,"nested":0,"parent":null,"heading":"Dairy","uid":"1rkaoxz"},
+{"text":"cheese","done":true,"line":6,"range":[6,7],"depth":0,"nested":0,"parent":null,"heading":"Dairy","uid":"rearax"},
+{"text":"milk","done":false,"line":7,"range":[7,8],"depth":0,"nested":0,"parent":null,"heading":"Dairy","uid":"1rkaoxz-2"},
+{"text":"**bread**, [the good one](https://example.com)","done":false,"line":10,"range":[10,11],"depth":0,"nested":0,"parent":null,"heading":"Bakery","uid":"1q92fik"},
+{"text":"milk","done":false,"line":11,"range":[11,12],"depth":0,"nested":0,"parent":null,"heading":"Bakery","uid":"1q17t9e"},
+{"text":"hose","done":false,"line":16,"range":[16,17],"depth":1,"nested":0,"parent":"Garden","heading":"Hardware","uid":"ctjl13"},
+{"text":"nails","done":true,"line":17,"range":[17,18],"depth":1,"nested":0,"parent":"Garden","heading":"Hardware","uid":"1u1zywz"}
 ]

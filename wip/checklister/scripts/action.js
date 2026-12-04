@@ -1,0 +1,57 @@
+#!/usr/bin/osascript -l JavaScript
+
+// Run Script for the actions on `tasks` results, whose `arg` names the list
+// and the item (see itemResults in results.js):
+//
+//   action.js enter <arg>    ↩: ticks or unticks the item, or adds one from
+//                            the Add row
+//   action.js delete <arg>   ⌥↩: deletes the item
+//
+// It finds the item again by its uid in the note as it is now, and does
+// nothing if it has gone, its text has changed, or it's no longer as the
+// results showed it, so a key pressed again before the results rerun does
+// nothing. Alfred stays open (vitoclose), so errors go to stderr, for Alfred's
+// debugger, rather than a notification.
+
+ObjC.import("Foundation");
+
+function run(argv) {
+  for (const file of ["lib.js", "note-files.js", "text-rules.js", "note-tasks.js", "note-saving.js", "model.js", "results.js", "edits.js"]) {
+    loadLib(argv, file);
+  }
+  loadLib(argv, "../vendor/markdown-it/markdown-it.umd.min.js");
+  const [verb, json] = argv;
+  try {
+    const arg = JSON.parse(json);
+    const md = noteTaskParser(markdownit);
+    changeChecklistNote(checklistNotesFolder(), arg.list, (text) => changedText(verb, arg, text, md));
+  } catch (error) {
+    console.log(`Checklister: ${verb} ${json}: ${error.message}`);
+  }
+}
+
+// The note's new text for the action, or null to leave it as it is.
+function changedText(verb, arg, text, md) {
+  const items = parseChecklist(text, md);
+  if (verb === "enter" && arg.add !== undefined) {
+    return checklistAddText(items, arg.add) ? addChecklistItem(text, items, arg.add) : null;
+  }
+  const item = items.find((i) => i.uid === arg.uid && i.text === arg.text);
+  if (!item) return null;
+  if (verb === "enter") return tickChecklistItem(text, item, !arg.done);
+  if (verb === "delete") return deleteChecklistItem(text, item).text;
+  throw new Error(`Unknown action: ${verb}`);
+}
+
+// Runs a script from this script's own folder, wherever it's run from (JXA
+// has no require). See "Loading lib.js" in Scratch'n'Stick's DEVELOPMENT.md.
+function loadLib(argv, relativePath) {
+  const args = ObjC.deepUnwrap($.NSProcessInfo.processInfo.arguments);
+  let script = args[args.length - argv.length - 1];
+  if (!script.startsWith("/")) script = `${$.NSFileManager.defaultManager.currentDirectoryPath.js}/${script}`;
+  const path = $(script).stringByDeletingLastPathComponent.stringByAppendingPathComponent(relativePath).stringByStandardizingPath.js;
+  const source = $.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null);
+  if (source.isNil()) throw new Error(`Can't load ${path}`);
+  (0, eval)(source.js);
+  return path;
+}

@@ -1,6 +1,6 @@
 // Checklister's code with file access: the notes folder, reading checklists,
-// and state.json. Loaded with loadLib beside the shared note-files.js,
-// text-rules.js and note-tasks.js, so only function declarations at the top
+// saving a note, and state.json. Loaded with loadLib beside the shared
+// note-files.js, text-rules.js, note-tasks.js and note-saving.js, so only function declarations at the top
 // level are seen by other files, and no regular expression lookbehind (macOS
 // 12's JavaScriptCore can't parse it). See "Structure" in DESIGN.md.
 
@@ -143,6 +143,49 @@ function readNoteFile(path) {
   const text = readText(path);
   if (text === null) return null;
   return { text, modified: new Date(attributes.objectForKey("NSFileModificationDate").timeIntervalSince1970 * 1000) };
+}
+
+// ---------------------------------------------------------------------------
+// Saving
+
+const SAVE_LOCK_TIMEOUT = 2000;
+
+// Changes the note with this ID under the save lock: reads it, passes its text
+// to `change`, and saves what that returns, unless it's null or the same
+// text. Returns whether it saved. Reading under the lock means a sticky
+// window's save, which checks the file first, can't be lost (see "Changes
+// made elsewhere" in Scratch'n'Stick's dev/docs/windows.md). Throws, saving
+// nothing, if the lock is held for longer than SAVE_LOCK_TIMEOUT: unlike
+// Scratch'n'Stick, which saves without it then, all this loses is a keypress.
+function changeChecklistNote(folder, id, change, variable = workflowVariable) {
+  if (!isNoteId(id)) return false;
+  const lock = takeFileLock(checklistSaveLockPath(variable), { timeout: SAVE_LOCK_TIMEOUT });
+  if (lock === null) throw new Error("The save lock is busy");
+  try {
+    const path = `${folder}/${noteFileNameFor(folder, id)}`;
+    const note = readNoteFile(path);
+    if (!note) return false;
+    const text = change(note.text);
+    if (text === null || text === note.text) return false;
+    writeFileAtomically(path, text);
+    return true;
+  } finally {
+    releaseFileLock(lock);
+  }
+}
+
+// The save lock: Scratch'n'Stick's, `locks/save` in its cache folder, while
+// it's installed, whichever notes folder is in use, so the two never save at
+// once; otherwise Checklister's own.
+function checklistSaveLockPath(variable = workflowVariable) {
+  const cache = snsWorkflowFolder(variable) ? workflowCacheFolder(SNS_BUNDLE_ID, variable) : checklistCacheFolder(variable);
+  return `${cache}/locks/save`;
+}
+
+// The cache folder of the workflow with this bundle ID: Alfred keeps them
+// side by side.
+function workflowCacheFolder(bundleId, variable = workflowVariable) {
+  return `${$(checklistCacheFolder(variable)).stringByDeletingLastPathComponent.js}/${bundleId}`;
 }
 
 // ---------------------------------------------------------------------------

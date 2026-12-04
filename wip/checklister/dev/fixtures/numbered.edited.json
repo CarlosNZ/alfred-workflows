@@ -1,0 +1,32 @@
+[
+{"case": {"delete":"Toiletries"}, "removed": {"at":3,"lines":["2. [ ] Toiletries","   - [ ] Toothbrush","   - [x] Soap"]}, "lines": [
+"# Packing",
+"",
+"1. [ ] Clothes",
+"",
+"Notes after.",
+""
+]},
+{"case": {"delete":"Soap"}, "removed": {"at":5,"lines":["   - [x] Soap"]}, "lines": [
+"# Packing",
+"",
+"1. [ ] Clothes",
+"2. [ ] Toiletries",
+"   - [ ] Toothbrush",
+"",
+"Notes after.",
+""
+]},
+{"case": {"add":"Charger"}, "lines": [
+"# Packing",
+"",
+"1. [ ] Clothes",
+"2. [ ] Toiletries",
+"   - [ ] Toothbrush",
+"   - [x] Soap",
+"3. [ ] Charger",
+"",
+"Notes after.",
+""
+]}
+]

@@ -1,40 +1,40 @@
 [
 {"case": "", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
-{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
-{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/open.png"}},
-{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
-{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 1 nested item","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}"}},"icon":{"path":"icons/done.png"}}
 ]},
 {"case": "book", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
-{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/open.png"}}
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":false}"}},"icon":{"path":"icons/open.png"}}
 ]},
 {"case": "travel", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
-{"title":"Add \"travel\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"travel\"}","icon":{"path":"icons/add.png"}},
-{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
-{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/open.png"}},
-{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
-{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+{"title":"Add \"travel\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"travel\"}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/add.png"}},
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 1 nested item","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}"}},"icon":{"path":"icons/done.png"}}
 ]},
 {"case": "trav pack", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
-{"title":"Add \"trav pack\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"trav pack\"}","icon":{"path":"icons/add.png"}},
-{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+{"title":"Add \"trav pack\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"trav pack\"}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/add.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}"}},"icon":{"path":"icons/done.png"}}
 ]},
 {"case": "TRIP", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
-{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}}
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}"}},"icon":{"path":"icons/open.png"}}
 ]},
 {"case": "buy milk", "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
-{"title":"Add \"buy milk\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"buy milk\"}","icon":{"path":"icons/add.png"}}
+{"title":"Add \"buy milk\"","subtitle":"To Travel","arg":"{\"list\":\"travel\",\"add\":\"buy milk\"}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/add.png"}}
 ]},
 {"case": {"tick":"Book flights"}, "order": "1vype26,18coub2,1lxm5u5|6sk3hm", "items": [
-{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
-{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\"}","icon":{"path":"icons/done.png"}},
-{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
-{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/done.png"}}
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"18coub2","title":"Book flights","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"18coub2\",\"text\":\"Book flights\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 1 nested item","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":true}"}},"icon":{"path":"icons/done.png"}}
 ]},
-{"case": {"tick":"Pack Remember the adaptor","append":"- [ ] Passport","query":"p"}, "order": "1vype26,18coub2,1lxm5u5,ov77j|6sk3hm", "items": [
-{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\"}","icon":{"path":"icons/open.png"}},
-{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\"}","icon":{"path":"icons/open.png"}},
-{"uid":"ov77j","title":"Passport","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"ov77j\",\"text\":\"Passport\"}","icon":{"path":"icons/open.png"}},
-{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\"}","icon":{"path":"icons/open.png"}}
+{"case": {"tick":"Pack Remember the adaptor","add":"Passport","query":"p"}, "order": "1vype26,18coub2,1lxm5u5,ov77j|6sk3hm", "items": [
+{"uid":"1vype26","title":"Trip","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"travel\",\"uid\":\"1vype26\",\"text\":\"Trip\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"1lxm5u5","title":"Shop","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 1 nested item","arg":"{\"list\":\"travel\",\"uid\":\"1lxm5u5\",\"text\":\"Shop\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"ov77j","title":"Passport","subtitle":"Travel","arg":"{\"list\":\"travel\",\"uid\":\"ov77j\",\"text\":\"Passport\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"ov77j\",\"text\":\"Passport\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
+{"uid":"6sk3hm","title":"Pack Remember the adaptor","subtitle":"Travel › Trip","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"6sk3hm\",\"text\":\"Pack Remember the adaptor\",\"done\":false}"}},"icon":{"path":"icons/open.png"}}
 ]}
 ]
