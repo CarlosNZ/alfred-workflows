@@ -70,10 +70,10 @@ The marks are kept in Checklister's own `state.json` in its data folder, by note
 
 ### Other features
 
-- Done items dimmed; **Clear done items**, which skips a done item that still has open items under it; **Untick all**, for lists that are reused (packing, a weekly shop).
+- **Clear done items**, which skips a done item that still has open items under it; **Untick all**, for lists that are reused (packing, a weekly shop).
 - Undo after ⌥↩: a row at the top, for a few seconds, that puts back the deleted item.
 - ⌘↩ on a list in `checklists` sticks it to the desktop, through SnS's `stick` External Trigger, whose argument is the note ID.
-- Icons of its own: `icons/` has placeholders drawn from Lucide's `square`, `square-check`, `list-checks` and `plus`, with Lucide's licence.
+- Icons of its own: `icons/` has placeholders drawn from Lucide's `square`, `square-check`, `list-checks` and `plus`, with Lucide's licence, until the [UI design](#steps) step.
 - `skipknowledge` and `uid`s on results, as in SnS's `scratch`, so Alfred's learning doesn't reorder items.
 
 Out of scope: due dates, priorities and reminders, which would make it a task manager.
@@ -237,7 +237,11 @@ Each step is one change for review, with its tests passing, and isn't committed 
 5. The [other features](#other-features).
 6. Marking by hand, in Checklister and then in SnS's Actions menu, through the `mark` trigger.
 7. A change of notes folder, the SnS version warning, and notes folders that aren't SnS's.
-8. `DEVELOPMENT.md` and the user guide in `README.md`, from this file.
+8. **UI design**, once everything else is built:
+   - The result icons. Done items' icon is drawn lighter, so they recede next to open ones, as Alfred can't style a result's text.
+   - The workflow's own icon, which it doesn't have yet.
+   - The wording and formatting of every row: titles, subtitles (counts, the heading and parent shown with an item), ⌥ subtitles, the Add, undo and error rows, and the User Configuration labels.
+9. `DEVELOPMENT.md` and the user guide in `README.md`, from this file.
 
 Steps 1 to 4 make a usable Checklister.
 
