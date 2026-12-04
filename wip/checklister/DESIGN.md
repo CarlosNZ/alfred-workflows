@@ -200,6 +200,7 @@ Around them:
 - The shared copies (see [Sharing code](#sharing-code)), and markdown-it in `vendor/`.
 - `info.plist`: the two keywords' Script Filters (inline zsh running `filter.sh lists` or `filter.sh tasks "$1"`, as an external script can't be given the mode), with `checklists` connected to `tasks`; in `tasks`, a Run Script on a `vitoclose` connection for ↩ and another for ⌥↩; for ⌘↩ in `checklists`, a Call External Trigger aimed at SnS's `stick`; and the `mark` External Trigger.
 - `dev/fixtures/`: sample notes, each beside the items expected (`<name>.model.json`) and, for some, the `tasks` results expected (`<name>.results.json`) for the cases in `<name>.queries.json`: queries, and ticking or adding an item with the order kept. The notes are also the lists for the `checklists` results (`lists.results.json`). `dev/test-results.sh` checks them through `osascript`, so a change shows as a diff (`-u` writes them as they are). `dev/bench-filter.sh` times the Script Filters (see [The rerun cache](#the-rerun-cache)). `dev/` is listed in `.wfignore`, as in SnS, so it isn't built.
+- `dev/icon.svg`: the source of the workflow's icon, edited by hand: a checklist on SnS's slate tile, two items ticked and one open, the boxes in apricot (`#E59A5C`, shading gently to `#DA8C4E`) and the writing in the slate's grey ink. The tile and its gradient are copied from SnS's `dev/slate.svg`, so a change to one is made in the other by hand. `icon.png`, 512 px, is rendered from it with `rsvg-convert -w 512 -h 512 dev/icon.svg -o icon.png`, as SnS's icons are (see [The workflow's own images](../../release/scratch-n-stick/dev/docs/colours-and-icons.md#the-workflows-own-images)).
 
 ### Parsing cost
 
@@ -252,7 +253,7 @@ Each step is one change for review, with its tests passing, and isn't committed 
 8. A change of notes folder, the SnS version warning, and notes folders that aren't SnS's.
 9. **UI design**, once everything else is built:
    - The result icons. Done items' icon is drawn lighter, so they recede next to open ones, as Alfred can't style a result's text.
-   - The workflow's own icon, which it doesn't have yet.
+   - The workflow's own icon: `icon.png`, from `dev/icon.svg`.
    - The wording and formatting of every row: titles, subtitles (counts, the heading and parent shown with an item), ⌥ subtitles, the Add, Untick all, Clear done and error rows, and the User Configuration labels.
 10. `DEVELOPMENT.md` and the user guide in `README.md`, from this file.
 
