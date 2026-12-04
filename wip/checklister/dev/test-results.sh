@@ -9,7 +9,8 @@
 #                         it with no query, then changes the note (`tick`: the
 #                         first item with this text; `add`: an item with this
 #                         text; `clear` or `untick`: Clear done or Untick all)
-#                         and runs again with `query` and the order kept
+#                         and runs again with `query` and the order kept;
+#                         `done_order` sets the setting for both runs
 #   <name>.results.json   the results expected for each case
 #   <name>.edits.json     optional: edits to the note, each `tick` or `delete`
 #                         (the first item with this text, ticked or unticked,
@@ -75,7 +76,7 @@ osascript -l JavaScript -e '
             const { items: rows, order } = itemResults(list, c, "");
             return caseJson(c, rows, order);
           }
-          const first = itemResults(list, "", "");
+          const first = itemResults(list, "", "", c.done_order);
           let changed = text;
           if (c.tick !== undefined) {
             const item = itemNamed(c.tick);
@@ -85,7 +86,7 @@ osascript -l JavaScript -e '
           if (c.clear) changed = clearDoneChecklistItems(changed, parseChecklist(changed, md));
           if (c.untick) changed = untickAllChecklistItems(changed, parseChecklist(changed, md));
           const again = { id: name, title: noteSummary(changed).title, items: parseChecklist(changed, md) };
-          const { items: rows, order } = itemResults(again, c.query || "", first.order);
+          const { items: rows, order } = itemResults(again, c.query || "", first.order, c.done_order);
           return caseJson(c, rows, order);
         });
         write(`${out}/${name}.results.json`, lines(cases));

@@ -1,5 +1,5 @@
 [
-{"case": "", "order": "1rkaoxz,1rkaoxz-2,1q92fik,1q17t9e,ctjl13|rearax,1u1zywz", "items": [
+{"case": "", "order": "done:rearax,1u1zywz", "items": [
 {"uid":"1rkaoxz","title":"milk","subtitle":"Dairy","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz\",\"text\":\"milk\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz\",\"text\":\"milk\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"1rkaoxz-2","title":"milk","subtitle":"Dairy","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz-2\",\"text\":\"milk\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz-2\",\"text\":\"milk\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"1q92fik","title":"bread, the good one","subtitle":"Bakery","arg":"{\"list\":\"sections\",\"uid\":\"1q92fik\",\"text\":\"**bread**, [the good one](https://example.com)\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1q92fik\",\"text\":\"**bread**, [the good one](https://example.com)\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
@@ -10,21 +10,21 @@
 {"title":"Untick all","subtitle":"2 done items","arg":"{\"list\":\"sections\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
 {"title":"Clear 2 done items","subtitle":"Deletes them from Groceries","arg":"{\"list\":\"sections\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
 ]},
-{"case": "milk", "order": "1rkaoxz,1rkaoxz-2,1q92fik,1q17t9e,ctjl13|rearax,1u1zywz", "items": [
+{"case": "milk", "order": "done:rearax,1u1zywz", "items": [
 {"uid":"1rkaoxz","title":"milk","subtitle":"Dairy","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz\",\"text\":\"milk\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz\",\"text\":\"milk\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"1rkaoxz-2","title":"milk","subtitle":"Dairy","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz-2\",\"text\":\"milk\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz-2\",\"text\":\"milk\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"1q17t9e","title":"milk","subtitle":"Bakery","arg":"{\"list\":\"sections\",\"uid\":\"1q17t9e\",\"text\":\"milk\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1q17t9e\",\"text\":\"milk\",\"done\":false}"}},"icon":{"path":"icons/open.png"}}
 ]},
-{"case": "dairy", "order": "1rkaoxz,1rkaoxz-2,1q92fik,1q17t9e,ctjl13|rearax,1u1zywz", "items": [
+{"case": "dairy", "order": "done:rearax,1u1zywz", "items": [
 {"title":"Add \"dairy\"","subtitle":"To Groceries","arg":"{\"list\":\"sections\",\"add\":\"dairy\"}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/add.png"}},
 {"uid":"1rkaoxz","title":"milk","subtitle":"Dairy","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz\",\"text\":\"milk\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz\",\"text\":\"milk\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"1rkaoxz-2","title":"milk","subtitle":"Dairy","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz-2\",\"text\":\"milk\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1rkaoxz-2\",\"text\":\"milk\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"rearax","title":"cheese","subtitle":"Dairy","arg":"{\"list\":\"sections\",\"uid\":\"rearax\",\"text\":\"cheese\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"rearax\",\"text\":\"cheese\",\"done\":true}"}},"icon":{"path":"icons/done.png"}}
 ]},
-{"case": "good one", "order": "1rkaoxz,1rkaoxz-2,1q92fik,1q17t9e,ctjl13|rearax,1u1zywz", "items": [
+{"case": "good one", "order": "done:rearax,1u1zywz", "items": [
 {"uid":"1q92fik","title":"bread, the good one","subtitle":"Bakery","arg":"{\"list\":\"sections\",\"uid\":\"1q92fik\",\"text\":\"**bread**, [the good one](https://example.com)\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1q92fik\",\"text\":\"**bread**, [the good one](https://example.com)\",\"done\":false}"}},"icon":{"path":"icons/open.png"}}
 ]},
-{"case": "hardware nails", "order": "1rkaoxz,1rkaoxz-2,1q92fik,1q17t9e,ctjl13|rearax,1u1zywz", "items": [
+{"case": "hardware nails", "order": "done:rearax,1u1zywz", "items": [
 {"title":"Add \"hardware nails\"","subtitle":"To Groceries","arg":"{\"list\":\"sections\",\"add\":\"hardware nails\"}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/add.png"}},
 {"uid":"1u1zywz","title":"nails","subtitle":"Hardware › Garden","arg":"{\"list\":\"sections\",\"uid\":\"1u1zywz\",\"text\":\"nails\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"sections\",\"uid\":\"1u1zywz\",\"text\":\"nails\",\"done\":true}"}},"icon":{"path":"icons/done.png"}}
 ]}

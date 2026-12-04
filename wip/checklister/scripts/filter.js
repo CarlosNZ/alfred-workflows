@@ -59,7 +59,7 @@ function tasksOutput(folder, query) {
     };
     return { variables: { list: id }, items: [id ? gone : noChecklistsResult()] };
   }
-  const { items, order } = itemResults(list, query, workflowVariable("order"));
+  const { items, order } = itemResults(list, query, workflowVariable("order"), workflowVariable("done_order") || "last");
   return { rerun: 0.2, skipknowledge: true, variables: { list: list.id, order }, items };
 }
 

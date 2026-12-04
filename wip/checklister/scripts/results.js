@@ -36,7 +36,8 @@ function noChecklistsResult() {
 // The `tasks` results for the checklist `list` ({ id, title, items }),
 // filtered by `query`, and the order to keep in the variable `order` for the
 // next run: { items, order }. `order` is that variable from the run before,
-// or "" when `tasks` opens (see checklistOrder).
+// or "" when `tasks` opens, and `doneOrder` the `done_order` setting (see
+// checklistOrder).
 //
 // Items whose own text has every word of the query come first, then those
 // that need their heading's words too. A query that matches no item's own
@@ -45,19 +46,29 @@ function noChecklistsResult() {
 // for the actions, with `done` as shown, so ↩ pressed twice before the
 // results rerun doesn't untick what it ticked. ⌥↩ deletes, and its subtitle
 // says what goes with the item.
-function itemResults(list, query, order = "") {
-  const ordered = checklistOrder(list.items, order);
+//
+// In the orders that keep items under their parents, an empty query shows
+// the tree: each title indented once for each task row it's under, and the
+// subtitle leaving out a parent that's one of those rows (see "Where done
+// items go" in DESIGN.md).
+function itemResults(list, query, order = "", doneOrder = "last") {
+  const parents = checklistTaskParents(list.items);
+  const ordered = checklistOrder(list.items, order, doneOrder, parents);
   const words = checklistWords(query);
+  const tree = doneOrder !== "last" && !words.length;
   const own = [];
   const byHeading = [];
   for (const item of ordered.items) {
     const text = cleanInlineMarkdown(item.text);
     const heading = item.heading === null ? "" : cleanInlineMarkdown(item.heading);
     const arg = JSON.stringify({ list: list.id, uid: item.uid, text: item.text, done: item.done });
+    let depth = 0;
+    for (let above = parents.get(item); above; above = parents.get(above)) depth++;
+    const parentRow = tree && depth > 0 && parents.get(item).depth === item.depth - 1;
     const row = {
       uid: item.uid,
-      title: text,
-      subtitle: [heading, item.parent === null ? "" : cleanInlineMarkdown(item.parent)].filter(Boolean).join(" › "),
+      title: tree ? "› ".repeat(depth) + text : text,
+      subtitle: [heading, item.parent === null || parentRow ? "" : cleanInlineMarkdown(item.parent)].filter(Boolean).join(" › "),
       arg,
       mods: { alt: { subtitle: deleteSubtitle(item), arg } },
       icon: { path: item.done ? "icons/done.png" : "icons/open.png" },
@@ -141,29 +152,69 @@ function emptyChecklistResult(list) {
 }
 
 // The items in the order to show them, and that order for the next run:
-// { items, order }. With no `order`, open items come first, then done ones,
-// each in document order. Otherwise the order is kept, so a ticked item stays
-// where it is (see "What Alfred does on a rerun" in DESIGN.md), and an item
-// that wasn't there goes after those that were open when `tasks` opened.
+// { items, order }. `doneOrder` is one of the `done_order` setting's values
+// (see "Where done items go" in DESIGN.md):
 //
-// `order` is the items' uids, the open ones then the done ones as they were
-// when `tasks` opened, separated by "|", each list joined with ",". The uids
-// of items that have gone stay in it, so an item put back returns to its
-// place.
-function checklistOrder(items, order) {
-  const uids = (list) => list.map((item) => item.uid);
-  if (!order) {
-    const open = items.filter((item) => !item.done);
-    const done = items.filter((item) => item.done);
-    return { items: open.concat(done), order: `${uids(open).join(",")}|${uids(done).join(",")}` };
+//   last       open items, then done ones, each in document order
+//   section    in each section, and under each item, open items then done
+//              ones, a done item with open items under it counting as open
+//   document   document order
+//
+// Each run sorts by whether items were done when `tasks` opened, not as they
+// are, so the order stays as it was while the results show and a ticked item
+// stays where it is (see "What Alfred does on a rerun" in DESIGN.md). An item
+// that wasn't there then counts as open. `order` is "done:" and the uids of
+// the items done then, joined with ","; the uids of items that have gone stay
+// in it, so an item put back keeps its place. `parents` is
+// checklistTaskParents(items).
+function checklistOrder(items, order, doneOrder, parents) {
+  const wasDone = new Set(order ? order.slice("done:".length).split(",").filter(Boolean) : items.filter((item) => item.done).map((item) => item.uid));
+  const done = (item) => wasDone.has(item.uid);
+  let sorted = items;
+  if (doneOrder === "section") sorted = checklistSectionOrder(items, done, parents);
+  else if (doneOrder !== "document") sorted = items.filter((item) => !done(item)).concat(items.filter(done));
+  return { items: sorted, order: `done:${[...wasDone].join(",")}` };
+}
+
+// The items in sections, each section's tree with open items before done
+// ones at every level. A section is a run of top-level items under one
+// heading; items before the first heading are one too.
+function checklistSectionOrder(items, done, parents) {
+  const children = new Map(items.map((item) => [item, []]));
+  const roots = [];
+  for (const item of items) (parents.get(item) ? children.get(parents.get(item)) : roots).push(item);
+  const finished = (item) => done(item) && children.get(item).every(finished);
+  const sorted = [];
+  const place = (siblings) => {
+    for (const item of siblings.filter((sibling) => !finished(sibling)).concat(siblings.filter(finished))) {
+      sorted.push(item);
+      place(children.get(item));
+    }
+  };
+  let section = [];
+  for (const root of roots) {
+    if (section.length && root.heading !== section[0].heading) {
+      place(section);
+      section = [];
+    }
+    section.push(root);
   }
-  const [first, second] = order.split("|").concat([""]).map((part) => (part ? part.split(",") : []));
-  const known = new Set(first.concat(second));
-  const fresh = items.filter((item) => !known.has(item.uid));
-  const byUid = new Map(items.map((item) => [item.uid, item]));
-  const pick = (list) => list.filter((uid) => byUid.has(uid)).map((uid) => byUid.get(uid));
-  const open = first.concat(uids(fresh));
-  return { items: pick(first).concat(fresh, pick(second)), order: `${open.join(",")}|${second.join(",")}` };
+  place(section);
+  return sorted;
+}
+
+// Each item's nearest task outside it (the item whose range holds its
+// line), or null: a Map from item to item. A list item with no box between
+// them is passed over, as it isn't a row.
+function checklistTaskParents(items) {
+  const parents = new Map();
+  const outer = [];
+  for (const item of items) {
+    while (outer.length && item.line >= outer[outer.length - 1].range[1]) outer.pop();
+    parents.set(item, outer.length ? outer[outer.length - 1] : null);
+    outer.push(item);
+  }
+  return parents;
 }
 
 // The query's words, folded for matching (see checklistFold).

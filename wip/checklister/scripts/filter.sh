@@ -24,7 +24,7 @@ zmodload zsh/datetime zsh/mapfile
 
 mode=$1 query=${2-}
 cache=${alfred_workflow_cache:?}/filter-$mode
-key=$mode$'\t'$query$'\t'${list-}$'\t'${order-}$'\t'${notes_folder-}
+key=$mode$'\t'$query$'\t'${list-}$'\t'${order-}$'\t'${done_order-}$'\t'${notes_folder-}
 
 # Sets REPLY to the name and modification time of the newest note in the
 # folder given first, then the modification times of the paths given, "-"
