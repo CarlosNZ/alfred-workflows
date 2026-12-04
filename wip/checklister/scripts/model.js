@@ -1,7 +1,8 @@
 // A note's checklist as data: its task boxes, found as Scratch'n'Stick's
 // Preview finds them (note-tasks.js). Plain functions with no file access and
 // no ObjC, so dev/test-results.sh can check them against fixtures. Loaded with
-// loadLib, so only function declarations at the top level.
+// loadLib beside note-files.js (markdownBodyLines), so only function
+// declarations at the top level.
 
 // The task boxes of a note's `text`, in document order, parsed with `md`,
 // noteTaskParser(markdownit). Each item is:
@@ -15,7 +16,9 @@
 //   depth     how many list items it's inside, 0 at the top level
 //   nested    how many list items are inside it, task or not
 //   parent    the text of the list item it's inside, task or not, or null
-//   heading   the text of the nearest heading above it, or null
+//   heading   the text of the nearest heading above it, or null; null too
+//             under a heading that's the note's title, its first block
+//             after any front matter, as that isn't a section
 //   uid       for Alfred: a hash of heading, parent and text, so it survives
 //             ticking and lines moving, numbered when that repeats
 function parseChecklist(text, md) {
@@ -24,11 +27,13 @@ function parseChecklist(text, md) {
   const items = [];
   const within = [];
   const open = [];
+  const bodyStart = lines.length - markdownBodyLines(text).length;
+  const firstBlock = tokens.find((token) => token.map && token.map[0] >= bodyStart);
   let heading = null;
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (token.type === "heading_open") {
-      heading = checklistText(tokens[i + 1].content);
+      heading = token === firstBlock ? null : checklistText(tokens[i + 1].content);
     } else if (token.type === "list_item_open") {
       const task = token.meta && token.meta.task;
       const paragraph = tokens[i + 1].type === "paragraph_open" ? tokens[i + 2].content : "";

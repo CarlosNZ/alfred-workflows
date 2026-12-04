@@ -31,24 +31,38 @@ function expandPath(path) {
 function checklistNotesFolder(variable = workflowVariable) {
   const own = variable("notes_folder").trim();
   if (own) return existingFolder(expandPath(own));
-  const sns = snsWorkflowFolder(variable);
-  if (sns) {
-    const prefs = readPlist(`${sns}/prefs.plist`) || {};
-    const configured = typeof prefs.notes_folder === "string" ? prefs.notes_folder.trim() : "";
-    if (configured) return existingFolder(expandPath(configured));
-    return `${workflowDataFolder(SNS_BUNDLE_ID, variable)}/notes`;
-  }
+  const sns = snsNotesFolder(variable);
+  if (sns) return sns.configured ? existingFolder(sns.folder) : sns.folder;
   return `${workflowDataFolder(null, variable)}/notes`;
 }
 
+// Scratch'n'Stick's notes folder, { folder, configured }, `configured` true
+// when it's set in its settings, or null if it isn't installed.
+function snsNotesFolder(variable = workflowVariable) {
+  const sns = snsWorkflowFolder(variable);
+  if (!sns) return null;
+  const prefs = readPlist(`${sns}/prefs.plist`) || {};
+  const configured = typeof prefs.notes_folder === "string" ? prefs.notes_folder.trim() : "";
+  if (configured) return { folder: expandPath(configured), configured: true };
+  return { folder: `${workflowDataFolder(SNS_BUNDLE_ID, variable)}/notes`, configured: false };
+}
+
+// Why Scratch'n'Stick can't stick a note from `folder` to the desktop, or ""
+// if it can: it must be installed, and the folder must be its notes folder.
+function cantStickReason(folder, variable = workflowVariable) {
+  const sns = snsNotesFolder(variable);
+  if (!sns) return "Needs Scratch'n'Stick";
+  return sns.folder === folder ? "" : "Only for notes in Scratch'n'Stick's notes folder";
+}
+
 // The paths besides the notes folder whose modification times show a change
-// to which notes folder is used, or to the checklist marks: state.json, and,
-// unless Checklister's own notes_folder is set, Alfred's workflows folder
+// to which notes folder is used, to whether Scratch'n'Stick can stick its
+// notes, or to the checklist marks: state.json, Alfred's workflows folder
 // (Scratch'n'Stick installed or removed) and Scratch'n'Stick's prefs.plist.
 function checklistInputPaths(variable = workflowVariable) {
   const paths = [checklistStatePath(variable)];
   const preferences = variable("alfred_preferences");
-  if (variable("notes_folder").trim() || !preferences) return paths;
+  if (!preferences) return paths;
   paths.push(`${expandPath(preferences)}/workflows`);
   const sns = snsWorkflowFolder(variable);
   if (sns) paths.push(`${sns}/prefs.plist`);

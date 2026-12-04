@@ -20,7 +20,7 @@
 ObjC.import("Foundation");
 
 function run(argv) {
-  for (const file of ["lib.js", "note-files.js", "text-rules.js", "note-tasks.js", "model.js", "results.js"]) {
+  for (const file of ["lib.js", "note-files.js", "text-rules.js", "note-tasks.js", "model.js", "results.js", "edits.js"]) {
     loadLib(argv, file);
   }
   loadLib(argv, "../vendor/markdown-it/markdown-it.umd.min.js");
@@ -45,7 +45,7 @@ function listsOutput(folder) {
     total: list.items.length,
     done: list.items.filter((item) => item.done).length,
   }));
-  return { skipknowledge: true, items: listResults(lists) };
+  return { skipknowledge: true, items: listResults(lists, cantStickReason(folder)) };
 }
 
 function tasksOutput(folder, query) {

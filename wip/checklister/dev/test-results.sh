@@ -8,11 +8,13 @@
 #                         a query when `tasks` opens, or an object that opens
 #                         it with no query, then changes the note (`tick`: the
 #                         first item with this text; `add`: an item with this
-#                         text) and runs again with `query` and the order kept
+#                         text; `clear` or `untick`: Clear done or Untick all)
+#                         and runs again with `query` and the order kept
 #   <name>.results.json   the results expected for each case
 #   <name>.edits.json     optional: edits to the note, each `tick` or `delete`
 #                         (the first item with this text, ticked or unticked,
-#                         or deleted) or `add` (an item with this text)
+#                         or deleted), `add` (an item with this text), or
+#                         `clear` or `untick` (Clear done or Untick all)
 #   <name>.edited.json    the note's lines after each edit, and the lines a
 #                         delete removed, which put back must give the note
 #   lists.results.json    the `checklists` results expected, the fixture notes
@@ -80,6 +82,8 @@ osascript -l JavaScript -e '
             changed = tickChecklistItem(changed, item, !item.done);
           }
           if (c.add !== undefined) changed = addChecklistItem(changed, parseChecklist(changed, md), c.add);
+          if (c.clear) changed = clearDoneChecklistItems(changed, parseChecklist(changed, md));
+          if (c.untick) changed = untickAllChecklistItems(changed, parseChecklist(changed, md));
           const again = { id: name, title: noteSummary(changed).title, items: parseChecklist(changed, md) };
           const { items: rows, order } = itemResults(again, c.query || "", first.order);
           return caseJson(c, rows, order);
@@ -99,6 +103,10 @@ osascript -l JavaScript -e '
             const back = changed.split("\n");
             back.splice(removed.at, 0, ...removed.lines);
             if (back.join("\n") !== text) throw new Error(`${name}: putting back what ${JSON.stringify(c)} removed gives other text`);
+          } else if (c.clear) {
+            changed = clearDoneChecklistItems(text, items);
+          } else if (c.untick) {
+            changed = untickAllChecklistItems(text, items);
           } else {
             changed = addChecklistItem(text, items, c.add);
           }
@@ -117,7 +125,7 @@ osascript -l JavaScript -e '
       total: list.items.length,
       done: list.items.filter((item) => item.done).length,
     }));
-    write(`${out}/lists.results.json`, lines(listResults(summaries).map((row) => JSON.stringify(row))));
+    write(`${out}/lists.results.json`, lines(listResults(summaries, "").map((row) => JSON.stringify(row))));
   }' $workflow $out $fixtures $fixtures/*.md || exit 1
 
 failures=0

@@ -1,6 +1,6 @@
 [
-{"text":"Clothes","done":false,"line":2,"range":[2,3],"depth":0,"nested":0,"parent":null,"heading":"Packing","uid":"r33i3k"},
-{"text":"Toiletries","done":false,"line":3,"range":[3,6],"depth":0,"nested":2,"parent":null,"heading":"Packing","uid":"knb7g8"},
-{"text":"Toothbrush","done":false,"line":4,"range":[4,5],"depth":1,"nested":0,"parent":"Toiletries","heading":"Packing","uid":"1emt212"},
-{"text":"Soap","done":true,"line":5,"range":[5,6],"depth":1,"nested":0,"parent":"Toiletries","heading":"Packing","uid":"1ywpxtv"}
+{"text":"Clothes","done":false,"line":2,"range":[2,3],"depth":0,"nested":0,"parent":null,"heading":null,"uid":"sntslf"},
+{"text":"Toiletries","done":false,"line":3,"range":[3,6],"depth":0,"nested":2,"parent":null,"heading":null,"uid":"uecwc1"},
+{"text":"Toothbrush","done":false,"line":4,"range":[4,5],"depth":1,"nested":0,"parent":"Toiletries","heading":null,"uid":"j2n4l7"},
+{"text":"Soap","done":true,"line":5,"range":[5,6],"depth":1,"nested":0,"parent":"Toiletries","heading":null,"uid":"e8mt26"}
 ]

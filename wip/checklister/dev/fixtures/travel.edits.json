@@ -1,1 +1,1 @@
-[{"tick": "Book flights"}, {"tick": "Pack Remember the adaptor"}, {"delete": "Trip"}, {"delete": "Book flights"}, {"delete": "Shop"}, {"add": "Passport"}]
+[{"tick": "Book flights"}, {"tick": "Pack Remember the adaptor"}, {"delete": "Trip"}, {"delete": "Book flights"}, {"delete": "Shop"}, {"add": "Passport"}, {"clear": true}, {"untick": true}]

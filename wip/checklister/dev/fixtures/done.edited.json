@@ -1,0 +1,30 @@
+[
+{"case": {"clear":true}, "lines": [
+"# Packing",
+"",
+"- [x] Clothes",
+"  - [ ] Hat",
+"- [ ] Toothbrush",
+"",
+"- [ ] Book",
+""
+]},
+{"case": {"untick":true}, "lines": [
+"# Packing",
+"",
+"- [ ] Passport",
+"- [ ] Clothes",
+"  - [ ] Socks",
+"  - [ ] Hat",
+"  - [ ] Shirts",
+"- [ ] Toothbrush",
+"  - [ ] Paste",
+"",
+"- [ ] Charger",
+"  - [ ] Cable",
+"  - cable tie",
+"",
+"- [ ] Book",
+""
+]}
+]

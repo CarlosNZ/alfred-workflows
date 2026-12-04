@@ -24,6 +24,32 @@ function deleteChecklistItem(text, item) {
   return { text: lines.join("\n") + end, removed: { at: first, lines: removed } };
 }
 
+// The text without the done items Clear done removes (checklistItemsToClear),
+// each deleted as deleteChecklistItem deletes it, or null if there are none.
+function clearDoneChecklistItems(text, items) {
+  const cleared = checklistItemsToClear(items);
+  const outermost = cleared.filter((item) => !cleared.some((outer) => outer !== item && outer.range[0] <= item.line && item.line < outer.range[1]));
+  if (!outermost.length) return null;
+  // From the bottom up, so each item's lines are still where the model says.
+  for (const item of outermost.reverse()) text = deleteChecklistItem(text, item).text;
+  return text;
+}
+
+// The done items Clear done removes: those with no open item inside them, so
+// a done item with open items under it stays. Includes the done items inside
+// another that goes.
+function checklistItemsToClear(items) {
+  return items.filter((item) => item.done && !items.some((inner) => !inner.done && item.range[0] <= inner.line && inner.line < item.range[1]));
+}
+
+// The text with every done item unticked, or null if that changes nothing.
+// A box toggleNoteTask can't untick (its line has no bullet) stays ticked.
+function untickAllChecklistItems(text, items) {
+  let changed = text;
+  for (const item of items) if (item.done) changed = toggleNoteTask(changed, item.line, false) || changed;
+  return changed === text ? null : changed;
+}
+
 // The text with a task added for `itemText`, after the last task, or the
 // outermost task it's inside, with that task's indent and bullet (numbered
 // one on). In a note with no tasks, at the end, after a blank line unless the

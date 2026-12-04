@@ -1,6 +1,6 @@
 [
-{"text":"Trip","done":false,"line":1,"range":[1,5],"depth":0,"nested":2,"parent":null,"heading":"Travel","uid":"1vype26"},
-{"text":"Book flights","done":false,"line":2,"range":[2,3],"depth":1,"nested":0,"parent":"Trip","heading":"Travel","uid":"18coub2"},
-{"text":"Pack Remember the adaptor","done":true,"line":3,"range":[3,5],"depth":1,"nested":0,"parent":"Trip","heading":"Travel","uid":"6sk3hm"},
-{"text":"Shop","done":false,"line":5,"range":[5,7],"depth":0,"nested":1,"parent":null,"heading":"Travel","uid":"1lxm5u5"}
+{"text":"Trip","done":false,"line":1,"range":[1,5],"depth":0,"nested":2,"parent":null,"heading":null,"uid":"1jkd6v6"},
+{"text":"Book flights","done":false,"line":2,"range":[2,3],"depth":1,"nested":0,"parent":"Trip","heading":null,"uid":"14il1gi"},
+{"text":"Pack Remember the adaptor","done":true,"line":3,"range":[3,5],"depth":1,"nested":0,"parent":"Trip","heading":null,"uid":"1te4qba"},
+{"text":"Shop","done":false,"line":5,"range":[5,7],"depth":0,"nested":1,"parent":null,"heading":null,"uid":"1ukkfrl"}
 ]

@@ -1,1 +1,1 @@
-[{"tick": "numbered"}, {"tick": "**bold** start"}, {"delete": "two"}, {"delete": "lazy continued"}, {"add": "new"}]
+[{"tick": "numbered"}, {"tick": "**bold** start"}, {"delete": "two"}, {"delete": "lazy continued"}, {"add": "new"}, {"clear": true}, {"untick": true}]

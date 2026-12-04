@@ -52,5 +52,23 @@
 "  - milk",
 "- [ ] Passport",
 ""
+]},
+{"case": {"clear":true}, "lines": [
+"## Travel",
+"- [ ] Trip",
+"  - [ ] Book flights",
+"- [ ] Shop",
+"  - milk",
+""
+]},
+{"case": {"untick":true}, "lines": [
+"## Travel",
+"- [ ] Trip",
+"  - [ ] Book flights",
+"  - [ ] Pack",
+"    Remember the adaptor",
+"- [ ] Shop",
+"  - milk",
+""
 ]}
 ]

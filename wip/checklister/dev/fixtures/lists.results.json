@@ -1,12 +1,13 @@
 [
-{"uid":"blank-lines","title":"loose one","subtitle":"0 of 6 done","arg":"","variables":{"list":"blank-lines"},"icon":{"path":"icons/list.png"}},
-{"uid":"blank","title":"Untitled","subtitle":"No items","arg":"","variables":{"list":"blank"},"icon":{"path":"icons/list.png"}},
-{"uid":"bullets","title":"Shopping","subtitle":"No items","arg":"","variables":{"list":"bullets"},"icon":{"path":"icons/list.png"}},
-{"uid":"no-tasks","title":"Just a note","subtitle":"No items","arg":"","variables":{"list":"no-tasks"},"icon":{"path":"icons/list.png"}},
-{"uid":"numbered","title":"Packing","subtitle":"1 of 4 done","arg":"","variables":{"list":"numbered"},"icon":{"path":"icons/list.png"}},
-{"uid":"quoted","title":"Shopping","subtitle":"1 of 2 done","arg":"","variables":{"list":"quoted"},"icon":{"path":"icons/list.png"}},
-{"uid":"sections","title":"Groceries","subtitle":"2 of 7 done","arg":"","variables":{"list":"sections"},"icon":{"path":"icons/list.png"}},
-{"uid":"syntax","title":"Tasks","subtitle":"4 of 9 done","arg":"","variables":{"list":"syntax"},"icon":{"path":"icons/list.png"}},
-{"uid":"today","title":"Today","subtitle":"No items","arg":"","variables":{"list":"today"},"icon":{"path":"icons/list.png"}},
-{"uid":"travel","title":"Travel","subtitle":"1 of 4 done","arg":"","variables":{"list":"travel"},"icon":{"path":"icons/list.png"}}
+{"uid":"blank-lines","title":"loose one","subtitle":"0 of 6 done","arg":"","variables":{"list":"blank-lines"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"blank-lines"}},"icon":{"path":"icons/list.png"}},
+{"uid":"blank","title":"Untitled","subtitle":"No items","arg":"","variables":{"list":"blank"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"blank"}},"icon":{"path":"icons/list.png"}},
+{"uid":"bullets","title":"Shopping","subtitle":"No items","arg":"","variables":{"list":"bullets"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"bullets"}},"icon":{"path":"icons/list.png"}},
+{"uid":"done","title":"Packing","subtitle":"7 of 10 done","arg":"","variables":{"list":"done"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"done"}},"icon":{"path":"icons/list.png"}},
+{"uid":"no-tasks","title":"Just a note","subtitle":"No items","arg":"","variables":{"list":"no-tasks"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"no-tasks"}},"icon":{"path":"icons/list.png"}},
+{"uid":"numbered","title":"Packing","subtitle":"1 of 4 done","arg":"","variables":{"list":"numbered"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"numbered"}},"icon":{"path":"icons/list.png"}},
+{"uid":"quoted","title":"Shopping","subtitle":"1 of 2 done","arg":"","variables":{"list":"quoted"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"quoted"}},"icon":{"path":"icons/list.png"}},
+{"uid":"sections","title":"Groceries","subtitle":"2 of 7 done","arg":"","variables":{"list":"sections"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"sections"}},"icon":{"path":"icons/list.png"}},
+{"uid":"syntax","title":"Tasks","subtitle":"4 of 9 done","arg":"","variables":{"list":"syntax"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"syntax"}},"icon":{"path":"icons/list.png"}},
+{"uid":"today","title":"Today","subtitle":"No items","arg":"","variables":{"list":"today"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"today"}},"icon":{"path":"icons/list.png"}},
+{"uid":"travel","title":"Travel","subtitle":"1 of 4 done","arg":"","variables":{"list":"travel"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"travel"}},"icon":{"path":"icons/list.png"}}
 ]

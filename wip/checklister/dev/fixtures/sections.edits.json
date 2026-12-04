@@ -1,1 +1,1 @@
-[{"tick": "nails"}, {"delete": "milk"}, {"delete": "nails"}, {"add": "rake"}]
+[{"tick": "nails"}, {"delete": "milk"}, {"delete": "nails"}, {"add": "rake"}, {"clear": true}, {"untick": true}]

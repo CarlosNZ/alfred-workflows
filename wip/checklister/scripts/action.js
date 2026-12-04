@@ -3,14 +3,16 @@
 // Run Script for the actions on `tasks` results, whose `arg` names the list
 // and the item (see itemResults in results.js):
 //
-//   action.js enter <arg>    ↩: ticks or unticks the item, or adds one from
-//                            the Add row
+//   action.js enter <arg>    ↩: ticks or unticks the item, adds one from
+//                            the Add row, or unticks all or clears done
+//                            items from those rows
 //   action.js delete <arg>   ⌥↩: deletes the item
 //
 // It finds the item again by its uid in the note as it is now, and does
 // nothing if it has gone, its text has changed, or it's no longer as the
 // results showed it, so a key pressed again before the results rerun does
-// nothing. Alfred stays open (vitoclose), so errors go to stderr, for Alfred's
+// nothing. Untick all and Clear done work on the items done when they run, so
+// pressed again they find none. Alfred stays open (vitoclose), so errors go to stderr, for Alfred's
 // debugger, rather than a notification.
 
 ObjC.import("Foundation");
@@ -36,6 +38,8 @@ function changedText(verb, arg, text, md) {
   if (verb === "enter" && arg.add !== undefined) {
     return checklistAddText(items, arg.add) ? addChecklistItem(text, items, arg.add) : null;
   }
+  if (verb === "enter" && arg.untick) return untickAllChecklistItems(text, items);
+  if (verb === "enter" && arg.clear) return clearDoneChecklistItems(text, items);
   const item = items.find((i) => i.uid === arg.uid && i.text === arg.text);
   if (!item) return null;
   if (verb === "enter") return tickChecklistItem(text, item, !arg.done);
