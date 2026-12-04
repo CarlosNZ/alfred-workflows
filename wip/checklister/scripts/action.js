@@ -14,6 +14,10 @@
 // nothing. Untick all and Clear done work on the items done when they run, so
 // pressed again they find none. Alfred stays open (vitoclose), so errors go to stderr, for Alfred's
 // debugger, rather than a notification.
+//
+// It prints Alfred's output with the variable `added`, "1" after an add and
+// empty otherwise, which sends `tasks` round again with an empty query (see
+// "Keeping Alfred open after ↩" in DESIGN.md).
 
 ObjC.import("Foundation");
 
@@ -23,13 +27,16 @@ function run(argv) {
   }
   loadLib(argv, "../vendor/markdown-it/markdown-it.umd.min.js");
   const [verb, json] = argv;
+  let added = false;
   try {
     const arg = JSON.parse(json);
     const md = noteTaskParser(markdownit);
-    changeChecklistNote(checklistNotesFolder(), arg.list, (text) => changedText(verb, arg, text, md));
+    const saved = changeChecklistNote(checklistNotesFolder(), arg.list, (text) => changedText(verb, arg, text, md));
+    added = saved && verb === "enter" && arg.add !== undefined;
   } catch (error) {
     console.log(`Checklister: ${verb} ${json}: ${error.message}`);
   }
+  return JSON.stringify({ alfredworkflow: { arg: "", variables: { added: added ? "1" : "" } } });
 }
 
 // The note's new text for the action, or null to leave it as it is.

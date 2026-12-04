@@ -29,6 +29,21 @@
 				<true/>
 			</dict>
 		</array>
+		<key>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>072C7551-57C4-4010-82AA-A4DCF3D6D529</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>sourceoutputuid</key>
+				<string>B6DC7D92-33B9-445B-80FC-3EC32F3F31D6</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</key>
 		<array>
 			<dict>
@@ -46,6 +61,19 @@
 				<string>F5DA30B0-E9F4-4A1E-89C3-F86F6D37AD17</string>
 				<key>modifiers</key>
 				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>F2AD542D-8D42-4C22-80FB-FDC414A8100E</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</string>
+				<key>modifiers</key>
+				<integer>0</integer>
 				<key>modifiersubtext</key>
 				<string></string>
 				<key>vitoclose</key>
@@ -230,6 +258,38 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:added}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>1</string>
+						<key>outputlabel</key>
+						<string>Added</string>
+						<key>uid</key>
+						<string>B6DC7D92-33B9-445B-80FC-3EC32F3F31D6</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>else</string>
+				<key>hideelse</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string></string>
@@ -248,6 +308,13 @@
 			<real>470</real>
 			<key>ypos</key>
 			<real>150</real>
+		</dict>
+		<key>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</key>
+		<dict>
+			<key>xpos</key>
+			<real>690</real>
+			<key>ypos</key>
+			<real>30</real>
 		</dict>
 		<key>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</key>
 		<dict>
