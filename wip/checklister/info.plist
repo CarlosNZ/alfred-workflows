@@ -57,9 +57,9 @@
 			<key>config</key>
 			<dict>
 				<key>alfredfiltersresults</key>
-				<false/>
+				<true/>
 				<key>alfredfiltersresultsmatchmode</key>
-				<integer>0</integer>
+				<integer>2</integer>
 				<key>argumenttreatemptyqueryasnil</key>
 				<false/>
 				<key>argumenttrimmode</key>
@@ -81,7 +81,7 @@
 				<key>runningsubtext</key>
 				<string>Loading checklists...</string>
 				<key>script</key>
-				<string>exec ./scripts/filter.js lists "$1"</string>
+				<string>exec ./scripts/filter.sh lists</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>
@@ -132,7 +132,7 @@
 				<key>runningsubtext</key>
 				<string>Loading tasks...</string>
 				<key>script</key>
-				<string>exec ./scripts/filter.js tasks "$1"</string>
+				<string>exec ./scripts/filter.sh tasks "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
 				<key>scriptfile</key>

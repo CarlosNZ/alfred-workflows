@@ -8,7 +8,7 @@ Ticking, adding and deleting checklist items should take as few steps as possibl
 
 ## What it does
 
-- **`checklists`** lists the checklists (see [Which notes are checklists](#which-notes-are-checklists)), most recently edited first, with a count of done items in the subtitle (for example "3 of 7 done"). Choosing one opens its tasks (see [Choosing a list](#choosing-a-list)).
+- **`checklists`** lists the checklists (see [Which notes are checklists](#which-notes-are-checklists)), most recently edited first, with a count of done items in the subtitle (for example "3 of 7 done"), filtered by Alfred as the query is typed (see [Filtering the lists](#filtering-the-lists)). Choosing one opens its tasks (see [Choosing a list](#choosing-a-list)).
 - **`tasks`** shows a list's tasks: the one chosen in `checklists`, or typed on its own, the most recently edited checklist. One result per task (see [Nested items and headings](#nested-items-and-headings)):
   - ↩ ticks the item, or unticks one that's done, as the row shows it, so ↩ pressed again before the results rerun does nothing.
   - ⌥↩ deletes the item from the note, with its nested items and continuation lines (the range markdown-it gives the list item). The ⌥ subtitle says when there's more than the one line ("Delete, with 2 nested items"), and undo covers mistakes. Deleting only the line and outdenting the children would be more surprising and harder to undo. If a blank line or the start of the note comes before the item, the blank lines after it go too, so deleting from a loose list leaves one gap, not two.
@@ -23,6 +23,16 @@ The two keywords are two Script Filters, with `checklists` connected straight to
 
 - The list is passed by ID, so two lists with one title, or a title edited while the list is open, don't matter.
 - From `tasks`, Esc closes Alfred and ⌫ doesn't go back to the lists; another list means typing `checklists` again.
+
+### Filtering the lists
+
+`checklists` has "Alfred filters results" on, with the match mode "word matching, any order" (`alfredfiltersresultsmatchmode` 2), so its script runs once when it opens, with an empty query, rather than on every keystroke, which with a large folder means parsing every checklist each time (see [Parsing cost](#parsing-cost)). `tasks` can't: its Add row and its heading matches depend on the query.
+
+What Alfred's matching does, found by testing:
+
+- **Mode 2**: every word of the query, in any order, each from the start of a word in the title, ignoring case and accents: `cafe` and `shopping café` both find "Café Shopping", but `opping` doesn't. The script's order is kept.
+- Mode 0 needs the words in order (`store hard` doesn't find "Hardware store"), and mode 1 matches the query from the start of the title only.
+- A query that matches no list shows Alfred's fallback searches, so there's no "No matching checklists" row, and ↩ there runs the first fallback.
 
 ### Which notes are checklists
 
@@ -90,7 +100,7 @@ A prototype tested two ways of using it, by posting keys to Alfred:
 
 Pressed by hand, ⌥↩ on its own connection (`modifiers` 524288, also set not to close) deleted the item, with Alfred staying open. A posted ⌥↩ reaches Alfred as a plain ↩, whether the Option flag is set on posted key events (with Option key down and up around them) or sent by System Events' `key code 36 using option down`, so ⌥↩ is checked by hand.
 
-Ticking, deleting and adding use **A**. Going from `checklists` to `tasks` chains one Script Filter straight to the other, with no Run Script between. Alfred doesn't run the Script Filter again after the action, so how quickly a tick shows depends on the `rerun` interval (0.1 to 5 s). The rerun needs to be short (0.1–0.2 s), and so every run must be cheap. Most runs find nothing changed: a zsh wrapper compares the notes' modification times with those of the last run and prints the last output again, so `osascript` (about 25 ms to start on an M4 Pro, more on older Macs) runs only after a change. Reruns only happen while the results are showing.
+Ticking, deleting and adding use **A**. Going from `checklists` to `tasks` chains one Script Filter straight to the other, with no Run Script between. Alfred doesn't run the Script Filter again after the action, so how quickly a tick shows depends on the `rerun` interval (0.1 to 5 s). The rerun needs to be short (0.1–0.2 s), and so every run must be cheap. Most runs find nothing changed, so a zsh wrapper prints the last output again and `osascript` (about 25 ms to start on an M4 Pro, more on older Macs) runs only after a change (see [The rerun cache](#the-rerun-cache)). Reruns only happen while the results are showing.
 
 Each item's `uid` must stay the same when other lines move: the prototype used line numbers, so after a delete the selection went to the item that took over the deleted one's line. A hash of the item's heading, parent and text, numbered when they repeat, keeps it. The hash leaves out the box, so ticking an item keeps its `uid`.
 
@@ -167,30 +177,41 @@ JXA, as in SnS, for the shared code and markdown-it, with zsh for the cheap reru
 Turning a note into results is kept apart from everything else, as it will change most while the workflow is built: plain functions with no file access and no ObjC, tested without Alfred.
 
 - `scripts/model.js`: `parseChecklist(text, md)`, a note's items as data (text, done, line, line range, depth, how many list items are inside it, parent, heading, `uid`; its comment says what each holds). markdown-it is passed in, set up by `noteTaskParser`, and the task rule marks each task's list item, which the model reads. An item that runs on over several lines has them joined with a space, as Preview shows it; its parent is the list item it's inside, with a box or not; its range leaves out the blank lines markdown-it gives it after its last line.
-- `scripts/results.js`: `listResults(lists, query)` and `itemResults(list, query, order)`, Alfred's items: the order, matching (as SnS's: every word, ignoring case and accents), subtitles, the Add and undo rows, and the ⌥ subtitles. Item text, headings and parents are shown cleaned of Markdown with SnS's `cleanInlineMarkdown`. An item's `arg` is JSON, `{ list, uid, text, done }`, with `done` as shown; the Add row's is `{ list, add }`. `checklistAddText` decides whether there's an Add row, for the action too.
+- `scripts/results.js`: `listResults(lists)` and `itemResults(list, query, order)`, Alfred's items: the order, matching the tasks (as SnS's: every word, anywhere in a word, ignoring case and accents), subtitles, the Add and undo rows, and the ⌥ subtitles. Item text, headings and parents are shown cleaned of Markdown with SnS's `cleanInlineMarkdown`. An item's `arg` is JSON, `{ list, uid, text, done }`, with `done` as shown; the Add row's is `{ list, add }`. `checklistAddText` decides whether there's an Add row, for the action too.
 - `scripts/edits.js`: toggle, delete, add, clear done and untick all, each from a note's text and model to its new text. A delete also returns the lines it removed and where, which put back give the note as it was.
 
 Around them:
 
 - `scripts/lib.js`: finding the notes folder, reading the notes, `state.json`, and saving under the save lock.
-- `scripts/filter.sh` and `filter.js`: both Script Filters, `filter.sh lists` and `filter.sh tasks`. The zsh wrapper prints the last output again while its key is unchanged: the mode, the variables `list` and `order`, the query, the modification times of the notes folder and its newest note, and the undo row. Otherwise `filter.js` runs, marks any new checklists, and prints the results with the variables (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). For `checklists` it parses only the notes that are marked or have a line matching `noteTaskLine()`; for `tasks`, only the one note.
+- `scripts/filter.sh` and `filter.js`: both Script Filters, `filter.sh lists` and `filter.sh tasks`. The zsh wrapper prints the last output again while nothing it depends on has changed (see [The rerun cache](#the-rerun-cache)). Otherwise `filter.js` runs, marks any new checklists, and prints the results with the variables (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). For `checklists` it parses only the notes that are marked or have a line matching `noteTaskLine()`; for `tasks`, only the one note.
 - `scripts/action.js <verb>`: ↩ (`enter`, which ticks, or adds from the Add row), ⌥↩ (`delete`) and the other actions, with a result's `arg`. It takes the save lock, then finds the note's file from the ID and the item from its `uid`, does nothing if the item has gone, its text has changed or it's no longer as shown, applies the edit and saves, all under the lock, so a sticky window's checked save can't be lost. If the lock is held for 2 s it gives up, as all that loses is a keypress (SnS saves without the lock then, as giving up would lose typing). The lock is SnS's whenever SnS is installed, else Checklister's own. Errors go to stderr, for Alfred's debugger, as Alfred stays open. A delete keeps what it removed in the cache, for the undo row.
 - The shared copies (see [Sharing code](#sharing-code)), and markdown-it in `vendor/`.
-- `info.plist`: the two keywords' Script Filters (inline zsh running `filter.sh lists "$1"` or `filter.sh tasks "$1"`, as an external script can't be given the mode), with `checklists` connected to `tasks`; in `tasks`, a Run Script on a `vitoclose` connection for ↩ and another for ⌥↩; for ⌘↩ in `checklists`, a Call External Trigger aimed at SnS's `stick`; and the `mark` External Trigger.
-- `dev/fixtures/`: sample notes, each beside the items expected (`<name>.model.json`) and, for some, the `tasks` results expected (`<name>.results.json`) for the cases in `<name>.queries.json`: queries, and ticking or adding an item with the order kept. The notes are also the lists for the `checklists` results (`lists.queries.json`, `lists.results.json`). `dev/test-results.sh` checks them through `osascript`, so a change shows as a diff (`-u` writes them as they are). `dev/` is listed in `.wfignore`, as in SnS, so it isn't built.
+- `info.plist`: the two keywords' Script Filters (inline zsh running `filter.sh lists` or `filter.sh tasks "$1"`, as an external script can't be given the mode), with `checklists` connected to `tasks`; in `tasks`, a Run Script on a `vitoclose` connection for ↩ and another for ⌥↩; for ⌘↩ in `checklists`, a Call External Trigger aimed at SnS's `stick`; and the `mark` External Trigger.
+- `dev/fixtures/`: sample notes, each beside the items expected (`<name>.model.json`) and, for some, the `tasks` results expected (`<name>.results.json`) for the cases in `<name>.queries.json`: queries, and ticking or adding an item with the order kept. The notes are also the lists for the `checklists` results (`lists.results.json`). `dev/test-results.sh` checks them through `osascript`, so a change shows as a diff (`-u` writes them as they are). `dev/bench-filter.sh` times the Script Filters (see [The rerun cache](#the-rerun-cache)). `dev/` is listed in `.wfignore`, as in SnS, so it isn't built.
 
 ### Parsing cost
 
-Measured on an M4 Pro, warm, for a whole `checklists` run (`osascript` included), with notes copied from SnS's examples, a third of them with tasks:
+A whole `checklists` run grows with the folder, from 0.06 s with 6 notes to 0.9 s with 2,000 on an M4 Pro, warm (1.9 s cold); see the table in [The rerun cache](#the-rerun-cache). Loading markdown-it takes about 5 ms; parsing a note about 0.6 ms; checking every note against `noteTaskLine()` first, under 10 ms for 2,000, and it halves the parsing. As Alfred filters the lists, this is paid once each time `checklists` opens, not per keystroke, so there's no cache of parsed notes. If opening it is slow on an older Mac with a large folder, one can be added, keyed by each note's modification time.
 
-| Notes | Run |
-| ----- | --------------------------- |
-| 6 (a real folder) | 0.04 s |
-| 100 | 0.10 s |
-| 500 | 0.35 s |
-| 2,000 | 1.3 s (1.9 s cold) |
+### The rerun cache
 
-Loading markdown-it takes about 5 ms; parsing a note about 0.6 ms; checking every note against `noteTaskLine()` first, under 10 ms for 2,000, and it halves the parsing. So no cache of parsed notes to start with. If `checklists` is slow on an older Mac with a large folder, step 4 can add one, keyed by each note's modification time.
+`filter.sh` keeps each keyword's last output in `filter-<mode>` in the cache folder, and prints it again, without starting `osascript`, while both of these are unchanged:
+
+- **What it was made for**: the mode, the query, the variables `list` and `order`, and Checklister's `notes_folder` setting.
+- **A stamp of the modification times** of the paths `filter.js` reported depending on, with the name and time of the newest note in the notes folder. The paths are the notes folder, `state.json` and, when the folder comes from SnS, Alfred's workflows folder and SnS's `prefs.plist`, so a change of notes folder or of marks shows too. The folder's time changes when a note is added, removed or renamed, and on every save by SnS or Checklister, which save by renaming a temporary file into place; the newest note's catches an editor saving in place.
+
+zsh's `zstat` gives whole seconds, so ↩ ↓ ↩ within a second can leave every time the same. A cache is only used once all the times in its stamp are older than the second it was made, as Git does for its index, so the reruns in the second after a change run `filter.js`. The stamp is taken before `filter.js` reads anything, so a change during a run shows at the next. An edit that leaves a note older than the newest note isn't seen: only a tool setting times back would do that, and sync tools replace files by renaming them.
+
+`tasks` reruns every 0.2 s, about 5 runs a second, most finding nothing changed. Measured with `dev/bench-filter.sh` on an M4 Pro, warm, with notes copied from SnS's examples, a third of them with tasks:
+
+| Notes | `checklists` opening | again, cached | `tasks` rerun, uncached | cached | after a change |
+| ----- | ------ | ------- | ----- | ------ | ----- |
+| 6     | 61 ms  | 3.9 ms  | 56 ms | 4.1 ms | 61 ms |
+| 100   | 99 ms  | 4.9 ms  | 57 ms | 4.3 ms | 61 ms |
+| 500   | 264 ms | 6.6 ms  | 69 ms | 6.8 ms | 69 ms |
+| 2,000 | 930 ms | 11 ms   | 63 ms | 8.7 ms | 73 ms |
+
+So `tasks` showing takes about 2–4% of a core rather than 30%, and a run after a change costs about 5–10 ms more than an uncached one, for the stamp and the wrapper. `checklists` gains only when it's opened again with nothing changed, as Alfred filters it (see [Filtering the lists](#filtering-the-lists)). The undo row (step 5) will add to what the output is made for.
 
 ### Testing in Alfred
 
@@ -212,7 +233,7 @@ Each step is one change for review, with its tests passing, and isn't committed 
 1. **The model** (done). The task code in `shared/scripts/note-tasks.js`, with SnS loading it; then `model.js`, `dev/fixtures/` and `dev/test-results.sh` for it.
 2. **The results** (done; the Script Filters run `filter.js` directly until step 4). Move note IDs and filenames, and finding a note's file, into `shared/scripts/`. Then `results.js`, `lib.js` (the notes folder: Checklister's setting, else SnS's, else its own; `state.json` with the automatic marks) and `filter.js`, called directly by the Script Filters for now: both keywords, the chaining with `list` and the empty `arg`, the order kept in `order`, filtering, and the Add row. Fixtures for the results.
 3. **The actions** (done; `tasks` reruns every second until step 4). Move atomic saving and the save lock into `shared/scripts/`. Then `edits.js` and `action.js`: toggle, delete and add on `vitoclose` connections. Check ↩ ↓ ↩ and ⌥↩ in Alfred, and ↩ on a list in `checklists` reaching `tasks` with an empty query.
-4. **The rerun.** `filter.sh` and its cached output, with a 0.2 s rerun, measuring a run with nothing changed and one after a change.
+4. **The rerun** (done). `filter.sh` and its cached output, with a 0.2 s rerun, measuring a run with nothing changed and one after a change; Alfred filters the `checklists` results.
 5. The [other features](#other-features).
 6. Marking by hand, in Checklister and then in SnS's Actions menu, through the `mark` trigger.
 7. A change of notes folder, the SnS version warning, and notes folders that aren't SnS's.
@@ -223,11 +244,11 @@ Steps 1 to 4 make a usable Checklister.
 ## Open questions
 
 - **Where marks set by hand are kept**: per Mac in `state.json`, as the automatic ones are (the likely choice), or with the notes, so they follow them to other Macs, which means SnS's sidecars and their write race, or a `.checklister` folder of Checklister's own beside the notes.
-- **Rerun.** The interval (0.1 or 0.2 s). Option B would show a tick at once rather than at the next rerun, and could keep the query, as a chained Script Filter takes the incoming `arg` as its query, but its selection would still move to the top.
+- **Rerun.** The interval: 0.2 s, which 0.1 s would halve the wait for, at twice the runs. Option B would show a tick at once rather than at the next rerun, and could keep the query, as a chained Script Filter takes the incoming `arg` as its query, but its selection would still move to the top.
 - **The Add row** when the query matches items: where it sits, or whether it shows at all.
 - **Adding to a section or under an item**: Add puts items at the top level after the last task, which in a note with sections is the last section. Perhaps `tasks Hardware › nails`.
 - **Editing an item's text**: a stacked Alfred UI text input filled with the text, or `autocomplete` putting the text in the query, with an Update row.
-- **New checklists**: `checklists Packing` with no matching list offering "New checklist: Packing", named as SnS names notes. `tasks milk` with no checklists yet could start one the same way. In Checklister's own notes folder, the first one creates the folder, which `checklistNotesFolder` doesn't.
+- **New checklists**: `checklists Packing` with no matching list offering "New checklist: Packing", named as SnS names notes. The script doesn't see the query while Alfred filters the lists (see [Filtering the lists](#filtering-the-lists)), so this would need the script to filter them again, or another way in. `tasks milk` with no checklists yet could start one the same way. In Checklister's own notes folder, the first one creates the folder, which `checklistNotesFolder` doesn't.
 - **Reordering**: Alfred results can't be dragged; at most a "Move to top".
 - **Notes folders that aren't SnS's** (Obsidian, iA Writer): how much to support.
 - **The SnS version check**: the minimum version, and where the warning shows (a row at the top of `checklists` rather than a notification on every run).

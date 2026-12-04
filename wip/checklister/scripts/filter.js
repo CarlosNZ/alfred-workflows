@@ -1,11 +1,17 @@
 #!/usr/bin/osascript -l JavaScript
 
-// Script Filter for both keywords:
+// Results for both keywords, run by filter.sh when its cached output can't be
+// used:
 //
-//   filter.js lists <query>   the checklists, most recently edited first
+//   filter.js lists           the checklists, most recently edited first,
+//                             which Alfred filters by the query
 //   filter.js tasks <query>   the tasks of the list in the variable `list`
 //                             (from `checklists`), or of the most recently
 //                             edited checklist
+//
+// Prints two lines: the paths the results depend on, tab-separated, the notes
+// folder first (none when there's an error), for filter.sh's cache (see "The
+// rerun cache" in DESIGN.md); then the Script Filter JSON.
 //
 // `tasks` returns `list` and `order` as its own variables, which Alfred gives
 // back on each run while its results are showing (see "What Alfred does on a
@@ -19,24 +25,27 @@ function run(argv) {
   }
   loadLib(argv, "../vendor/markdown-it/markdown-it.umd.min.js");
   const [mode, query = ""] = argv;
+  let paths = [];
   let output;
   try {
     const folder = checklistNotesFolder();
-    output = mode === "tasks" ? tasksOutput(folder, query) : listsOutput(folder, query);
+    paths = [folder, ...checklistInputPaths()];
+    output = mode === "tasks" ? tasksOutput(folder, query) : listsOutput(folder);
   } catch (error) {
+    paths = [];
     output = { items: [errorResult(error)] };
   }
-  return JSON.stringify(output);
+  return `${paths.join("\t")}\n${JSON.stringify(output)}`;
 }
 
-function listsOutput(folder, query) {
+function listsOutput(folder) {
   const lists = checklistsIn(folder).map((list) => ({
     id: list.id,
     title: list.title,
     total: list.items.length,
     done: list.items.filter((item) => item.done).length,
   }));
-  return { skipknowledge: true, items: listResults(lists, query) };
+  return { skipknowledge: true, items: listResults(lists) };
 }
 
 function tasksOutput(folder, query) {
@@ -51,9 +60,7 @@ function tasksOutput(folder, query) {
     return { variables: { list: id }, items: [id ? gone : noChecklistsResult()] };
   }
   const { items, order } = itemResults(list, query, workflowVariable("order"));
-  // Reruns so an action shows. TO-DO: step 4 of DESIGN.md's build plan makes
-  // a run with nothing changed cheap, and this 0.2.
-  return { rerun: 1, skipknowledge: true, variables: { list: list.id, order }, items };
+  return { rerun: 0.2, skipknowledge: true, variables: { list: list.id, order }, items };
 }
 
 // The checklists in the notes folder, most recently edited first, recording

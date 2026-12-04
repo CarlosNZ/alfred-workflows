@@ -15,9 +15,8 @@
 #                         or deleted) or `add` (an item with this text)
 #   <name>.edited.json    the note's lines after each edit, and the lines a
 #                         delete removed, which put back must give the note
-#   lists.queries.json    queries for the `checklists` results, the fixture
-#                         notes being the lists, in order by name
-#   lists.results.json    the results expected for each
+#   lists.results.json    the `checklists` results expected, the fixture notes
+#                         being the lists, in order by name
 #
 # With -u, writes the .model.json, .results.json and .edited.json files as they
 # are instead, so a change shows in git diff.
@@ -118,8 +117,7 @@ osascript -l JavaScript -e '
       total: list.items.length,
       done: list.items.filter((item) => item.done).length,
     }));
-    const cases = JSON.parse(read(`${fixtures}/lists.queries.json`)).map((query) => caseJson(query, listResults(summaries, query)));
-    write(`${out}/lists.results.json`, lines(cases));
+    write(`${out}/lists.results.json`, lines(listResults(summaries).map((row) => JSON.stringify(row))));
   }' $workflow $out $fixtures $fixtures/*.md || exit 1
 
 failures=0

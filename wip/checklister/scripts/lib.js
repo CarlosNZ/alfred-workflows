@@ -41,6 +41,20 @@ function checklistNotesFolder(variable = workflowVariable) {
   return `${workflowDataFolder(null, variable)}/notes`;
 }
 
+// The paths besides the notes folder whose modification times show a change
+// to which notes folder is used, or to the checklist marks: state.json, and,
+// unless Checklister's own notes_folder is set, Alfred's workflows folder
+// (Scratch'n'Stick installed or removed) and Scratch'n'Stick's prefs.plist.
+function checklistInputPaths(variable = workflowVariable) {
+  const paths = [checklistStatePath(variable)];
+  const preferences = variable("alfred_preferences");
+  if (variable("notes_folder").trim() || !preferences) return paths;
+  paths.push(`${expandPath(preferences)}/workflows`);
+  const sns = snsWorkflowFolder(variable);
+  if (sns) paths.push(`${sns}/prefs.plist`);
+  return paths;
+}
+
 function existingFolder(folder) {
   const isFolder = Ref();
   if (!$.NSFileManager.defaultManager.fileExistsAtPathIsDirectory(folder, isFolder)) {

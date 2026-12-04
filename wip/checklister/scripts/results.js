@@ -5,23 +5,20 @@
 // at the top level.
 
 // The `checklists` results for `lists` ({ id, title, total, done }, in the
-// order to show them), filtered by `query`. ↩ on a list passes its ID to
-// `tasks` as the variable `list`, with an empty `arg`, so `tasks` opens with
-// an empty query (see "Choosing a list" in DESIGN.md).
-function listResults(lists, query) {
-  const words = checklistWords(query);
-  const rows = lists
-    .filter((list) => checklistMatches(list.title, words))
-    .map((list) => ({
-      uid: list.id,
-      title: list.title,
-      subtitle: list.total ? `${list.done} of ${list.total} done` : "No items",
-      arg: "",
-      variables: { list: list.id },
-      icon: { path: "icons/list.png" },
-    }));
-  if (rows.length) return rows;
-  return [lists.length ? noMatchingListsResult() : noChecklistsResult()];
+// order to show them), all of them: Alfred filters them by the query (see
+// "Filtering the lists" in DESIGN.md). ↩ on a list passes its ID to `tasks`
+// as the variable `list`, with an empty `arg`, so `tasks` opens with an empty
+// query (see "Choosing a list" in DESIGN.md).
+function listResults(lists) {
+  if (!lists.length) return [noChecklistsResult()];
+  return lists.map((list) => ({
+    uid: list.id,
+    title: list.title,
+    subtitle: list.total ? `${list.done} of ${list.total} done` : "No items",
+    arg: "",
+    variables: { list: list.id },
+    icon: { path: "icons/list.png" },
+  }));
 }
 
 function noChecklistsResult() {
@@ -31,10 +28,6 @@ function noChecklistsResult() {
     valid: false,
     icon: { path: "icons/list.png" },
   };
-}
-
-function noMatchingListsResult() {
-  return { title: "No matching checklists", valid: false, icon: { path: "icons/list.png" } };
 }
 
 // The `tasks` results for the checklist `list` ({ id, title, items }),
