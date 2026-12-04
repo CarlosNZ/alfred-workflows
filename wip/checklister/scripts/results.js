@@ -87,27 +87,28 @@ function itemResults(list, query, order = "", doneOrder = "last") {
 }
 
 // Untick all and Clear done, last in `tasks` with no query, so ↑ from the
-// first result reaches them; none when no item is done. Their `arg` names the
-// action, which works on the items done when it runs. No `uid`, so the
+// first result reaches them. Each shows only when it acts on two items or
+// more, as for one, ↩ or ⌥↩ on that item does the same. Their `arg` names
+// the action, which works on the items done when it runs. No `uid`, so the
 // selection doesn't follow them, and nothing to delete.
 function doneItemsResults(list) {
   const done = list.items.filter((item) => item.done).length;
-  if (!done) return [];
-  const rows = [
-    {
+  const cleared = checklistItemsToClear(list.items).length;
+  const rows = [];
+  if (done > 1) {
+    rows.push({
       title: "Untick all",
-      subtitle: `${done} done item${done === 1 ? "" : "s"}`,
+      subtitle: `${done} done items`,
       arg: JSON.stringify({ list: list.id, untick: true }),
       mods: { alt: { valid: false } },
       icon: { path: "icons/open.png" },
-    },
-  ];
-  const cleared = checklistItemsToClear(list.items).length;
-  if (cleared) {
+    });
+  }
+  if (cleared > 1) {
     const kept = done - cleared;
     rows.push({
-      title: `Clear ${cleared} done item${cleared === 1 ? "" : "s"}`,
-      subtitle: kept ? `Keeps ${kept} with open items under ${kept === 1 ? "it" : "them"}` : `Deletes ${cleared === 1 ? "it" : "them"} from ${list.title}`,
+      title: `Clear ${cleared} done items`,
+      subtitle: kept ? `Keeps ${kept} with open items under ${kept === 1 ? "it" : "them"}` : `Deletes them from ${list.title}`,
       arg: JSON.stringify({ list: list.id, clear: true }),
       mods: { alt: { valid: false } },
       icon: { path: "icons/done.png" },
