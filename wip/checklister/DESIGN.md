@@ -85,6 +85,7 @@ Headings aren't rows, so in the second order a section's done items sit just abo
 - **Untick all**, for lists that are reused (packing, a weekly shop), and **Clear done items**, which deletes each done item as ⌥↩ does, but skips a done item that still has open items under it. They're the last two rows of `tasks`, Clear done last, so ↑ from the first result reaches them, shown only with an empty query, and each only when it acts on two items or more, as for one, ↩ or ⌥↩ on that item does the same. Each works on the items done when it runs, so ↩ pressed again before the results rerun finds none. In `checklists`, as modifiers on a list, they'd act on items out of sight, the list's count wouldn't update as Alfred doesn't rerun it, and its modifiers are wanted for sticking and marking.
 - ⌘↩ on a list in `checklists` sticks it to the desktop, through SnS's `stick` External Trigger, whose argument is the note ID. It's offered only when the notes folder is SnS's, as SnS finds the note there; otherwise the ⌘ subtitle says why not.
 - Icons of its own: `icons/` has placeholders drawn from Lucide's `square`, `square-check`, `list-checks` and `plus`, with Lucide's licence, until the [UI design](#steps) step.
+- A list in `checklists` shows its note's badge from SnS, or for a note with no icon, the list icon in its colour (see [Badges from Scratch'n'Stick](#badges-from-scratchnstick)).
 - `skipknowledge` and `uid`s on results, as in SnS's `scratch`, so Alfred's learning doesn't reorder items.
 
 Out of scope: due dates, priorities and reminders, which would make it a task manager.
@@ -152,6 +153,19 @@ SnS's developer notes list what Checklister relies on, under [Other workflows](.
 - Saves that skip unchanged text keep "last edited" meaningful.
 - Preview finds task boxes with markdown-it, so a task box inside a code fence isn't one. Checklister uses the same parser so the two never disagree.
 
+### Badges from Scratch'n'Stick
+
+A list in `checklists` has its note's badge from SnS's results (its icon on its colour), so it looks the same in both. A note with no icon has a dot in SnS; here it has the list icon drawn in its colour instead, so every row still reads as a checklist: in the tint on a dark Alfred theme, and in the control colour on a light one, where the tint is too pale to see. Whether the theme is dark is decided as SnS decides it for its quick views (see SnS's [Which appearance](../../release/scratch-n-stick/dev/docs/colours-and-icons.md#the-images)), as an SVG's `prefers-color-scheme` is ignored in a result icon.
+
+- Badges aren't drawn here: Checklister uses the files SnS has drawn into `icons/` in its cache folder (see SnS's [What ships and what's made on demand](../../release/scratch-n-stick/dev/docs/colours-and-icons.md#what-ships-and-whats-made-on-demand)), found by name.
+- A note's sidecar (`.scratchnstick/<id>.json`, read only) gives its `colour` slot and `icon`. A slot that isn't one, or none, is SnS's `default_colour`, or slot 1.
+- The slot's colours are the hex colours in SnS's `colour_<slot>` setting, the tint and then the control colour: from SnS's `prefs.plist`, which holds only settings changed from their defaults, else the default in SnS's `info.plist`, so a customised palette is read as SnS reads it, with no copy of the default colours here. A setting with only a tint has its control colour worked out by SnS, which Checklister reads from the name of any badge or dot SnS has drawn in that tint rather than working it out again.
+- The badge is the first file named `badge-<icon>-<tint>-….svg`. The rest of the name (the control colour, the Lucide version, a hash of SnS's drawing code) is left as a wildcard.
+- The coloured list icon is Lucide's `list-checks`, as `icons/list.png` draws it, in an SVG in Checklister's cache, `icons/list-<colour>.svg`, written whenever it isn't what the code draws, so a change to the drawing needs no new name. A few hundred bytes each, they aren't swept.
+- SnS draws a badge when a result needs it, not when an icon is chosen in a window, so an icon that hasn't been in SnS's results yet in that colour shows as the coloured list icon until it has. The plain `icons/list.png` is for macOS 12, which can't read SVG (and where SnS draws no badges), a palette slot SnS can't read, a tint-only colour SnS hasn't drawn anything in on a light theme, and notes folders that aren't SnS's.
+- The sidecars' folder and SnS's `icons/` folder are among the paths the rerun cache stamps (see [The rerun cache](#the-rerun-cache)), so a new colour or icon, or a badge SnS has just drawn, shows the next time `checklists` opens.
+- Reading the settings and one sidecar per list takes about 3 ms for a handful of lists.
+
 ### Sharing code
 
 The rules Checklister and SnS must agree on exactly live in files in the repo's `shared/scripts/`, copied into both workflows by `bin/wf sync-scripts`:
@@ -195,7 +209,7 @@ Turning a note into results is kept apart from everything else, as it will chang
 
 Around them:
 
-- `scripts/lib.js`: finding the notes folder, reading the notes, `state.json`, and saving under the save lock.
+- `scripts/lib.js`: finding the notes folder, reading the notes, the lists' badges from SnS, `state.json`, and saving under the save lock.
 - `scripts/filter.sh` and `filter.js`: both Script Filters, `filter.sh lists` and `filter.sh tasks`. The zsh wrapper prints the last output again while nothing it depends on has changed (see [The rerun cache](#the-rerun-cache)). Otherwise `filter.js` runs, marks any new checklists, and prints the results with the variables (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). For `checklists` it parses only the notes that are marked or have a line matching `noteTaskLine()`; for `tasks`, only the one note.
 - `scripts/action.js <verb>`: ↩ (`enter`, which ticks, or adds from the Add row, or unticks all or clears done from theirs) and ⌥↩ (`delete`), with a result's `arg`. It takes the save lock, then finds the note's file from the ID and the item from its `uid`, does nothing if the item has gone, its text has changed or it's no longer as shown, applies the edit and saves, all under the lock, so a sticky window's checked save can't be lost. If the lock is held for 2 s it gives up, as all that loses is a keypress (SnS saves without the lock then, as giving up would lose typing). The lock is SnS's whenever SnS is installed, else Checklister's own. Errors go to stderr, for Alfred's debugger, as Alfred stays open. It prints the variable `added` for the Conditional after it (see [Keeping Alfred open after ↩](#keeping-alfred-open-after-)).
 - The shared copies (see [Sharing code](#sharing-code)), and markdown-it in `vendor/`.
@@ -211,8 +225,8 @@ A whole `checklists` run grows with the folder, from 0.06 s with 6 notes to 0.9 
 
 `filter.sh` keeps each keyword's last output in `filter-<mode>` in the cache folder, and prints it again, without starting `osascript`, while both of these are unchanged:
 
-- **What it was made for**: the mode, the query, the variables `list` and `order`, and Checklister's `done_order` and `notes_folder` settings.
-- **A stamp of the modification times** of the paths `filter.js` reported depending on, with the name and time of the newest note in the notes folder. The paths are the notes folder, `state.json`, Alfred's workflows folder and SnS's `prefs.plist`, so a change of notes folder, of whether SnS can stick the lists, or of marks shows too. The folder's time changes when a note is added, removed or renamed, and on every save by SnS or Checklister, which save by renaming a temporary file into place; the newest note's catches an editor saving in place.
+- **What it was made for**: the mode, the query, the variables `list` and `order`, Checklister's `done_order` and `notes_folder` settings, and Alfred's theme (`alfred_theme`), which decides the shade of the coloured list icons.
+- **A stamp of the modification times** of the paths `filter.js` reported depending on, with the name and time of the newest note in the notes folder. The paths are the notes folder, `state.json`, Alfred's workflows folder, SnS's `prefs.plist`, and the sidecars' folder and SnS's result icons' folder, so a change of notes folder, of whether SnS can stick the lists, of marks, or of a list's badge shows too. The folder's time changes when a note is added, removed or renamed, and on every save by SnS or Checklister, which save by renaming a temporary file into place; the newest note's catches an editor saving in place.
 
 zsh's `zstat` gives whole seconds, so ↩ ↓ ↩ within a second can leave every time the same. A cache is only used once all the times in its stamp are older than the second it was made, as Git does for its index, so the reruns in the second after a change run `filter.js`. The stamp is taken before `filter.js` reads anything, so a change during a run shows at the next. An edit that leaves a note older than the newest note isn't seen: only a tool setting times back would do that, and sync tools replace files by renaming them.
 

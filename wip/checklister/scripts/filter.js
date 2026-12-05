@@ -29,7 +29,7 @@ function run(argv) {
   let output;
   try {
     const folder = checklistNotesFolder();
-    paths = [folder, ...checklistInputPaths()];
+    paths = [folder, ...checklistInputPaths(folder)];
     output = mode === "tasks" ? tasksOutput(folder, query) : listsOutput(folder);
   } catch (error) {
     paths = [];
@@ -39,11 +39,13 @@ function run(argv) {
 }
 
 function listsOutput(folder) {
+  const iconFor = snsListIcons(folder);
   const lists = checklistsIn(folder).map((list) => ({
     id: list.id,
     title: list.title,
     total: list.items.length,
     done: list.items.filter((item) => item.done).length,
+    icon: iconFor(list.id),
   }));
   return { skipknowledge: true, items: listResults(lists, cantStickReason(folder)) };
 }

@@ -1182,7 +1182,8 @@ function noteButtonIconFile(name, appearance) {
 // with names that say everything they're made from:
 // badge-<icon>-<tint>-<control>-<Lucide release>-<code>.svg
 // dot-<tint>-<control>-<code>.png See "What ships and what's made on demand" in
-// dev/docs/colours-and-icons.md.
+// dev/docs/colours-and-icons.md. Checklister finds them by these names (see
+// "Other workflows" in DEVELOPMENT.md).
 
 // The badge's look, at its size in pixels: the ring's width inside the tile's
 // edge, and the icon's inset from the badge's edge.

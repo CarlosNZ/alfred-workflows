@@ -55,17 +55,19 @@ function cantStickReason(folder, variable = workflowVariable) {
   return sns.folder === folder ? "" : "Only for notes in Scratch'n'Stick's notes folder";
 }
 
-// The paths besides the notes folder whose modification times show a change
-// to which notes folder is used, to whether Scratch'n'Stick can stick its
-// notes, or to the checklist marks: state.json, Alfred's workflows folder
-// (Scratch'n'Stick installed or removed) and Scratch'n'Stick's prefs.plist.
-function checklistInputPaths(variable = workflowVariable) {
+// The paths besides the notes folder `folder` whose modification times show a
+// change to which notes folder is used, to whether Scratch'n'Stick can stick
+// its notes, to the checklist marks, or to the lists' badges: state.json,
+// Alfred's workflows folder (Scratch'n'Stick installed or removed),
+// Scratch'n'Stick's prefs.plist, its sidecars' folder and its result icons'
+// folder (see "Badges from Scratch'n'Stick" in DESIGN.md).
+function checklistInputPaths(folder, variable = workflowVariable) {
   const paths = [checklistStatePath(variable)];
   const preferences = variable("alfred_preferences");
   if (!preferences) return paths;
   paths.push(`${expandPath(preferences)}/workflows`);
   const sns = snsWorkflowFolder(variable);
-  if (sns) paths.push(`${sns}/prefs.plist`);
+  if (sns) paths.push(`${sns}/prefs.plist`, `${folder}/${SNS_META_FOLDER}`, snsResultIconsFolder(variable));
   return paths;
 }
 
@@ -121,6 +123,132 @@ function checklistCacheFolder(variable = workflowVariable) {
   const folder = expandPath(cache);
   $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(folder, true, $(), null);
   return folder;
+}
+
+// ---------------------------------------------------------------------------
+// Badges from Scratch'n'Stick
+//
+// A list shows its note's badge from Scratch'n'Stick's results, taken from
+// the icons Scratch'n'Stick has drawn into its cache, or else the list icon
+// in the note's colour. See "Badges from Scratch'n'Stick" in DESIGN.md.
+
+const SNS_META_FOLDER = ".scratchnstick";
+const SNS_PALETTE_SLOTS = 6;
+
+// Lucide's list-checks (see icons/LICENSE-lucide), as icons/list.png draws it.
+const LIST_ICON_ELEMENTS =
+  '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>';
+
+// A function giving, for a note ID, the path of its list's icon: the note's
+// badge in Scratch'n'Stick's cache, else the list icon in its colour (the tint
+// on a dark theme, the control colour on a light one, where the tint is too
+// pale to see), or null for the plain list icon. Always null unless `folder`
+// is Scratch'n'Stick's notes folder.
+function snsListIcons(folder, variable = workflowVariable) {
+  const sns = snsWorkflowFolder(variable);
+  if (!sns || snsNotesFolder(variable).folder !== folder) return () => null;
+  const settings = snsSettings(sns);
+  const iconsFolder = snsResultIconsFolder(variable);
+  const names = folderNames(iconsFolder);
+  const dark = alfredThemeIsDark(variable);
+  const listIcons = new Map();
+  return (id) => {
+    const meta = readJson(`${folder}/${SNS_META_FOLDER}/${id}.json`) || {};
+    const colour = snsColour(settings, meta.colour, names);
+    if (!colour) return null;
+    const icon = typeof meta.icon === "string" && /^[a-z0-9-]+$/.test(meta.icon) ? meta.icon : null;
+    const badge = icon && names.find((n) => n.startsWith(`badge-${icon}-${colour.tint}-`) && n.endsWith(".svg"));
+    if (badge) return `${iconsFolder}/${badge}`;
+    const shade = dark ? colour.tint : colour.control;
+    if (!shade || !svgIconsSupported()) return null;
+    if (!listIcons.has(shade)) listIcons.set(shade, colouredListIconFile(shade, variable));
+    return listIcons.get(shade);
+  };
+}
+
+function snsResultIconsFolder(variable = workflowVariable) {
+  return `${workflowCacheFolder(SNS_BUNDLE_ID, variable)}/icons`;
+}
+
+// Scratch'n'Stick's User Configuration as it sees it, by variable: each
+// setting from its prefs.plist, else the default in its info.plist.
+function snsSettings(sns) {
+  const settings = {};
+  const info = $.NSDictionary.dictionaryWithContentsOfFile(`${sns}/info.plist`);
+  const config = info.isNil() ? null : ObjC.deepUnwrap(info.objectForKey("userconfigurationconfig"));
+  for (const item of Array.isArray(config) ? config : []) {
+    if (item && item.config && item.config.default !== undefined) settings[item.variable] = String(item.config.default);
+  }
+  const prefs = readPlist(`${sns}/prefs.plist`) || {};
+  for (const [name, value] of Object.entries(prefs)) {
+    if (String(value).trim()) settings[name] = String(value);
+  }
+  return settings;
+}
+
+// The colours, { tint, control } as six hex digits in capitals, of the palette
+// slot `slot` (a sidecar's `colour`), or of the default colour if it isn't a
+// slot, from its `colour_<slot>` setting as Scratch'n'Stick reads it: the
+// tint, then the control colour. A setting with only the tint takes the
+// control colour Scratch'n'Stick worked out for it from the name of an icon
+// in its cache (`names`), or null if there's none. Null if the setting has no
+// hex colour, which Scratch'n'Stick shows as an error.
+function snsColour(settings, slot, names) {
+  const isSlot = (s) => /^[1-9]$/.test(String(s)) && Number(s) <= SNS_PALETTE_SLOTS;
+  const chosen = isSlot(slot) ? slot : isSlot(settings.default_colour) ? settings.default_colour : 1;
+  const hexes = [];
+  for (const word of (settings[`colour_${chosen}`] || "").split(/[\s,]+/)) {
+    if (/^#?[0-9a-f]{6}$/i.test(word)) hexes.push(word.replace(/^#/, "").toUpperCase());
+    else if (/^#[0-9a-f]{3}$/i.test(word)) hexes.push(word.slice(1).replace(/./g, "$&$&").toUpperCase());
+  }
+  if (!hexes.length) return null;
+  const tint = hexes[0];
+  let control = hexes[1] || null;
+  if (!control) {
+    const drawn = new RegExp(`^(?:dot|badge-[a-z0-9-]+)-${tint}-([0-9A-F]{6})-`);
+    const match = names.map((name) => drawn.exec(name)).find(Boolean);
+    control = match ? match[1] : null;
+  }
+  return { tint, control };
+}
+
+// Whether Alfred can show an SVG result icon: macOS 13 or later, as macOS 12
+// can't read SVG.
+function svgIconsSupported() {
+  return $.NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 13;
+}
+
+// Whether Alfred's current theme is dark, as Scratch'n'Stick's
+// noteQuickAppearance decides: the theme's appearanceMode (in its theme.json)
+// if it has one, otherwise its background's luminance; light with no theme (a
+// script run by hand).
+function alfredThemeIsDark(variable = workflowVariable) {
+  const preferences = variable("alfred_preferences");
+  const theme = variable("alfred_theme");
+  if (preferences && theme && !theme.includes("/")) {
+    const file = readJson(`${expandPath(preferences)}/themes/${theme}/theme.json`);
+    const root = file && Object.values(file).find((value) => value && typeof value === "object");
+    if (root && root.appearanceMode === 2) return true;
+    if (root && root.appearanceMode === 1) return false;
+  }
+  const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(variable("alfred_theme_background"));
+  if (!match) return false;
+  const [r, g, b] = match.slice(1, 4).map((c) => Math.min(255, Number(c)) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.5;
+}
+
+// The list icon drawn in `colour` (six hex digits), as the path of an SVG in
+// Checklister's cache, written whenever it isn't the SVG this code draws; null
+// if it can't be written, leaving the plain list icon.
+function colouredListIconFile(colour, variable = workflowVariable) {
+  const folder = `${checklistCacheFolder(variable)}/icons`;
+  const path = `${folder}/list-${colour}.svg`;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 24 24" fill="none" ` +
+    `stroke="#${colour}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LIST_ICON_ELEMENTS}</svg>\n`;
+  if (readText(path) === svg) return path;
+  $.NSFileManager.defaultManager.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(folder, true, $(), null);
+  return $(svg).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null) ? path : null;
 }
 
 // ---------------------------------------------------------------------------

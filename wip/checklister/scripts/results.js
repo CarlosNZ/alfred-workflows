@@ -4,11 +4,12 @@
 // beside note-files.js (cleanInlineMarkdown) and edits.js
 // (checklistItemsToClear), so only function declarations at the top level.
 
-// The `checklists` results for `lists` ({ id, title, total, done }, in the
-// order to show them), all of them: Alfred filters them by the query (see
-// "Filtering the lists" in DESIGN.md). ↩ on a list passes its ID to `tasks`
-// as the variable `list`, with an empty `arg`, so `tasks` opens with an empty
-// query (see "Choosing a list" in DESIGN.md). ⌘↩ passes its ID as the `arg`
+// The `checklists` results for `lists` ({ id, title, total, done, icon }, in
+// the order to show them; `icon` is a path, or null for the list icon), all of
+// them: Alfred filters them by the query (see "Filtering the lists" in
+// DESIGN.md). ↩ on a list passes its ID to `tasks` as the variable `list`,
+// with an empty `arg`, so `tasks` opens with an empty query (see "Choosing a
+// list" in DESIGN.md). ⌘↩ passes its ID as the `arg`
 // for Scratch'n'Stick's `stick` trigger, unless `cantStick` says why it can't
 // (cantStickReason).
 function listResults(lists, cantStick) {
@@ -20,7 +21,7 @@ function listResults(lists, cantStick) {
     arg: "",
     variables: { list: list.id },
     mods: { cmd: cantStick ? { subtitle: cantStick, valid: false } : { subtitle: "Stick to the desktop", arg: list.id } },
-    icon: { path: "icons/list.png" },
+    icon: { path: list.icon || "icons/list.png" },
   }));
 }
 
