@@ -279,7 +279,7 @@ Each step is one change for review, with its tests passing, and isn't committed 
 4. **The rerun** (done). `filter.sh` and its cached output, with a 0.2 s rerun, measuring a run with nothing changed and one after a change; Alfred filters the `checklists` results.
 5. **The other features** (done; undo is under [Open questions](#open-questions)). Untick all and Clear done, and ⌘↩ in `checklists` to stick a list.
 6. **Where done items go** (done): the `done_order` setting and its three orders, with the indent, results fixtures for each order, and where an item added while the results show goes in each (see [Where done items go](#where-done-items-go)).
-7. **Marking by hand**, in two changes: in Checklister (done), `mark.js`, the `mark` trigger and ⌥↩ on a list in `checklists`, with `state.json` read again before each write; then in SnS's actions menu, offered while Checklister is installed and enabled, with SnS's tests and its list of what it relies on in Checklister.
+7. **Marking by hand** (done), in two changes: in Checklister, `mark.js`, the `mark` trigger and ⌥↩ on a list in `checklists`, with `state.json` read again before each write; then in SnS's actions menu, offered while Checklister is installed and enabled, with SnS's tests and its list of what it relies on in Checklister.
 8. A change of notes folder, the SnS version warning, and notes folders that aren't SnS's.
 9. **UI design**, once everything else is built:
    - The result icons. Done items' icon is drawn lighter, so they recede next to open ones, as Alfred can't style a result's text.

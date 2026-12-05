@@ -629,12 +629,14 @@ function postNotesNotification(text, variable = workflowVariable, { wait = false
 
 // Asks Alfred to run the External Trigger `trigger` with `argument`, in a
 // process of its own with the argument passed as one, waiting up to 10 s for
-// Alfred to take it only with `wait`. Only while Alfred is running, so a window
-// closing as the session ends never starts it. Does nothing outside Alfred.
-// Returns whether it asked.
-function runWorkflowTrigger(trigger, argument, variable = workflowVariable, { wait = false } = {}) {
-  const bundleId = variable("alfred_workflow_bundleid");
-  if (!bundleId) return false;
+// Alfred to take it only with `wait`. The trigger is this workflow's, or with
+// `workflow`, the one with that bundle ID. Only while Alfred is running, so a
+// window closing as the session ends never starts it. Does nothing outside
+// Alfred. Returns whether it asked.
+function runWorkflowTrigger(trigger, argument, variable = workflowVariable, { wait = false, workflow = null } = {}) {
+  const own = variable("alfred_workflow_bundleid");
+  if (!own) return false;
+  const bundleId = workflow || own;
   runProgram(
     "/usr/bin/osascript",
     [
@@ -2017,10 +2019,11 @@ function noteFontSizeAction({ workflowFolder, note, form, choice }) {
 }
 
 // The actions menu (…, or ⌘K) of a window in `form` and `mode`, `collapsed` or
-// not, whose note is `blank` or not (see "The actions menu" in
-// dev/docs/window-ui.md). An item that does nothing has no action, so it's
-// greyed out. `note` is the escaped ID.
-function noteActionsMenu({ workflowFolder, note, form, mode, collapsed, blank }) {
+// not, whose note is `blank` or not, and a checklist to Checklister or not
+// (`checklist`, from checklisterMark: null for no item). See "The actions
+// menu" in dev/docs/window-ui.md. An item that does nothing has no action, so
+// it's greyed out. `note` is the escaped ID.
+function noteActionsMenu({ workflowFolder, note, form, mode, collapsed, blank, checklist = null }) {
   const script = (command) => ({
     type: "script",
     src: `${workflowFolder}/scripts/window.js`,
@@ -2037,6 +2040,16 @@ function noteActionsMenu({ workflowFolder, note, form, mode, collapsed, blank })
     item(sticky ? "Close (⌘W)" : "Close (⎋)", noteCloseAction(form)),
     ...(sticky ? [item("Close and Unstick (⇧⌘W)", script("unstick"))] : []),
     { type: "separator" },
+    ...(checklist === null
+      ? []
+      : [
+          item(
+            checklist ? "Not a Checklist" : "Mark as Checklist",
+            { type: "script", src: `${workflowFolder}/scripts/window.js`, args: ["checklist", note, form, checklist ? "off" : "on"] },
+            !blank,
+          ),
+          { type: "separator" },
+        ]),
     item("Move to Trash (⌘⌫)", script("trash")),
     { type: "separator" },
     item("Share…", script("share"), !blank),
@@ -2826,19 +2839,68 @@ const NOTE_REFRESH_QUIET_SECONDS = 2;
 
 const CHECKLISTER_BUNDLE_ID = "net.smithnz.carl.checklister";
 
-// Whether Checklister is installed, enabled or not: its bundle ID in a
-// workflow's info.plist in Alfred's preferences.
+// Whether Checklister is installed, enabled or not.
 function checklisterInstalled(variable = workflowVariable) {
+  return checklisterInfo(variable) !== null;
+}
+
+// Checklister's info.plist in Alfred's preferences, as a dictionary, or null
+// if it isn't installed. grep finds the plists that mention its bundle ID
+// quickly; the one whose `bundleid` it is is Checklister's, as another
+// workflow's plist can name it too (a Call External Trigger aimed at it).
+function checklisterInfo(variable = workflowVariable) {
   const preferences = variable("alfred_preferences");
-  if (!preferences) return false;
+  if (!preferences) return null;
   const folder = `${expandPath(preferences)}/workflows`;
   const fm = $.NSFileManager.defaultManager;
   const plists = (ObjC.deepUnwrap(fm.contentsOfDirectoryAtPathError(folder, null)) || [])
     .map((name) => `${folder}/${name}/info.plist`)
     .filter((path) => fm.fileExistsAtPath(path));
-  if (plists.length === 0) return false;
+  if (plists.length === 0) return null;
   const pattern = `<string>${CHECKLISTER_BUNDLE_ID}</string>`;
-  return programOutput("/usr/bin/grep", ["-l", "-F", "-m", "1", "--", pattern, ...plists]) !== "";
+  for (const path of programOutput("/usr/bin/grep", ["-l", "-F", "-m", "1", "--", pattern, ...plists]).split("\n")) {
+    const info = path ? $.NSDictionary.dictionaryWithContentsOfFile(path) : $();
+    if (!info.isNil() && ObjC.unwrap(info.objectForKey("bundleid")) === CHECKLISTER_BUNDLE_ID) return info;
+  }
+  return null;
+}
+
+// Whether the note is a checklist to Checklister, for the actions menu to
+// offer "Not a Checklist" (true) or "Mark as Checklist" (false); null while
+// Checklister isn't installed or is disabled, when the menu doesn't mention
+// checklists. Checklister owns the marks, in state.json in its data folder,
+// by note ID: true or false, or none for a note that's a checklist once it
+// has a task box. `text` is the note's text, as the window shows it. See
+// "Other workflows" in DEVELOPMENT.md.
+function checklisterMark(workflowFolder, id, text, variable = workflowVariable) {
+  const info = checklisterInfo(variable);
+  if (!info || ObjC.unwrap(info.objectForKey("disabled")) === true) return null;
+  const data = $(workflowDataFolder(variable)).stringByDeletingLastPathComponent.js;
+  const state = readJsonObject(`${data}/${CHECKLISTER_BUNDLE_ID}/state.json`);
+  const mark = state && state.checklists && typeof state.checklists === "object" ? state.checklists[id] : undefined;
+  return typeof mark === "boolean" ? mark : noteHasTaskBox(workflowFolder, text);
+}
+
+// Asks Checklister, which owns the marks, to mark the note as a checklist or
+// as not one, through its `mark` External Trigger, without waiting, as a quick
+// view runs inside Alfred's process. Does nothing outside Alfred.
+function askChecklisterToMark(id, isChecklist, variable = workflowVariable) {
+  runWorkflowTrigger("mark", `${isChecklist ? "on" : "off"} ${id}`, variable, { workflow: CHECKLISTER_BUNDLE_ID });
+}
+
+// Whether `text` has a task box, as Preview and Checklister find them. The
+// parser is loaded only for text with a line that could be one.
+function noteHasTaskBox(workflowFolder, text) {
+  if (!new RegExp(noteTaskLine().source, "m").test(text)) return false;
+  if (typeof markdownit === "undefined") {
+    const path = `${workflowFolder}/${MARKDOWN_IT}`;
+    const source = readText(path);
+    if (source === null) throw new Error(`Can't read ${path}`);
+    (0, eval)(source);
+  }
+  return noteTaskParser(markdownit)
+    .parse(text, {})
+    .some((token) => Boolean(token.meta && token.meta.task));
 }
 
 // Whether a sticky window gets a pulse: while Checklister is installed, unless

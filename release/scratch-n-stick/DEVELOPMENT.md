@@ -13,7 +13,7 @@ This file is the overview: what the workflow does, how its parts fit together, a
 - **New notes** come from New note in the list, the `newscratch` and `newsticky` keywords (with typed text or the clipboard), the "New scratch note" and "New sticky note" Universal Actions, and an optional hotkey. Text that reads as a heading starts the note as `# <text>`.
 - **The sticky notes list** (`sticky`) lists the sticky notes, those on the desktop and then those closed, to bring one to the front or close it, reopen or unstick a closed one, or show or close them all.
 - **Reopening after a restart**: sticky notes closed by a restart, shutdown or logout (or a crash) are offered back by "Reopen sticky notes" at the top of both lists.
-- **A note's window** has an editor (Edit) and a rendered view (Preview, with task boxes that can be ticked, and images and links to local files by paths relative to the notes folder, from `~/`, or absolute), switched with ↩ (to Edit) and ⌘↩ (to Preview). Its top row sets the note's colour (six slots, customisable), icon (44 Lucide icons) and font size, and its actions menu (⌘K) has Stick, Close, Move to Trash, Share and Copy. Sticky windows collapse to their top strip with a double-click, and reopen where they were left.
+- **A note's window** has an editor (Edit) and a rendered view (Preview, with task boxes that can be ticked, and images and links to local files by paths relative to the notes folder, from `~/`, or absolute), switched with ↩ (to Edit) and ⌘↩ (to Preview). Its top row sets the note's colour (six slots, customisable), icon (44 Lucide icons) and font size, and its actions menu (⌘K) has Stick, Close, Move to Trash, Share and Copy, and while Checklister is installed and enabled, Mark as Checklist or Not a Checklist. Sticky windows collapse to their top strip with a double-click, and reopen where they were left.
 - **Changes made elsewhere** (Checklister, another app, a sync): a window never saves over a change it hasn't seen, but asks in a bar along its bottom whether to keep it or the window's text. While Checklister is installed, sticky notes show such a change within 5 seconds.
 
 ## Names
@@ -127,7 +127,10 @@ function loadLib(argv, relativePath) {
 - The `stick` External Trigger, whose argument is a note ID (see [The routes](dev/docs/windows.md#the-routes)).
 - The `version` in `info.plist`, which Checklister compares with the first SnS version it works with.
 
-In turn, SnS looks for Checklister's bundle ID, `net.smithnz.carl.checklister` (`CHECKLISTER_BUNDLE_ID`), to give sticky windows a pulse, and the pulse notices Checklister's saves because they replace the file, changing its inode (see [Changes made elsewhere](dev/docs/windows.md#changes-made-elsewhere)).
+In turn, SnS relies on these parts of Checklister, which its design notes list under [What SnS relies on in Checklister](../../wip/checklister/DESIGN.md#what-sns-relies-on-in-checklister):
+
+- Its bundle ID, `net.smithnz.carl.checklister` (`CHECKLISTER_BUNDLE_ID`), in a workflow's `info.plist` in Alfred's preferences, with the `disabled` key Alfred sets there. While it's installed, enabled or not, sticky windows get a pulse, which notices Checklister's saves because they replace the file, changing its inode (see [Changes made elsewhere](dev/docs/windows.md#changes-made-elsewhere)).
+- While it's installed and enabled, the actions menu offers Mark as Checklist or Not a Checklist (see [The actions menu](dev/docs/window-ui.md#the-actions-menu)). Checklister owns the marks: the menu reads them from `state.json` in its data folder (`checklists`, by note ID, `true` or `false`; a note with no mark is a checklist once it has a task box), and sets one through its `mark` External Trigger, with the argument `on <id>` or `off <id>`.
 
 ## Configuration
 

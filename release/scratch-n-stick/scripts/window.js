@@ -19,6 +19,9 @@
 //   share <id> <form> <text>      Share…
 //   copyrich <id> <form> <text>   Copy as Rich Text
 //   copytext <id> <form> <text>   Copy as Markdown Text
+//   checklist <id> <form> <on|off>
+//                                 Mark as Checklist or Not a Checklist, which
+//                                 Checklister's `mark` trigger records
 //   stick <id> <form> <text>      Stick or ⌘D in a quick view
 //   unstick <id> <form> <text>    Close and Unstick in a sticky window
 //   tick <id> <form> <line> <x|o>  a task box in Preview (from changed.sh)
@@ -88,6 +91,8 @@ function run(argv) {
     case "copyrich":
     case "copytext":
       return shareNote(store, workflowFolder, context, id, form, command, unescapeFromAlfredUi(rest[0] || ""));
+    case "checklist":
+      return markChecklist(id, form, rest[0]);
     case "tick":
       return tick(store, context, id, form, Number(rest[0]), rest[1]);
     case "resolve":
@@ -385,23 +390,31 @@ function toggleCollapsed(store, workflowFolder, context, id, form, text) {
 }
 
 // Prints the popupmenu of the window's actions (noteActionsMenu) for the window
-// as it is: its mode, whether it's collapsed, and whether its note is blank
-// (the editor's `text` in Edit, the file's in Preview).
+// as it is: its mode, whether it's collapsed, and whether its note is blank or
+// a checklist (the editor's `text` in Edit, the file's in Preview).
 function actionsMenu(store, workflowFolder, id, form, text) {
   const state = windowState(id);
   if (!state || state.form !== form) return;
   const mode = state.mode === "view" ? "view" : "edit";
   const note = mode === "edit" ? null : store.read(id);
-  const blank = isBlankText(mode === "edit" ? text : note ? note.text : "");
+  const shown = mode === "edit" ? text : note ? note.text : "";
   const menu = noteActionsMenu({
     workflowFolder,
     note: escapeForAlfredUi(id),
     form,
     mode,
     collapsed: Boolean(state.collapsed),
-    blank,
+    blank: isBlankText(shown),
+    checklist: checklisterMark(workflowFolder, id, shown),
   });
   return JSON.stringify({ popupmenu: { src: "menuanchor", menu } });
+}
+
+// Mark as Checklist (`mark` "on") or Not a Checklist ("off").
+function markChecklist(id, form, mark) {
+  const state = windowState(id);
+  if (!state || state.form !== form || (mark !== "on" && mark !== "off")) return;
+  askChecklisterToMark(id, mark === "on");
 }
 
 // Share…, Copy as Rich Text and Copy as Markdown Text (`how` is "share",

@@ -896,6 +896,37 @@ expect "…the context has the hash of the text it opened with" "$(json $bundle/
 expect "Checklister installed: a quick view has no pulse" "$(json $(open_note alfred_preferences=$prefs quick changes)/ui.json '"pulse" in d')" "false"
 window_js launched changes sticky edit >/dev/null
 
+# Marking a note as a checklist from the actions menu: the item follows
+# Checklister's state.json, beside SnS's data folder, or the note's task
+# boxes, and shows only while Checklister is installed and enabled.
+checklister_state=$tmp/alfred-data/net.smithnz.carl.checklister/state.json
+mkdir -p ${checklister_state:h}
+checklister_plist=$(<$prefs/workflows/checklister/info.plist)
+window_with_prefs() { env alfred_workflow_cache=$cache alfred_preferences=$prefs alfred_workflow_data=$tmp/alfred-data/net.smithnz.carl.scratchnstick "$scripts/window.js" "$@" }
+checklist_menu() { window_with_prefs menu changes sticky "$1" | json - $menu_items }
+menu_around='Collapse | Preview (⌘↩) | Close (⌘W) | Close and Unstick (⇧⌘W) | — | '
+menu_rest='Move to Trash (⌘⌫) | — | Share… | Copy as Rich Text | Copy as Markdown Text'
+expect_exact "checklist menu: a task box and no mark: Not a Checklist, in a group of its own" "$(checklist_menu $v1)" "${menu_around}Not a Checklist | — | $menu_rest"
+expect_exact "checklist menu: its action runs window.js checklist off" "$(window_with_prefs menu changes sticky $v1 | json - 'd.popupmenu.menu[5].action.args.join(",")')" "checklist,changes,sticky,off"
+expect_exact "checklist menu: no task box and no mark: Mark as Checklist, running window.js checklist on" "$(checklist_menu $'# Changes\n- one') $(window_with_prefs menu changes sticky '# Changes' | json - 'd.popupmenu.menu[5].action.args.join(",")')" "${menu_around}Mark as Checklist | — | $menu_rest checklist,changes,sticky,on"
+expect_exact "checklist menu: a task box in a code fence isn't one" "$(checklist_menu $'# Changes\n```\n- [ ] one\n```')" "${menu_around}Mark as Checklist | — | $menu_rest"
+expect_exact "checklist menu: a blank note: greyed out" "$(checklist_menu '  ')" "${menu_around}Mark as Checklist [off] | — | Move to Trash (⌘⌫) | — | Share… [off] | Copy as Rich Text [off] | Copy as Markdown Text [off]"
+print -r -- '{ "checklists": { "changes": false, "other": true } }' > $checklister_state
+expect_exact "checklist menu: marked as not a checklist, with a task box: Mark as Checklist" "$(checklist_menu $v1)" "${menu_around}Mark as Checklist | — | $menu_rest"
+print -r -- '{ "checklists": { "changes": true } }' > $checklister_state
+expect_exact "checklist menu: marked as a checklist, with no task box: Not a Checklist" "$(checklist_menu '# Changes')" "${menu_around}Not a Checklist | — | $menu_rest"
+print -r -- 'not JSON' > $checklister_state
+expect_exact "checklist menu: an unreadable state.json counts as no marks" "$(checklist_menu '# Changes')" "${menu_around}Mark as Checklist | — | $menu_rest"
+print -r -- '<plist><dict><key>bundleid</key><string>net.smithnz.carl.checklister</string><key>disabled</key><true/></dict></plist>' > $prefs/workflows/checklister/info.plist
+expect_exact "checklist menu: Checklister disabled: no item" "$(checklist_menu $v1)" "${menu_around}$menu_rest"
+print -r -- '<plist><dict><key>bundleid</key><string>com.example.caller</string><key>objects</key><array><string>net.smithnz.carl.checklister</string></array></dict></plist>' > $prefs/workflows/checklister/info.plist
+expect_exact "checklist menu: only a workflow naming Checklister's bundle ID, not Checklister: no item" "$(checklist_menu $v1)" "${menu_around}$menu_rest"
+expect "…and no pulse for a sticky window" "$(window_with_prefs menu changes sticky $v1 >/dev/null; env alfred_preferences=$prefs osascript -l JavaScript -e 'function run(argv) { for (const f of argv) (0, eval)($.NSString.stringWithContentsOfFileEncodingError(f, 4, null).js); return stickyWindowHasPulse(); }' $scripts/lib.js)" "false"
+print -r -- $checklister_plist > $prefs/workflows/checklister/info.plist
+expect_exact "checklist menu: no alfred_preferences (as in the tests above): no item" "$(window_js menu changes sticky $v1 | json - $menu_items)" "${menu_around}$menu_rest"
+expect "checklist: outside Alfred, or with a bad mark: nothing" "$(window_with_prefs checklist changes sticky off 2>&1)$(window_with_prefs checklist changes sticky maybe 2>&1)" ""
+rm -rf ${checklister_state:h}
+
 # pulse.sh on its own, beside a window.js that only says it ran.
 fake=$tmp/fake-scripts
 mkdir -p $fake && cp $scripts/pulse.sh $fake/
