@@ -80,7 +80,7 @@ The `done_order` setting, "Where do 'Done' items go?", chooses one of three orde
 
 - **Last in list** (`last`, the default): open items in document order, then done ones in document order, over the whole note. A nested item can end up apart from its parent, so its subtitle shows both: "Shopping › Hardware". An item just added goes after the open items.
 - **Last within their section** (`section`): within each heading's section, open items then done ones, and within each item, its open children then its done ones, so every item stays under its parent and in its section. A done item with open items under it counts as open, as Clear done keeps it. Items before the first heading are a section of their own. A section is a run of items under headings with the same text, so two sections in a row with one name count as one. An item just added goes after the open items of the last section, as Add puts it there.
-- **Original position** (`document`): document order. Done items stand out only by their icon (see the [UI design](#steps) step). An item just added goes where it is in the note.
+- **Original position** (`document`): document order. Done items stand out only by their icon (see the [UI design](#build-plan) step). An item just added goes where it is in the note.
 
 In the last two, an item stays under its parent, so with an empty query its title is indented, one "› " for each task it's under ("› Hose"), and its subtitle shows only the heading. A list item with no box isn't a row, so one between an item and the task it's under stays in the subtitle ("Hardware › Garden"). With a query, rows are filtered and the parent may be gone, so there's no indent and the subtitle shows "Heading › Parent" as in the first. In a flat list with no headings, the first two give the same order.
 
@@ -90,7 +90,7 @@ Headings aren't rows, so in the second order a section's done items sit just abo
 
 - **Untick all**, for lists that are reused (packing, a weekly shop), and **Clear done items**, which deletes each done item as ⌥↩ does, but skips a done item that still has open items under it. They're the last two rows of `tasks`, Clear done last, so ↑ from the first result reaches them, shown only with an empty query, and each only when it acts on two items or more, as for one, ↩ or ⌥↩ on that item does the same. Each works on the items done when it runs, so ↩ pressed again before the results rerun finds none. In `checklists`, as modifiers on a list, they'd act on items out of sight, the list's count wouldn't update as Alfred doesn't rerun it, and its modifiers are wanted for sticking and marking.
 - ⌘↩ on a list in `checklists` sticks it to the desktop, through SnS's `stick` External Trigger, whose argument is the note ID. It's offered only when the notes folder is SnS's, as SnS finds the note there; otherwise the ⌘ subtitle says why not.
-- Icons of its own: `icons/` has placeholders drawn from Lucide's `square`, `square-check`, `list-checks` and `plus`, with Lucide's licence, until the [UI design](#steps) step.
+- Icons of its own: `icons/` has placeholders drawn from Lucide's `square`, `square-check`, `list-checks` and `plus`, with Lucide's licence, until the [UI design](#build-plan) step.
 - A list in `checklists` shows its note's badge from SnS, or for a note with no icon, the list icon in its colour (see [Badges from Scratch'n'Stick](#badges-from-scratchnstick)).
 - `skipknowledge` and `uid`s on results, as in SnS's `scratch`, so Alfred's learning doesn't reorder items.
 
@@ -186,12 +186,12 @@ The rules Checklister and SnS must agree on exactly live in files in the repo's 
 
 - Note IDs, filenames, finding a note's file, and titles: `note-files.js`. Filenames follow titles, so Checklister names lists as SnS does. Titles split a long line with `splitTitleLine`, from SnS's tuned rules in `text-rules.js`, which is shared whole: it stands alone, and its other rules share helpers with that one.
 - Atomic saving and the save lock's file lock: `note-saving.js`, with `writeFileAtomically`, `takeFileLock` and `releaseFileLock`. Each workflow finds the lock's path itself: Checklister takes SnS's, `locks/save` in SnS's cache folder, whenever SnS is installed, so the two never save at once.
-- markdown-it itself, so both parse with the same version.
+- markdown-it itself, so both parse with the same version: each workflow's `vendor/markdown-it/` has the shared `markdown-it.umd.min.js`, with its `LICENSE` and `VERSION`.
 - Task boxes: `note-tasks.js`, with `noteTaskParser` (markdown-it with Preview's options and the task rule), `noteTaskLine` and `toggleNoteTask`.
 
 Finding the notes folder isn't shared, as Checklister finds it differently (see [Finding the notes folder](#finding-the-notes-folder)), nor is the rest of SnS's note store (trash, the sidecar sweep, the examples) or anything about windows.
 
-Each piece moves out of SnS's `lib.js` when Checklister first needs it, so the boundary follows what Checklister actually uses. A shared file has to run on its own in either workflow: SnS's `noteStore` reaches its notes folder and save lock through SnS's workflow variables, so those become arguments. SnS loads the new file beside `lib.js` with `loadLib`, and each move lands with SnS's `dev/test-storage.sh` and `dev/test-list.sh` passing, as SnS is live in Alfred. Users never see the move, as each workflow ships its own copy, so it doesn't affect the minimum SnS version.
+Each piece moves out of SnS's `lib.js` when Checklister first needs it, so the boundary follows what Checklister actually uses. A shared file has to run on its own in either workflow: SnS's `noteStore` reaches its notes folder and save lock through SnS's workflow variables, so those become arguments. SnS loads the new file beside `lib.js` with `loadLib`, and each move lands with SnS's `dev/test-storage.sh`, `dev/test-list.sh` and `dev/test-window.sh` passing, as SnS is live in Alfred. Users never see the move, as each workflow ships its own copy, so it doesn't affect the minimum SnS version.
 
 ### Finding the notes folder
 
@@ -213,7 +213,7 @@ SnS's windows handle a note changed elsewhere, with no signal from Checklister: 
 
 ## Structure
 
-JXA, as in SnS, for the shared code and markdown-it, with zsh for the cheap rerun check.
+JXA, as in SnS, for the shared code and markdown-it, with zsh for the cheap rerun check. Scripts load each other with `loadLib`, as SnS's do (see SnS's [Loading lib.js](../../release/scratch-n-stick/DEVELOPMENT.md#loading-libjs)).
 
 Turning a note into results is kept apart from everything else, as it will change most while the workflow is built: plain functions with no file access and no ObjC, tested without Alfred.
 
@@ -261,15 +261,6 @@ So `tasks` showing takes about 2–4% of a core rather than 30%, and a run after
 Temporary objects in Checklister's `info.plist` show what Alfred does, with nothing left behind: back `info.plist` up to the scratchpad, add Script Filters and Run Scripts with inline zsh (`type` 5) that log to `$alfred_workflow_cache`, with `plutil -replace objects -json …` (and `connections`, `uidata`), reload the workflow, then restore the backup, reload again and check `git diff`. A JXA script drives Alfred: `Application("com.runningwithcrayons.Alfred").search("<keyword> ")` opens it, and keys are posted with `CGEventCreateKeyboardEvent`, `CGEventSetFlags(e, 0)` and `CGEventPost(kCGHIDEventTap, e)` (↩ 36, ↓ 125, ↑ 126, Esc 53, ⌫ 51). Wait about a second after opening and after each action before the next key; a run whose first keys landed before Alfred was ready logs nothing and is simply run again. `search()` opens Alfred with the query selected, so ↑ there goes through the query history, not to the last result: check ↑ by hand.
 
 ## Build plan
-
-### Starting point
-
-- `wip/checklister/` has this file and a skeleton `info.plist` (bundle ID `net.smithnz.carl.checklister`, no objects), linked in Alfred.
-- `shared/scripts/note-tasks.js` has the task code, which SnS's `window.js` loads and its Preview page inlines, tested by `shared/test/note-tasks.sh`. `shared/scripts/note-files.js` has note IDs, filenames, finding a note's file (`noteFileNameFor`, `noteFilesIn`) and titles (`noteSummary`), with `text-rules.js` beside it; SnS loads both. `shared/scripts/note-saving.js` has `writeFileAtomically`, `takeFileLock` and `releaseFileLock`, which SnS's `noteStore` `save` and Checklister's `action.js` use. markdown-it is shared too: each workflow's `vendor/markdown-it/` has the shared `markdown-it.umd.min.js`, with its `LICENSE` and `VERSION`.
-- SnS's tests, which pass before each move and after it: `dev/test-storage.sh`, `dev/test-list.sh` and `dev/test-window.sh`.
-- SnS loads its scripts with `loadLib` (see SnS's [Loading lib.js](../../release/scratch-n-stick/DEVELOPMENT.md#loading-libjs)); Checklister does the same.
-
-### Steps
 
 Each step is one change for review, with its tests passing, and isn't committed until it's been reviewed.
 
