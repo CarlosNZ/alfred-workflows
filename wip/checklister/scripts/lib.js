@@ -258,14 +258,14 @@ function colouredListIconFile(colour, variable = workflowVariable) {
 // parseChecklist and `modified` the file's modification time as a Date.
 
 // The checklists in `folder`, most recently edited first: the notes marked as
-// checklists in `state`, and any other note with a task box, which marks it
-// (see "Which notes are checklists" in DESIGN.md). Notes marked as not
-// checklists are skipped. Changes `state` in place; returns { lists, marked },
-// with `marked` true if it did.
+// checklists in `state`, and any other note with a task box, which is one
+// from now on (see "Which notes are checklists" in DESIGN.md). Notes marked as
+// not checklists are skipped. Returns { lists, unmarked }, `unmarked` being
+// the IDs of the lists with no mark yet, for setChecklistMarks to mark.
 function readChecklists(folder, state, md) {
   const taskLine = new RegExp(noteTaskLine().source, "m");
   const lists = [];
-  let marked = false;
+  const unmarked = [];
   for (const { id, name } of noteFilesIn(folder)) {
     const mark = state.checklists[id];
     if (mark === false) continue;
@@ -274,13 +274,12 @@ function readChecklists(folder, state, md) {
     const items = parseChecklist(note.text, md);
     if (mark !== true) {
       if (!items.length) continue;
-      state.checklists[id] = true;
-      marked = true;
+      unmarked.push(id);
     }
     lists.push({ id, title: noteSummary(note.text).title, modified: note.modified, items });
   }
   lists.sort((a, b) => b.modified - a.modified || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
-  return { lists, marked };
+  return { lists, unmarked };
 }
 
 // The checklist in the note with this ID, whether or not it's marked as one,
@@ -348,9 +347,28 @@ function workflowCacheFolder(bundleId, variable = workflowVariable) {
 // state.json
 //
 // Checklister's own record in its data folder: `checklists`, by note ID, true
-// for a note marked as a checklist and false for one marked as not. Only
-// Checklister writes it, whole and atomically; two runs racing can lose a new
-// automatic mark, which the next run makes again.
+// for a note marked as a checklist and false for one marked as not.
+// Scratch'n'Stick reads it, so its format is an interface (see "What SnS
+// relies on in Checklister" in DESIGN.md). Only Checklister writes it, whole
+// and atomically, and only through setChecklistMarks.
+
+// Marks each note in `ids` as a checklist (`isChecklist` true) or as not one.
+// With `onlyUnmarked`, for automatic marks, a note that already has a mark
+// keeps it. The file is read again just before it's written, so a mark set by
+// another run since the caller read it is kept: a mark set by hand isn't made
+// again by the next run, as an automatic one is. Returns whether it wrote.
+function setChecklistMarks(ids, isChecklist, { onlyUnmarked = false } = {}, variable = workflowVariable) {
+  const state = readChecklistState(variable);
+  let changed = false;
+  for (const id of ids) {
+    const mark = state.checklists[id];
+    if (mark === isChecklist || (onlyUnmarked && typeof mark === "boolean")) continue;
+    state.checklists[id] = isChecklist;
+    changed = true;
+  }
+  if (changed) writeChecklistState(state, variable);
+  return changed;
+}
 
 function readChecklistState(variable = workflowVariable) {
   const state = readJson(checklistStatePath(variable)) || {};

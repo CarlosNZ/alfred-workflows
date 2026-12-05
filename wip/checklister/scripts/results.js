@@ -11,7 +11,7 @@
 // with an empty `arg`, so `tasks` opens with an empty query (see "Choosing a
 // list" in DESIGN.md). ⌘↩ passes its ID as the `arg`
 // for Scratch'n'Stick's `stick` trigger, unless `cantStick` says why it can't
-// (cantStickReason).
+// (cantStickReason). ⌥↩ marks it as not a checklist, with mark.js's `arg`.
 function listResults(lists, cantStick) {
   if (!lists.length) return [noChecklistsResult()];
   return lists.map((list) => ({
@@ -20,7 +20,10 @@ function listResults(lists, cantStick) {
     subtitle: list.total ? `${list.done} of ${list.total} done` : "No items",
     arg: "",
     variables: { list: list.id },
-    mods: { cmd: cantStick ? { subtitle: cantStick, valid: false } : { subtitle: "Stick to the desktop", arg: list.id } },
+    mods: {
+      cmd: cantStick ? { subtitle: cantStick, valid: false } : { subtitle: "Stick to the desktop", arg: list.id },
+      alt: { subtitle: "Not a checklist: stop listing this note", arg: `off ${list.id}` },
+    },
     icon: { path: list.icon || "icons/list.png" },
   }));
 }

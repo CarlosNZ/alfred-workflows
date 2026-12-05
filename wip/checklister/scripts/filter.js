@@ -65,12 +65,11 @@ function tasksOutput(folder, query) {
   return { rerun: 0.2, skipknowledge: true, variables: { list: list.id, order }, items };
 }
 
-// The checklists in the notes folder, most recently edited first, recording
-// any new ones in state.json.
+// The checklists in the notes folder, most recently edited first, marking any
+// new ones in state.json.
 function checklistsIn(folder) {
-  const state = readChecklistState();
-  const { lists, marked } = readChecklists(folder, state, noteTaskParser(markdownit));
-  if (marked) writeChecklistState(state);
+  const { lists, unmarked } = readChecklists(folder, readChecklistState(), noteTaskParser(markdownit));
+  if (unmarked.length) setChecklistMarks(unmarked, true, { onlyUnmarked: true });
   return lists;
 }
 

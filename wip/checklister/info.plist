@@ -44,6 +44,32 @@
 				<false/>
 			</dict>
 		</array>
+		<key>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>F6DF807E-983D-474A-833D-935C1837BE94</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>BB094F12-B408-49DF-BC0C-1B8FD8C10070</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</key>
 		<array>
 			<dict>
@@ -65,6 +91,16 @@
 				<string></string>
 				<key>vitoclose</key>
 				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>BB094F12-B408-49DF-BC0C-1B8FD8C10070</string>
+				<key>modifiers</key>
+				<integer>524288</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
 			</dict>
 		</array>
 		<key>F2AD542D-8D42-4C22-80FB-FDC414A8100E</key>
@@ -290,6 +326,67 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>mark</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.external</string>
+			<key>uid</key>
+			<string>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./scripts/mark.js "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>5</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>F6DF807E-983D-474A-833D-935C1837BE94</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./scripts/mark.js "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>5</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>BB094F12-B408-49DF-BC0C-1B8FD8C10070</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string></string>
@@ -316,6 +413,20 @@
 			<key>ypos</key>
 			<real>30</real>
 		</dict>
+		<key>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</key>
+		<dict>
+			<key>xpos</key>
+			<integer>30</integer>
+			<key>ypos</key>
+			<integer>390</integer>
+		</dict>
+		<key>BB094F12-B408-49DF-BC0C-1B8FD8C10070</key>
+		<dict>
+			<key>xpos</key>
+			<integer>250</integer>
+			<key>ypos</key>
+			<integer>150</integer>
+		</dict>
 		<key>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</key>
 		<dict>
 			<key>xpos</key>
@@ -336,6 +447,13 @@
 			<real>250</real>
 			<key>ypos</key>
 			<real>270</real>
+		</dict>
+		<key>F6DF807E-983D-474A-833D-935C1837BE94</key>
+		<dict>
+			<key>xpos</key>
+			<integer>250</integer>
+			<key>ypos</key>
+			<integer>390</integer>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
