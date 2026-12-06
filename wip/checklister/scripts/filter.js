@@ -47,7 +47,7 @@ function listsOutput(folder) {
     done: list.items.filter((item) => item.done).length,
     icon: iconFor(list.id),
   }));
-  return { skipknowledge: true, items: listResults(lists, cantStickReason(folder)) };
+  return { skipknowledge: true, items: listResults(lists, cantStickReason(folder), snsUpdateNeeded()) };
 }
 
 function tasksOutput(folder, query) {

@@ -20,6 +20,9 @@
 #                         delete removed, which put back must give the note
 #   lists.results.json    the `checklists` results expected, the fixture notes
 #                         being the lists, in order by name
+#   sns-update.results.json  which Scratch'n'Stick versions are older than
+#                         1.1.0 (isOlderVersion), and the `checklists` results
+#                         with the update row, for the first list and for none
 #
 # With -u, writes the .model.json, .results.json and .edited.json files as they
 # are instead, so a change shows in git diff.
@@ -47,6 +50,7 @@ osascript -l JavaScript -e '
     const [workflow, out, fixtures, ...notes] = argv;
     for (const file of [
       "vendor/markdown-it/markdown-it.umd.min.js",
+      "scripts/lib.js",
       "scripts/note-files.js",
       "scripts/text-rules.js",
       "scripts/note-tasks.js",
@@ -127,6 +131,16 @@ osascript -l JavaScript -e '
       done: list.items.filter((item) => item.done).length,
     }));
     write(`${out}/lists.results.json`, lines(listResults(summaries, "").map((row) => JSON.stringify(row))));
+    const versions = ["1.0.1", "1.1", "1.1.0", "1.1.0-beta.1", "1.0.9-beta.1", "1.2.0", "1.10.0", "2.0"];
+    const update = { version: "1.0.1", icon: "/sns/icon.png" };
+    write(
+      `${out}/sns-update.results.json`,
+      lines([
+        ...versions.map((v) => JSON.stringify({ version: v, older: isOlderVersion(v, "1.1.0") })),
+        ...listResults(summaries.slice(0, 1), "", update).map((row) => JSON.stringify(row)),
+        ...listResults([], "", update).map((row) => JSON.stringify(row)),
+      ]),
+    );
   }' $workflow $out $fixtures $fixtures/*.md || exit 1
 
 failures=0

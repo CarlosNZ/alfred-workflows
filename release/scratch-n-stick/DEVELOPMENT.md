@@ -125,7 +125,7 @@ function loadLib(argv, relativePath) {
 - What counts as a task box: `scripts/note-tasks.js` (see [Ticking task boxes](dev/docs/view-mode.md#ticking-task-boxes)).
 - A sidecar's `colour` and `icon` (see [Metadata sidecars](dev/docs/storage.md#metadata-sidecars)), the `colour_1`–`colour_6` and `default_colour` settings with their defaults in `info.plist`, and the badges' and dots' names and folder in the cache (see [What ships and what's made on demand](dev/docs/colours-and-icons.md#what-ships-and-whats-made-on-demand)), from which Checklister shows a list's badge, or its list icon in the note's colour.
 - The `stick` External Trigger, whose argument is a note ID (see [The routes](dev/docs/windows.md#the-routes)).
-- The `version` in `info.plist`, which Checklister compares with the first SnS version it works with.
+- The `version` in `info.plist`, which Checklister compares with the first SnS version it works with, and `icon.png`, which its row saying SnS needs updating shows.
 
 In turn, SnS relies on these parts of Checklister, which its design notes list under [What SnS relies on in Checklister](../../wip/checklister/DESIGN.md#what-sns-relies-on-in-checklister):
 

@@ -29,6 +29,31 @@
 				<true/>
 			</dict>
 		</array>
+		<key>811CD085-B20A-45A7-8A18-4A3F08A87CA2</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>92F09572-8F54-47A4-A514-9826F74D3F9D</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>sourceoutputuid</key>
+				<string>DD7FABD9-8188-414E-9098-9E66FC0A3925</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>072C7551-57C4-4010-82AA-A4DCF3D6D529</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</key>
 		<array>
 			<dict>
@@ -74,7 +99,7 @@
 		<array>
 			<dict>
 				<key>destinationuid</key>
-				<string>072C7551-57C4-4010-82AA-A4DCF3D6D529</string>
+				<string>811CD085-B20A-45A7-8A18-4A3F08A87CA2</string>
 				<key>modifiers</key>
 				<integer>0</integer>
 				<key>modifiersubtext</key>
@@ -387,6 +412,59 @@
 			<key>version</key>
 			<integer>2</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:open}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>sns-update</string>
+						<key>outputlabel</key>
+						<string>Update Scratch'n'Stick</string>
+						<key>uid</key>
+						<string>DD7FABD9-8188-414E-9098-9E66FC0A3925</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>Tasks</string>
+				<key>hideelse</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>811CD085-B20A-45A7-8A18-4A3F08A87CA2</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>browser</key>
+				<string></string>
+				<key>skipqueryencode</key>
+				<false/>
+				<key>skipvarencode</key>
+				<false/>
+				<key>spaces</key>
+				<string></string>
+				<key>url</key>
+				<string>https://github.com/CarlosNZ/alfred-workflows/tree/main/release/scratch-n-stick#readme</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.openurl</string>
+			<key>uid</key>
+			<string>92F09572-8F54-47A4-A514-9826F74D3F9D</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string></string>
@@ -405,6 +483,20 @@
 			<real>470</real>
 			<key>ypos</key>
 			<real>150</real>
+		</dict>
+		<key>811CD085-B20A-45A7-8A18-4A3F08A87CA2</key>
+		<dict>
+			<key>xpos</key>
+			<integer>250</integer>
+			<key>ypos</key>
+			<integer>510</integer>
+		</dict>
+		<key>92F09572-8F54-47A4-A514-9826F74D3F9D</key>
+		<dict>
+			<key>xpos</key>
+			<integer>470</integer>
+			<key>ypos</key>
+			<integer>510</integer>
 		</dict>
 		<key>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</key>
 		<dict>

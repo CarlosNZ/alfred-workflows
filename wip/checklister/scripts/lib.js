@@ -57,18 +57,45 @@ function cantStickReason(folder, variable = workflowVariable) {
 
 // The paths besides the notes folder `folder` whose modification times show a
 // change to which notes folder is used, to whether Scratch'n'Stick can stick
-// its notes, to the checklist marks, or to the lists' badges: state.json,
-// Alfred's workflows folder (Scratch'n'Stick installed or removed),
-// Scratch'n'Stick's prefs.plist, its sidecars' folder and its result icons'
-// folder (see "Badges from Scratch'n'Stick" in DESIGN.md).
+// its notes, to the checklist marks, to the lists' badges, or to whether
+// Scratch'n'Stick needs updating: state.json, Alfred's workflows folder
+// (Scratch'n'Stick installed or removed), Scratch'n'Stick's prefs.plist, its
+// sidecars' folder, its result icons' folder (see "Badges from
+// Scratch'n'Stick" in DESIGN.md) and its info.plist, which an update
+// rewrites.
 function checklistInputPaths(folder, variable = workflowVariable) {
   const paths = [checklistStatePath(variable)];
   const preferences = variable("alfred_preferences");
   if (!preferences) return paths;
   paths.push(`${expandPath(preferences)}/workflows`);
   const sns = snsWorkflowFolder(variable);
-  if (sns) paths.push(`${sns}/prefs.plist`, `${folder}/${SNS_META_FOLDER}`, snsResultIconsFolder(variable));
+  if (sns) paths.push(`${sns}/prefs.plist`, `${folder}/${SNS_META_FOLDER}`, snsResultIconsFolder(variable), `${sns}/info.plist`);
   return paths;
+}
+
+// The first Scratch'n'Stick version whose windows handle a change made here
+// (see "SnS versions" in DESIGN.md).
+const SNS_MIN_VERSION = "1.1.0";
+
+// The installed Scratch'n'Stick's { version, icon } when it's older than
+// SNS_MIN_VERSION, or null, also when it isn't installed.
+function snsUpdateNeeded(variable = workflowVariable) {
+  const sns = snsWorkflowFolder(variable);
+  if (!sns) return null;
+  const version = workflowPlistValue(sns, "version");
+  if (typeof version !== "string" || !isOlderVersion(version, SNS_MIN_VERSION)) return null;
+  return { version, icon: `${sns}/icon.png` };
+}
+
+// Whether `version` (1.2, 1.2.3 or 1.2.3-beta.1) is older than `minimum`, by
+// its numbers alone, so a pre-release of the minimum counts as the minimum.
+function isOlderVersion(version, minimum) {
+  const numbers = (v) => String(v).split(/[-+]/)[0].split(".").map((n) => parseInt(n, 10) || 0);
+  const [a, b] = [numbers(version), numbers(minimum)];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+  }
+  return false;
 }
 
 function existingFolder(folder) {
@@ -112,9 +139,14 @@ function snsWorkflowFolder(variable = workflowVariable) {
 }
 
 function workflowBundleId(folder) {
+  return workflowPlistValue(folder, "bundleid");
+}
+
+// A top-level value in a workflow's info.plist, or null.
+function workflowPlistValue(folder, key) {
   const plist = $.NSDictionary.dictionaryWithContentsOfFile(`${folder}/info.plist`);
-  const id = plist.isNil() ? plist : plist.objectForKey("bundleid");
-  return id.isNil() ? null : ObjC.unwrap(id);
+  const value = plist.isNil() ? plist : plist.objectForKey(key);
+  return value.isNil() ? null : ObjC.unwrap(value);
 }
 
 function checklistCacheFolder(variable = workflowVariable) {

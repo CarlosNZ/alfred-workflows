@@ -12,9 +12,15 @@
 // list" in DESIGN.md). ⌘↩ passes its ID as the `arg`
 // for Scratch'n'Stick's `stick` trigger, unless `cantStick` says why it can't
 // (cantStickReason). ⌥↩ marks it as not a checklist, with mark.js's `arg`.
-function listResults(lists, cantStick) {
-  if (!lists.length) return [noChecklistsResult()];
-  return lists.map((list) => ({
+// With `snsUpdate` (snsUpdateNeeded), the update row comes first.
+function listResults(lists, cantStick, snsUpdate = null) {
+  const rows = lists.length ? lists.map((list) => listResult(list, cantStick)) : [noChecklistsResult()];
+  if (snsUpdate) rows.unshift(snsUpdateResult(snsUpdate));
+  return rows;
+}
+
+function listResult(list, cantStick) {
+  return {
     uid: list.id,
     title: list.title,
     subtitle: list.total ? `${list.done} of ${list.total} done` : "No items",
@@ -25,7 +31,23 @@ function listResults(lists, cantStick) {
       alt: { subtitle: "Not a checklist: stop listing this note", arg: `off ${list.id}` },
     },
     icon: { path: list.icon || "icons/list.png" },
-  }));
+  };
+}
+
+// The row saying the installed Scratch'n'Stick ({ version, icon }) needs
+// updating (see "SnS versions" in DESIGN.md). Its variable `open` sends ↩
+// through the Conditional after `checklists` to Scratch'n'Stick's download
+// page, rather than on to `tasks`. No `uid`, so the selection doesn't follow
+// it.
+function snsUpdateResult(update) {
+  return {
+    title: "Scratch'n'Stick needs updating",
+    subtitle: `Version ${update.version}'s sticky notes can save over changes made here. ↩ Get the latest`,
+    arg: "",
+    variables: { open: "sns-update" },
+    mods: { cmd: { valid: false }, alt: { valid: false } },
+    icon: { path: update.icon },
+  };
 }
 
 function noChecklistsResult() {
