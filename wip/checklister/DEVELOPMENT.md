@@ -29,6 +29,7 @@ The workflow is **Checklister**, bundle ID `net.smithnz.carl.checklister`. Keywo
 | Script Filter `{var:keyword_lists}` | `filter.sh lists` | ↩: a Conditional on `open`, which sends the SnS update row to an Open URL and everything else on to `tasks`. ⌘↩: Call External Trigger, SnS's `stick`. ⌥↩ (`vitoclose`): `mark.js`, connected back to `checklists`. |
 | Script Filter `{var:keyword_tasks}` | `filter.sh tasks "$1"` | ↩ (`vitoclose`): `action.js enter`, then a Conditional on `added`, connected back to `tasks`. ⌥↩ (`vitoclose`): `action.js delete`. |
 | External Trigger `mark` | `mark.js` | Nothing: SnS's actions menu calls it. |
+| Hotkeys, one for each keyword | the keyword's Script Filter | Left unassigned, for people to set. |
 
 The Script Filters are inline zsh (`type` 5), as an external script file can't be given the mode. Why the connections are set not to close, and how `tasks` keeps its list and its order, is in [Keeping Alfred open](dev/docs/rerun.md).
 

@@ -22,4 +22,4 @@ Esc can't, as Alfred closes the window on Esc without telling the workflow, and 
 - **Editing an item's text**: a stacked Alfred UI text input filled with the text, or `autocomplete` putting the text in the query, with an Update row.
 - **Reordering**: Alfred results can't be dragged; at most a "Move to top".
 - **Pushing changes to windows**: Alfred UI has no way for anything outside a window to send it an action. A request to Alfred's developer for one (say, an AppleScript command or External Trigger output that sends actions to the open UI with a given bundle path) would let a sticky note update the moment Checklister changes it; it's not yet in the repo's [Alfred requests](../../../../Alfred%20requests.md).
-- **More ways in**: an "Add to checklist" Universal Action on selected text, and a hotkey for `tasks`.
+- **More ways in**: an "Add to checklist" Universal Action on selected text.

@@ -29,6 +29,32 @@
 				<true/>
 			</dict>
 		</array>
+		<key>4C1D7A2E-5B3F-4E8A-9C6D-1F2A3B4C5D01</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>4C1D7A2E-5B3F-4E8A-9C6D-1F2A3B4C5D02</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>072C7551-57C4-4010-82AA-A4DCF3D6D529</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>811CD085-B20A-45A7-8A18-4A3F08A87CA2</key>
 		<array>
 			<dict>
@@ -156,6 +182,57 @@
 			<key>config</key>
 			<dict>
 				<key>alfredfiltersresults</key>
+				<false/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>0</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>{var:keyword_tasks}</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Loading tasks...</string>
+				<key>script</key>
+				<string>exec ./scripts/filter.sh tasks "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>skipuniversalaction</key>
+				<true/>
+				<key>subtext</key>
+				<string>The tasks in your most recently edited checklist</string>
+				<key>title</key>
+				<string>Tasks</string>
+				<key>type</key>
+				<integer>5</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>072C7551-57C4-4010-82AA-A4DCF3D6D529</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
 				<true/>
 				<key>alfredfiltersresultsmatchmode</key>
 				<integer>2</integer>
@@ -238,53 +315,33 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>alfredfiltersresults</key>
+				<key>action</key>
+				<integer>0</integer>
+				<key>argument</key>
+				<integer>0</integer>
+				<key>focusedappvariable</key>
 				<false/>
-				<key>alfredfiltersresultsmatchmode</key>
-				<integer>0</integer>
-				<key>argumenttreatemptyqueryasnil</key>
-				<false/>
-				<key>argumenttrimmode</key>
-				<integer>0</integer>
-				<key>argumenttype</key>
-				<integer>1</integer>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>keyword</key>
-				<string>{var:keyword_tasks}</string>
-				<key>queuedelaycustom</key>
-				<integer>3</integer>
-				<key>queuedelayimmediatelyinitially</key>
-				<true/>
-				<key>queuedelaymode</key>
-				<integer>0</integer>
-				<key>queuemode</key>
-				<integer>2</integer>
-				<key>runningsubtext</key>
-				<string>Loading tasks...</string>
-				<key>script</key>
-				<string>exec ./scripts/filter.sh tasks "$1"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
+				<key>focusedappvariablename</key>
 				<string></string>
-				<key>skipuniversalaction</key>
-				<true/>
-				<key>subtext</key>
-				<string>The tasks in your most recently edited checklist</string>
-				<key>title</key>
-				<string>Tasks</string>
-				<key>type</key>
-				<integer>5</integer>
-				<key>withspace</key>
-				<true/>
+				<key>hotkey</key>
+				<integer>8</integer>
+				<key>hotmod</key>
+				<integer>393216</integer>
+				<key>hotstring</key>
+				<string>C</string>
+				<key>leftcursor</key>
+				<false/>
+				<key>modsmode</key>
+				<integer>0</integer>
+				<key>relatedAppsMode</key>
+				<integer>0</integer>
 			</dict>
 			<key>type</key>
-			<string>alfred.workflow.input.scriptfilter</string>
+			<string>alfred.workflow.trigger.hotkey</string>
 			<key>uid</key>
-			<string>072C7551-57C4-4010-82AA-A4DCF3D6D529</string>
+			<string>4C1D7A2E-5B3F-4E8A-9C6D-1F2A3B4C5D01</string>
 			<key>version</key>
-			<integer>3</integer>
+			<integer>2</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -358,6 +415,35 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>action</key>
+				<integer>0</integer>
+				<key>argument</key>
+				<integer>0</integer>
+				<key>focusedappvariable</key>
+				<false/>
+				<key>focusedappvariablename</key>
+				<string></string>
+				<key>hotkey</key>
+				<integer>0</integer>
+				<key>hotmod</key>
+				<integer>0</integer>
+				<key>leftcursor</key>
+				<false/>
+				<key>modsmode</key>
+				<integer>0</integer>
+				<key>relatedAppsMode</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.hotkey</string>
+			<key>uid</key>
+			<string>4C1D7A2E-5B3F-4E8A-9C6D-1F2A3B4C5D02</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>externaltriggerid</key>
 				<string>stick</string>
 				<key>passinputasargument</key>
@@ -371,6 +457,21 @@
 			<string>alfred.workflow.output.callexternaltrigger</string>
 			<key>uid</key>
 			<string>F5DA30B0-E9F4-4A1E-89C3-F86F6D37AD17</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>mark</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.external</string>
+			<key>uid</key>
+			<string>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -400,15 +501,21 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>availableviaurlhandler</key>
+				<key>browser</key>
+				<string></string>
+				<key>skipqueryencode</key>
 				<false/>
-				<key>triggerid</key>
-				<string>mark</string>
+				<key>skipvarencode</key>
+				<false/>
+				<key>spaces</key>
+				<string></string>
+				<key>url</key>
+				<string>https://github.com/CarlosNZ/alfred-workflows/tree/main/release/scratch-n-stick#readme</string>
 			</dict>
 			<key>type</key>
-			<string>alfred.workflow.trigger.external</string>
+			<string>alfred.workflow.action.openurl</string>
 			<key>uid</key>
-			<string>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</string>
+			<string>92F09572-8F54-47A4-A514-9826F74D3F9D</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -444,27 +551,6 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>browser</key>
-				<string></string>
-				<key>skipqueryencode</key>
-				<false/>
-				<key>skipvarencode</key>
-				<false/>
-				<key>spaces</key>
-				<string></string>
-				<key>url</key>
-				<string>https://github.com/CarlosNZ/alfred-workflows/tree/main/release/scratch-n-stick#readme</string>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.action.openurl</string>
-			<key>uid</key>
-			<string>92F09572-8F54-47A4-A514-9826F74D3F9D</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
 	</array>
 	<key>readme</key>
 	<string></string>
@@ -473,79 +559,97 @@
 		<key>072C7551-57C4-4010-82AA-A4DCF3D6D529</key>
 		<dict>
 			<key>xpos</key>
-			<real>250</real>
+			<real>420</real>
 			<key>ypos</key>
-			<real>30</real>
+			<real>55</real>
 		</dict>
 		<key>17273DF6-E85C-42A8-B963-B64A0F121B46</key>
 		<dict>
 			<key>xpos</key>
-			<real>470</real>
+			<real>640</real>
 			<key>ypos</key>
-			<real>150</real>
+			<real>175</real>
+		</dict>
+		<key>4C1D7A2E-5B3F-4E8A-9C6D-1F2A3B4C5D01</key>
+		<dict>
+			<key>note</key>
+			<string>Optional: set a hotkey to show your checklists</string>
+			<key>xpos</key>
+			<real>35</real>
+			<key>ypos</key>
+			<real>55</real>
+		</dict>
+		<key>4C1D7A2E-5B3F-4E8A-9C6D-1F2A3B4C5D02</key>
+		<dict>
+			<key>note</key>
+			<string>Optional: set a hotkey to show the tasks of your latest checklist</string>
+			<key>xpos</key>
+			<real>35</real>
+			<key>ypos</key>
+			<real>205</real>
 		</dict>
 		<key>811CD085-B20A-45A7-8A18-4A3F08A87CA2</key>
 		<dict>
 			<key>xpos</key>
-			<real>250</real>
+			<real>420</real>
 			<key>ypos</key>
-			<real>510</real>
+			<real>535</real>
 		</dict>
 		<key>92F09572-8F54-47A4-A514-9826F74D3F9D</key>
 		<dict>
 			<key>xpos</key>
-			<real>470</real>
+			<real>640</real>
 			<key>ypos</key>
-			<real>510</real>
+			<real>535</real>
 		</dict>
 		<key>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</key>
 		<dict>
 			<key>xpos</key>
-			<real>690</real>
+			<real>860</real>
 			<key>ypos</key>
-			<real>30</real>
+			<real>55</real>
 		</dict>
 		<key>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</key>
 		<dict>
 			<key>xpos</key>
-			<real>30</real>
+			<real>200</real>
 			<key>ypos</key>
-			<real>390</real>
+			<real>415</real>
 		</dict>
 		<key>BB094F12-B408-49DF-BC0C-1B8FD8C10070</key>
 		<dict>
 			<key>xpos</key>
-			<real>250</real>
+			<real>420</real>
 			<key>ypos</key>
-			<real>150</real>
+			<real>175</real>
 		</dict>
 		<key>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</key>
 		<dict>
 			<key>xpos</key>
-			<real>30</real>
+			<real>200</real>
 			<key>ypos</key>
-			<real>30</real>
+			<real>55</real>
 		</dict>
 		<key>F2AD542D-8D42-4C22-80FB-FDC414A8100E</key>
 		<dict>
 			<key>xpos</key>
-			<real>470</real>
+			<real>640</real>
 			<key>ypos</key>
-			<real>30</real>
+			<real>55</real>
 		</dict>
 		<key>F5DA30B0-E9F4-4A1E-89C3-F86F6D37AD17</key>
 		<dict>
 			<key>xpos</key>
-			<real>250</real>
+			<real>420</real>
 			<key>ypos</key>
-			<real>270</real>
+			<real>295</real>
 		</dict>
 		<key>F6DF807E-983D-474A-833D-935C1837BE94</key>
 		<dict>
 			<key>xpos</key>
-			<real>250</real>
+			<real>420</real>
 			<key>ypos</key>
-			<real>390</real>
+			<real>415</real>
 		</dict>
 	</dict>
 	<key>userconfigurationconfig</key>
