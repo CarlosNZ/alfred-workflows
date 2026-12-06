@@ -59,7 +59,7 @@ function noChecklistsResult() {
     title: "No checklists yet",
     subtitle: "A note with a task box (- [ ] …) is a checklist",
     valid: false,
-    icon: { path: "icons/list.png" },
+    icon: { path: "icons/no-lists.png" },
   };
 }
 
@@ -131,7 +131,7 @@ function doneItemsResults(list) {
       subtitle: `${done} done items`,
       arg: JSON.stringify({ list: list.id, untick: true }),
       mods: { alt: { valid: false } },
-      icon: { path: "icons/open.png" },
+      icon: { path: "icons/untick.png" },
     });
   }
   if (cleared > 1) {
@@ -141,7 +141,7 @@ function doneItemsResults(list) {
       subtitle: kept ? `Keeps ${kept} with open items under ${kept === 1 ? "it" : "them"}` : `Deletes them from ${list.title}`,
       arg: JSON.stringify({ list: list.id, clear: true }),
       mods: { alt: { valid: false } },
-      icon: { path: "icons/done.png" },
+      icon: { path: "icons/clear.png" },
     });
   }
   return rows;

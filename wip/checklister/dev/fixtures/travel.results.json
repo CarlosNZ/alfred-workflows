@@ -25,8 +25,8 @@
 {"uid":"14il1gi","title":"Book flights","subtitle":"Trip","arg":"{\"list\":\"travel\",\"uid\":\"14il1gi\",\"text\":\"Book flights\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"14il1gi\",\"text\":\"Book flights\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"1ukkfrl","title":"Shop","subtitle":"","arg":"{\"list\":\"travel\",\"uid\":\"1ukkfrl\",\"text\":\"Shop\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 1 nested item","arg":"{\"list\":\"travel\",\"uid\":\"1ukkfrl\",\"text\":\"Shop\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"1te4qba","title":"Pack Remember the adaptor","subtitle":"Trip","arg":"{\"list\":\"travel\",\"uid\":\"1te4qba\",\"text\":\"Pack Remember the adaptor\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"travel\",\"uid\":\"1te4qba\",\"text\":\"Pack Remember the adaptor\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
-{"title":"Untick all","subtitle":"2 done items","arg":"{\"list\":\"travel\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 2 done items","subtitle":"Deletes them from Travel","arg":"{\"list\":\"travel\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"2 done items","arg":"{\"list\":\"travel\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 2 done items","subtitle":"Deletes them from Travel","arg":"{\"list\":\"travel\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"tick":"Pack Remember the adaptor","add":"Passport","query":"p"}, "order": "done:1te4qba", "items": [
 {"uid":"1jkd6v6","title":"Trip","subtitle":"","arg":"{\"list\":\"travel\",\"uid\":\"1jkd6v6\",\"text\":\"Trip\",\"done\":false}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"travel\",\"uid\":\"1jkd6v6\",\"text\":\"Trip\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},

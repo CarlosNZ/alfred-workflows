@@ -58,6 +58,7 @@ function tasksOutput(folder, query) {
       title: "This checklist has gone",
       subtitle: `Type "${workflowVariable("keyword_lists")}" to choose another`,
       valid: false,
+      icon: ERROR_ICON,
     };
     return { variables: { list: id }, items: [id ? gone : noChecklistsResult()] };
   }
@@ -73,9 +74,11 @@ function checklistsIn(folder) {
   return lists;
 }
 
+const ERROR_ICON = { path: "icons/error.png" };
+
 function errorResult(error) {
-  if (error.missingFolder) return { title: "Missing notes folder", subtitle: error.missingFolder, valid: false };
-  return { title: "Checklister can't read your notes", subtitle: error.message, valid: false };
+  if (error.missingFolder) return { title: "Missing notes folder", subtitle: error.missingFolder, valid: false, icon: ERROR_ICON };
+  return { title: "Checklister can't read your notes", subtitle: error.message, valid: false, icon: ERROR_ICON };
 }
 
 // Runs a script from this script's own folder, wherever it's run from (JXA

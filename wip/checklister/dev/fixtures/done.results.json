@@ -10,8 +10,8 @@
 {"uid":"1gluqau","title":"Paste","subtitle":"Toothbrush","arg":"{\"list\":\"done\",\"uid\":\"1gluqau\",\"text\":\"Paste\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"done\",\"uid\":\"1gluqau\",\"text\":\"Paste\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"2za1i9","title":"Charger","subtitle":"","arg":"{\"list\":\"done\",\"uid\":\"2za1i9\",\"text\":\"Charger\",\"done\":true}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"done\",\"uid\":\"2za1i9\",\"text\":\"Charger\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"e5jefq","title":"Cable","subtitle":"Charger","arg":"{\"list\":\"done\",\"uid\":\"e5jefq\",\"text\":\"Cable\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"done\",\"uid\":\"e5jefq\",\"text\":\"Cable\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
-{"title":"Untick all","subtitle":"7 done items","arg":"{\"list\":\"done\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 6 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"done\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"7 done items","arg":"{\"list\":\"done\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 6 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"done\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": "pass", "order": "done:1qmmee3,sntslf,1rcioc4,137vjwu,1gluqau,2za1i9,e5jefq", "items": [
 {"uid":"1qmmee3","title":"Passport","subtitle":"","arg":"{\"list\":\"done\",\"uid\":\"1qmmee3\",\"text\":\"Passport\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"done\",\"uid\":\"1qmmee3\",\"text\":\"Passport\",\"done\":true}"}},"icon":{"path":"icons/done.png"}}
@@ -27,8 +27,8 @@
 {"uid":"1gluqau","title":"Paste","subtitle":"Toothbrush","arg":"{\"list\":\"done\",\"uid\":\"1gluqau\",\"text\":\"Paste\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"done\",\"uid\":\"1gluqau\",\"text\":\"Paste\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"2za1i9","title":"Charger","subtitle":"","arg":"{\"list\":\"done\",\"uid\":\"2za1i9\",\"text\":\"Charger\",\"done\":true}","mods":{"alt":{"subtitle":"Delete, with 2 nested items","arg":"{\"list\":\"done\",\"uid\":\"2za1i9\",\"text\":\"Charger\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"e5jefq","title":"Cable","subtitle":"Charger","arg":"{\"list\":\"done\",\"uid\":\"e5jefq\",\"text\":\"Cable\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"done\",\"uid\":\"e5jefq\",\"text\":\"Cable\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
-{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"done\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"done\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"done\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"done\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"clear":true}, "order": "done:1qmmee3,sntslf,1rcioc4,137vjwu,1gluqau,2za1i9,e5jefq", "items": [
 {"uid":"1soq48w","title":"Hat","subtitle":"Clothes","arg":"{\"list\":\"done\",\"uid\":\"1soq48w\",\"text\":\"Hat\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"done\",\"uid\":\"1soq48w\",\"text\":\"Hat\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},

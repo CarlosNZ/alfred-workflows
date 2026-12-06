@@ -15,8 +15,8 @@
 {"uid":"4bpzar","title":"Measure","subtitle":"Shed › Shelves","arg":"{\"list\":\"orders\",\"uid\":\"4bpzar\",\"text\":\"Measure\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"4bpzar\",\"text\":\"Measure\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"1lt8nd3","title":"Rawlplugs","subtitle":"Shed › Brackets","arg":"{\"list\":\"orders\",\"uid\":\"1lt8nd3\",\"text\":\"Rawlplugs\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1lt8nd3\",\"text\":\"Rawlplugs\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"15hhcvk","title":"Weed","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
-{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"done_order":"section"}, "order": "done:1nsd091,142fe8a,1ots3b8,qn84ie,1lgff3z,4bpzar,1lt8nd3,15hhcvk", "items": [
 {"uid":"1chj3pa","title":"Mow","subtitle":"","arg":"{\"list\":\"orders\",\"uid\":\"1chj3pa\",\"text\":\"Mow\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1chj3pa\",\"text\":\"Mow\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
@@ -34,8 +34,8 @@
 {"uid":"1lgff3z","title":"› Sharpen","subtitle":"Shed","arg":"{\"list\":\"orders\",\"uid\":\"1lgff3z\",\"text\":\"Sharpen\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1lgff3z\",\"text\":\"Sharpen\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"1j47r22","title":"Mulch","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"15hhcvk","title":"Weed","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
-{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"done_order":"document"}, "order": "done:1nsd091,142fe8a,1ots3b8,qn84ie,1lgff3z,4bpzar,1lt8nd3,15hhcvk", "items": [
 {"uid":"1nsd091","title":"Order seeds","subtitle":"","arg":"{\"list\":\"orders\",\"uid\":\"1nsd091\",\"text\":\"Order seeds\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1nsd091\",\"text\":\"Order seeds\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
@@ -53,8 +53,8 @@
 {"uid":"1lt8nd3","title":"› Rawlplugs","subtitle":"Shed › Brackets","arg":"{\"list\":\"orders\",\"uid\":\"1lt8nd3\",\"text\":\"Rawlplugs\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1lt8nd3\",\"text\":\"Rawlplugs\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"15hhcvk","title":"Weed","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"1j47r22","title":"Mulch","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
-{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"8 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 7 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"done_order":"section","query":"screws"}, "order": "done:1nsd091,142fe8a,1ots3b8,qn84ie,1lgff3z,4bpzar,1lt8nd3,15hhcvk", "items": [
 {"uid":"1e4gktx","title":"Screws","subtitle":"Shed › Brackets","arg":"{\"list\":\"orders\",\"uid\":\"1e4gktx\",\"text\":\"Screws\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1e4gktx\",\"text\":\"Screws\",\"done\":false}"}},"icon":{"path":"icons/open.png"}}
@@ -76,8 +76,8 @@
 {"uid":"4bpzar","title":"Measure","subtitle":"Shed › Shelves","arg":"{\"list\":\"orders\",\"uid\":\"4bpzar\",\"text\":\"Measure\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"4bpzar\",\"text\":\"Measure\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"1lt8nd3","title":"Rawlplugs","subtitle":"Shed › Brackets","arg":"{\"list\":\"orders\",\"uid\":\"1lt8nd3\",\"text\":\"Rawlplugs\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1lt8nd3\",\"text\":\"Rawlplugs\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"15hhcvk","title":"Weed","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
-{"title":"Untick all","subtitle":"9 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 8 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"9 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 8 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"done_order":"section","tick":"Sweep","add":"Compost"}, "order": "done:1nsd091,142fe8a,1ots3b8,qn84ie,1lgff3z,4bpzar,1lt8nd3,15hhcvk", "items": [
 {"uid":"1chj3pa","title":"Mow","subtitle":"","arg":"{\"list\":\"orders\",\"uid\":\"1chj3pa\",\"text\":\"Mow\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1chj3pa\",\"text\":\"Mow\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
@@ -96,8 +96,8 @@
 {"uid":"1j47r22","title":"Mulch","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"nn104g","title":"Compost","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"nn104g\",\"text\":\"Compost\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"nn104g\",\"text\":\"Compost\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"15hhcvk","title":"Weed","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
-{"title":"Untick all","subtitle":"9 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 8 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"9 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 8 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"done_order":"document","tick":"Sweep","add":"Compost"}, "order": "done:1nsd091,142fe8a,1ots3b8,qn84ie,1lgff3z,4bpzar,1lt8nd3,15hhcvk", "items": [
 {"uid":"1nsd091","title":"Order seeds","subtitle":"","arg":"{\"list\":\"orders\",\"uid\":\"1nsd091\",\"text\":\"Order seeds\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1nsd091\",\"text\":\"Order seeds\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
@@ -116,8 +116,8 @@
 {"uid":"15hhcvk","title":"Weed","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"15hhcvk\",\"text\":\"Weed\",\"done\":true}"}},"icon":{"path":"icons/done.png"}},
 {"uid":"1j47r22","title":"Mulch","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1j47r22\",\"text\":\"Mulch\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
 {"uid":"nn104g","title":"Compost","subtitle":"Beds","arg":"{\"list\":\"orders\",\"uid\":\"nn104g\",\"text\":\"Compost\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"nn104g\",\"text\":\"Compost\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
-{"title":"Untick all","subtitle":"9 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/open.png"}},
-{"title":"Clear 8 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/done.png"}}
+{"title":"Untick all","subtitle":"9 done items","arg":"{\"list\":\"orders\",\"untick\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/untick.png"}},
+{"title":"Clear 8 done items","subtitle":"Keeps 1 with open items under it","arg":"{\"list\":\"orders\",\"clear\":true}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/clear.png"}}
 ]},
 {"case": {"done_order":"section","untick":true}, "order": "done:1nsd091,142fe8a,1ots3b8,qn84ie,1lgff3z,4bpzar,1lt8nd3,15hhcvk", "items": [
 {"uid":"1chj3pa","title":"Mow","subtitle":"","arg":"{\"list\":\"orders\",\"uid\":\"1chj3pa\",\"text\":\"Mow\",\"done\":false}","mods":{"alt":{"subtitle":"Delete","arg":"{\"list\":\"orders\",\"uid\":\"1chj3pa\",\"text\":\"Mow\",\"done\":false}"}},"icon":{"path":"icons/open.png"}},
