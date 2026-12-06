@@ -12,7 +12,7 @@
 #   tasks after a change   filter.sh tasks, after the note's time changes
 #
 # The cached runs are what Alfred gets; the filter.js ones are what it would
-# get with no cache. See "The rerun cache" in DESIGN.md.
+# get with no cache. See "The rerun cache" in dev/docs/rerun.md.
 
 emulate -L zsh
 zmodload zsh/datetime zsh/mathfunc

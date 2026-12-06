@@ -2,7 +2,7 @@
 // saving a note, and state.json. Loaded with loadLib beside the shared
 // note-files.js, text-rules.js, note-tasks.js and note-saving.js, so only function declarations at the top
 // level are seen by other files, and no regular expression lookbehind (macOS
-// 12's JavaScriptCore can't parse it). See "Structure" in DESIGN.md.
+// 12's JavaScriptCore can't parse it). See "Scripts" in DEVELOPMENT.md.
 
 ObjC.import("Foundation");
 
@@ -21,7 +21,7 @@ function expandPath(path) {
 // ---------------------------------------------------------------------------
 // The notes folder
 //
-// See "Finding the notes folder" in DESIGN.md.
+// See "Finding the notes folder" in dev/docs/scratch-n-stick.md.
 
 // The notes folder: Checklister's notes_folder setting, else Scratch'n'Stick's
 // notes folder if it's installed, else notes/ in Checklister's data folder. A
@@ -61,7 +61,7 @@ function cantStickReason(folder, variable = workflowVariable) {
 // Scratch'n'Stick needs updating: state.json, Alfred's workflows folder
 // (Scratch'n'Stick installed or removed), Scratch'n'Stick's prefs.plist, its
 // sidecars' folder, its result icons' folder (see "Badges from
-// Scratch'n'Stick" in DESIGN.md) and its info.plist, which an update
+// Scratch'n'Stick" in dev/docs/icons.md) and its info.plist, which an update
 // rewrites.
 function checklistInputPaths(folder, variable = workflowVariable) {
   const paths = [checklistStatePath(variable)];
@@ -74,7 +74,7 @@ function checklistInputPaths(folder, variable = workflowVariable) {
 }
 
 // The first Scratch'n'Stick version whose windows handle a change made here
-// (see "SnS versions" in DESIGN.md).
+// (see "Scratch'n'Stick versions" in dev/docs/scratch-n-stick.md).
 const SNS_MIN_VERSION = "1.1.0";
 
 // The installed Scratch'n'Stick's { version, icon } when it's older than
@@ -162,7 +162,7 @@ function checklistCacheFolder(variable = workflowVariable) {
 //
 // A list shows its note's badge from Scratch'n'Stick's results, taken from
 // the icons Scratch'n'Stick has drawn into its cache, or else the list icon
-// in the note's colour. See "Badges from Scratch'n'Stick" in DESIGN.md.
+// in the note's colour. See "Badges from Scratch'n'Stick" in dev/docs/icons.md.
 
 const SNS_META_FOLDER = ".scratchnstick";
 const SNS_PALETTE_SLOTS = 6;
@@ -291,7 +291,7 @@ function colouredListIconFile(colour, variable = workflowVariable) {
 
 // The checklists in `folder`, most recently edited first: the notes marked as
 // checklists in `state`, and any other note with a task box, which is one
-// from now on (see "Which notes are checklists" in DESIGN.md). Notes marked as
+// from now on (see "Which notes are checklists" in dev/docs/results.md). Notes marked as
 // not checklists are skipped. Returns { lists, unmarked }, `unmarked` being
 // the IDs of the lists with no mark yet, for setChecklistMarks to mark.
 function readChecklists(folder, state, md) {
@@ -380,8 +380,8 @@ function workflowCacheFolder(bundleId, variable = workflowVariable) {
 //
 // Checklister's own record in its data folder: `checklists`, by note ID, true
 // for a note marked as a checklist and false for one marked as not.
-// Scratch'n'Stick reads it, so its format is an interface (see "What SnS
-// relies on in Checklister" in DESIGN.md). Only Checklister writes it, whole
+// Scratch'n'Stick reads it, so its format is an interface (see "Other
+// workflows" in DEVELOPMENT.md). Only Checklister writes it, whole
 // and atomically, and only through setChecklistMarks.
 
 // Marks each note in `ids` as a checklist (`isChecklist` true) or as not one.

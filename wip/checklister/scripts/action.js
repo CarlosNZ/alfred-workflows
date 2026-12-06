@@ -17,7 +17,7 @@
 //
 // It prints Alfred's output with the variable `added`, "1" after an add and
 // empty otherwise, which sends `tasks` round again with an empty query (see
-// "Keeping Alfred open after ↩" in DESIGN.md).
+// "Keeping Alfred open after ↩" in dev/docs/rerun.md).
 
 ObjC.import("Foundation");
 

@@ -11,11 +11,11 @@
 //
 // Prints two lines: the paths the results depend on, tab-separated, the notes
 // folder first (none when there's an error), for filter.sh's cache (see "The
-// rerun cache" in DESIGN.md); then the Script Filter JSON.
+// rerun cache" in dev/docs/rerun.md); then the Script Filter JSON.
 //
 // `tasks` returns `list` and `order` as its own variables, which Alfred gives
-// back on each run while its results are showing (see "What Alfred does on a
-// rerun" in DESIGN.md), and reruns, so a change from action.js shows.
+// back on each run while its results are showing (see "Keeping the list and
+// the order" in dev/docs/rerun.md), and reruns, so a change from action.js shows.
 
 ObjC.import("Foundation");
 

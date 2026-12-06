@@ -116,7 +116,7 @@ function loadLib(argv, relativePath) {
 
 ### Other workflows
 
-[Checklister](../../wip/checklister/DESIGN.md) ticks, adds and deletes task items in SnS's notes from Alfred's results, so these parts of SnS are an interface to it. A change to any of them needs a matching change in Checklister, and the copies of Checklister people have installed still expect the old behaviour. Moving one into the repo's shared scripts keeps the two workflows' code the same, but not the installed copies, so it stays on this list.
+[Checklister](../../wip/checklister/DEVELOPMENT.md) ticks, adds and deletes task items in SnS's notes from Alfred's results, so these parts of SnS are an interface to it. A change to any of them needs a matching change in Checklister, and the copies of Checklister people have installed still expect the old behaviour. Moving one into the repo's shared scripts keeps the two workflows' code the same, but not the installed copies, so it stays on this list.
 
 - The bundle ID, `net.smithnz.carl.scratchnstick`, by which Checklister finds SnS's workflow, data and cache folders.
 - The `notes_folder` setting in `prefs.plist`, which may start with `~` for the home folder, and the default notes folder when it's blank (see [The notes folder](dev/docs/storage.md#the-notes-folder)).
@@ -127,7 +127,7 @@ function loadLib(argv, relativePath) {
 - The `stick` External Trigger, whose argument is a note ID (see [The routes](dev/docs/windows.md#the-routes)).
 - The `version` in `info.plist`, which Checklister compares with the first SnS version it works with, and `icon.png`, which its row saying SnS needs updating shows.
 
-In turn, SnS relies on these parts of Checklister, which its design notes list under [What SnS relies on in Checklister](../../wip/checklister/DESIGN.md#what-sns-relies-on-in-checklister):
+In turn, SnS relies on these parts of Checklister, which its developer notes list under [Other workflows](../../wip/checklister/DEVELOPMENT.md#other-workflows):
 
 - Its bundle ID, `net.smithnz.carl.checklister` (`CHECKLISTER_BUNDLE_ID`), in a workflow's `info.plist` in Alfred's preferences, with the `disabled` key Alfred sets there. While it's installed, enabled or not, sticky windows get a pulse, which notices Checklister's saves because they replace the file, changing its inode (see [Changes made elsewhere](dev/docs/windows.md#changes-made-elsewhere)).
 - While it's installed and enabled, the actions menu offers Mark as Checklist or Not a Checklist (see [The actions menu](dev/docs/window-ui.md#the-actions-menu)). Checklister owns the marks: the menu reads them from `state.json` in its data folder (`checklists`, by note ID, `true` or `false`; a note with no mark is a checklist once it has a task box), and sets one through its `mark` External Trigger, with the argument `on <id>` or `off <id>`.

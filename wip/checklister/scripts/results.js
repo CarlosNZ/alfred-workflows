@@ -7,9 +7,9 @@
 // The `checklists` results for `lists` ({ id, title, total, done, icon }, in
 // the order to show them; `icon` is a path, or null for the list icon), all of
 // them: Alfred filters them by the query (see "Filtering the lists" in
-// DESIGN.md). ↩ on a list passes its ID to `tasks` as the variable `list`,
+// dev/docs/results.md). ↩ on a list passes its ID to `tasks` as the variable `list`,
 // with an empty `arg`, so `tasks` opens with an empty query (see "Choosing a
-// list" in DESIGN.md). ⌘↩ passes its ID as the `arg`
+// list" in dev/docs/results.md). ⌘↩ passes its ID as the `arg`
 // for Scratch'n'Stick's `stick` trigger, unless `cantStick` says why it can't
 // (cantStickReason). ⌥↩ marks it as not a checklist, with mark.js's `arg`,
 // only where Scratch'n'Stick can stick it: only Scratch'n'Stick's menu marks
@@ -40,7 +40,8 @@ function listResult(list, cantStick, dark) {
 }
 
 // The row saying the installed Scratch'n'Stick ({ version, icon }) needs
-// updating (see "SnS versions" in DESIGN.md). Its variable `open` sends ↩
+// updating (see "Scratch'n'Stick versions" in
+// dev/docs/scratch-n-stick.md). Its variable `open` sends ↩
 // through the Conditional after `checklists` to Scratch'n'Stick's download
 // page, rather than on to `tasks`. No `uid`, so the selection doesn't follow
 // it.
@@ -81,7 +82,7 @@ function noChecklistsResult(dark = false) {
 // In the orders that keep items under their parents, an empty query shows
 // the tree: each title indented once for each task row it's under, and the
 // subtitle leaving out a parent that's one of those rows (see "Where done
-// items go" in DESIGN.md).
+// items go" in dev/docs/results.md).
 function itemResults(list, query, order = "", doneOrder = "last", dark = false) {
   const parents = checklistTaskParents(list.items);
   const ordered = checklistOrder(list.items, order, doneOrder, parents);
@@ -119,7 +120,7 @@ function itemResults(list, query, order = "", doneOrder = "last", dark = false) 
 
 // The path of a grey icon, in the version for a dark theme or a light one:
 // one opaque grey vanishes against a translucent theme's backdrop of the same
-// brightness (see "Icons of its own" in DESIGN.md).
+// brightness (see "The result icons" in dev/docs/icons.md).
 function greyIcon(name, dark) {
   return `icons/${name}-${dark ? "dark" : "light"}.png`;
 }
@@ -192,7 +193,7 @@ function emptyChecklistResult(list) {
 
 // The items in the order to show them, and that order for the next run:
 // { items, order }. `doneOrder` is one of the `done_order` setting's values
-// (see "Where done items go" in DESIGN.md):
+// (see "Where done items go" in dev/docs/results.md):
 //
 //   last       open items, then done ones, each in document order
 //   section    in each section, and under each item, open items then done
@@ -201,7 +202,8 @@ function emptyChecklistResult(list) {
 //
 // Each run sorts by whether items were done when `tasks` opened, not as they
 // are, so the order stays as it was while the results show and a ticked item
-// stays where it is (see "What Alfred does on a rerun" in DESIGN.md). An item
+// stays where it is (see "Keeping the list and the order" in
+// dev/docs/rerun.md). An item
 // that wasn't there then counts as open. `order` is "done:" and the uids of
 // the items done then, joined with ","; the uids of items that have gone stay
 // in it, so an item put back keeps its place. `parents` is

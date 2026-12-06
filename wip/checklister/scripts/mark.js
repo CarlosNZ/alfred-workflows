@@ -8,7 +8,7 @@
 // The mark and the note ID come in one argument, as the `mark` External
 // Trigger passes one string, with the ID last as it can contain spaces. Run by
 // that trigger, for Scratch'n'Stick's actions menu, and by ⌥↩ on a list in
-// `checklists`. See "Which notes are checklists" in DESIGN.md. Prints nothing
+// `checklists`. See "Which notes are checklists" in dev/docs/results.md. Prints nothing
 // (run returns undefined: an empty string prints a newline), so `checklists`,
 // run again after ⌥↩, opens with an empty query; errors go to stderr, for
 // Alfred's debugger.

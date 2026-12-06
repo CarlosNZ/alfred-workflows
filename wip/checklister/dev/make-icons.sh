@@ -1,6 +1,6 @@
 #!/bin/zsh -f
 # Draws the result icons in icons/, 256 px, from Lucide's sources in
-# dev/lucide/, each in its colour (see "Icons of its own" in DESIGN.md).
+# dev/lucide/, each in its colour (see "The result icons" in dev/docs/icons.md).
 # Needs rsvg-convert (Homebrew's librsvg).
 
 emulate -L zsh

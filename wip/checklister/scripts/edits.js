@@ -53,7 +53,7 @@ function untickAllChecklistItems(text, items) {
 // The text with a task added for `itemText`, after the last task, or the
 // outermost task it's inside, with that task's indent and bullet (numbered
 // one on). In a note with no tasks, at the end, after a blank line unless the
-// note ends with a list item (see "What it does" in DESIGN.md). Null if that
+// note ends with a list item (see "The actions" in dev/docs/editing.md). Null if that
 // task's line has no bullet, as toggleNoteTask can't tick it either.
 function addChecklistItem(text, items, itemText) {
   const { lines, end } = checklistLines(text);

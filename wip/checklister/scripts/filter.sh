@@ -6,7 +6,7 @@
 #
 # Prints filter.js's last output again while nothing it depends on has
 # changed, so the 0.2 s rerun of `tasks` doesn't start osascript each time.
-# See "The rerun cache" in DESIGN.md.
+# See "The rerun cache" in dev/docs/rerun.md.
 #
 # The cache, filter-<mode> in the workflow's cache folder, is five lines:
 #   the key: the mode, query and variables the output was made for, and
