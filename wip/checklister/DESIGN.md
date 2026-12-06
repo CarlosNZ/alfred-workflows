@@ -247,7 +247,7 @@ A whole `checklists` run grows with the folder, from 0.06 s with 6 notes to 0.9 
 
 `filter.sh` keeps each keyword's last output in `filter-<mode>` in the cache folder, and prints it again, without starting `osascript`, while both of these are unchanged:
 
-- **What it was made for**: the mode, the query, the variables `list` and `order`, Checklister's `done_order` and `notes_folder` settings, and Alfred's theme (`alfred_theme`), which decides the shade of the coloured list icons.
+- **What it was made for**: the mode, the query, the variables `list` and `order`, Checklister's `done_order` and `notes_folder` settings, Alfred's theme (`alfred_theme`), which decides the shade of the coloured list icons, and Checklister's version (`alfred_workflow_version`), so an update shows at once. Editing Checklister's scripts doesn't change the key, so when testing a change in Alfred, delete the cached output first (see [Testing in Alfred](#testing-in-alfred)).
 - **A stamp of the modification times** of the paths `filter.js` reported depending on, with the name and time of the newest note in the notes folder. The paths are the notes folder, `state.json`, Alfred's workflows folder, SnS's `prefs.plist`, the sidecars' folder, SnS's result icons' folder and SnS's `info.plist`, so a change of notes folder, of whether SnS can stick the lists, of marks, of a list's badge, or of SnS's version shows too. The folder's time changes when a note is added, removed or renamed, and on every save by SnS or Checklister, which save by renaming a temporary file into place; the newest note's catches an editor saving in place.
 
 zsh's `zstat` gives whole seconds, so ↩ ↓ ↩ within a second can leave every time the same. A cache is only used once all the times in its stamp are older than the second it was made, as Git does for its index, so the reruns in the second after a change run `filter.js`. The stamp is taken before `filter.js` reads anything, so a change during a run shows at the next. An edit that leaves a note older than the newest note isn't seen: only a tool setting times back would do that, and sync tools replace files by renaming them.
@@ -267,6 +267,8 @@ So `tasks` showing takes about 2–4% of a core rather than 30%, and a run after
 
 Temporary objects in Checklister's `info.plist` show what Alfred does, with nothing left behind: back `info.plist` up to the scratchpad, add Script Filters and Run Scripts with inline zsh (`type` 5) that log to `$alfred_workflow_cache`, with `plutil -replace objects -json …` (and `connections`, `uidata`), reload the workflow, then restore the backup, reload again and check `git diff`. A JXA script drives Alfred: `Application("com.runningwithcrayons.Alfred").search("<keyword> ")` opens it, and keys are posted with `CGEventCreateKeyboardEvent`, `CGEventSetFlags(e, 0)` and `CGEventPost(kCGHIDEventTap, e)` (↩ 36, ↓ 125, ↑ 126, Esc 53, ⌫ 51). Wait about a second after opening and after each action before the next key; a run whose first keys landed before Alfred was ready logs nothing and is simply run again. `search()` opens Alfred with the query selected, so ↑ there goes through the query history, not to the last result: check ↑ by hand.
 
+After editing Checklister's scripts, delete `filter-lists` and `filter-tasks` in `~/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/net.smithnz.carl.checklister/`, or Alfred can show the old code's output until a note changes (see [The rerun cache](#the-rerun-cache)).
+
 ## Build plan
 
 Each step is one change for review, with its tests passing, and isn't committed until it's been reviewed.
@@ -279,12 +281,11 @@ Each step is one change for review, with its tests passing, and isn't committed 
 6. **Where done items go** (done): the `done_order` setting and its three orders, with the indent, results fixtures for each order, and where an item added while the results show goes in each (see [Where done items go](#where-done-items-go)).
 7. **Marking by hand** (done), in two changes: in Checklister, `mark.js`, the `mark` trigger and ⌥↩ on a list in `checklists`, with `state.json` read again before each write; then in SnS's actions menu, offered while Checklister is installed and enabled, with SnS's tests and its list of what it relies on in Checklister.
 8. **The SnS version warning, and notes folders that aren't SnS's** (done).
-9. **The rerun cache and Checklister's own code**: the cache key doesn't change when Checklister is updated, so after an update `checklists` and `tasks` can print output made by the old code until a note or another stamped path changes (see [The rerun cache](#the-rerun-cache)). Perhaps Checklister's `version` and the newest modification time of its `scripts/` in the key.
-10. **UI design**, once everything else is built:
+9. **UI design**, once everything else is built:
    - The result icons. Done items' icon is drawn lighter, so they recede next to open ones, as Alfred can't style a result's text.
    - The workflow's own icon: `icon.png`, from `dev/icon.svg`.
    - The wording and formatting of every row: titles, subtitles (counts, the heading and parent shown with an item), ⌥ subtitles, the Add, Untick all, Clear done and error rows, and the User Configuration labels.
-11. `DEVELOPMENT.md` and the user guide in `README.md`, from this file.
+10. `DEVELOPMENT.md` and the user guide in `README.md`, from this file.
 
 Steps 1 to 4 make a usable Checklister.
 
