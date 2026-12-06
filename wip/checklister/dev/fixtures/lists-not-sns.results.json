@@ -1,3 +1,3 @@
 [
-{"uid":"blank-lines","title":"loose one","subtitle":"0 of 6 done","arg":"","variables":{"list":"blank-lines"},"mods":{"cmd":{"subtitle":"Only for notes in Scratch'n'Stick's notes folder","valid":false},"alt":{"subtitle":"Not a checklist: only in Scratch'n'Stick's notes folder, where it can be undone","valid":false}},"icon":{"path":"icons/list.png"}}
+{"uid":"blank-lines","title":"loose one","subtitle":"0 of 6 completed","arg":"","variables":{"list":"blank-lines"},"mods":{"cmd":{"subtitle":"Only for notes in Scratch'n'Stick's notes folder","valid":false},"alt":{"subtitle":"Can only exclude a list when it's in Scratch'n'Stick's notes folder","valid":false}},"icon":{"path":"icons/list.png"}}
 ]

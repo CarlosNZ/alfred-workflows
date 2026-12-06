@@ -8,7 +8,7 @@ Ticking, adding and deleting checklist items should take as few steps as possibl
 
 ## What it does
 
-- **`checklists`** lists the checklists (see [Which notes are checklists](#which-notes-are-checklists)), most recently edited first, with a count of done items in the subtitle (for example "3 of 7 done"), filtered by Alfred as the query is typed (see [Filtering the lists](#filtering-the-lists)). Choosing one opens its tasks (see [Choosing a list](#choosing-a-list)).
+- **`checklists`** lists the checklists (see [Which notes are checklists](#which-notes-are-checklists)), most recently edited first, with a count of done items in the subtitle (for example "3 of 7 completed"), filtered by Alfred as the query is typed (see [Filtering the lists](#filtering-the-lists)). Choosing one opens its tasks (see [Choosing a list](#choosing-a-list)).
 - **`tasks`** shows a list's tasks: the one chosen in `checklists`, or typed on its own, the most recently edited checklist. One result per task (see [Nested items and headings](#nested-items-and-headings)):
   - ↩ ticks the item, or unticks one that's done, as the row shows it, so ↩ pressed again before the results rerun does nothing.
   - ⌥↩ deletes the item from the note, with its nested items and continuation lines (the range markdown-it gives the list item). The ⌥ subtitle says when there's more than the one line ("Delete, with 2 nested items"), and undo will cover mistakes (see [Open questions](#open-questions)). Deleting only the line and outdenting the children would be more surprising and harder to undo. If a blank line or the start of the note comes before the item, the blank lines after it go too, so deleting from a loose list leaves one gap, not two.
@@ -36,7 +36,7 @@ What Alfred's matching does, found by testing:
 
 ### Which notes are checklists
 
-A note becomes a checklist the first time Checklister finds a task box in it, and stays one with every task removed, so a daily list that's cleared out isn't lost. A checklist with no tasks stays in `checklists`, with the subtitle "No items", and opening it shows only the Add row. SnS's welcome note, a tour of task boxes, is one.
+A note becomes a checklist the first time Checklister finds a task box in it, and stays one with every task removed, so a daily list that's cleared out isn't lost. A checklist with no tasks stays in `checklists`, with the subtitle "No tasks", and opening it shows only the Add row. SnS's welcome note, a tour of task boxes, is one.
 
 **Marking by hand**: "Mark as checklist" and "Not a checklist" are actions in both Checklister and SnS's actions menu, so a note that's often edited and happens to have a task box needn't keep coming up in `tasks`. "Not a checklist" is remembered too, or the automatic marking would bring the note back; "Mark as checklist" also starts a list in a note with no tasks yet. A mark set by hand is stored as an automatic one is; the difference is that nothing makes it again if it's lost.
 
@@ -71,12 +71,12 @@ Every write to `state.json` reads it again just before writing (`setChecklistMar
 - No rows for headings: a row that does nothing on ↩ would break ↩ ↓ ↩.
 - Ticking changes only that box, not its parent or children, as in SnS's Preview and on GitHub.
 - Items are ordered by the `done_order` setting, a popup in User Configuration (see [Where done items go](#where-done-items-go)), by whether each was done when `tasks` opened. So the order stays as it is while the results are showing, editing the query included, and a ticked item stays in place, with the selection on it, until `tasks` is next opened (see [What Alfred does on a rerun](#what-alfred-does-on-a-rerun)). An item that wasn't there when `tasks` opened (one just added) counts as open, so it goes where an open item there would.
-- Counts ("3 of 7 done") include nested boxes.
+- Counts ("3 of 7 completed") include nested boxes.
 - A note with several sections is still one list.
 
 ### Where done items go
 
-The `done_order` setting, "Where do 'Done' items go?", chooses one of three orders, each one rule applied at every level. A tree can't be kept whole with every done item at the bottom too, and a mix of the two, nested items kept under their parents while top-level ones sink below every section, reads as neither.
+The `done_order` setting, "Where do 'Completed' tasks go?", chooses one of three orders, each one rule applied at every level. A tree can't be kept whole with every done item at the bottom too, and a mix of the two, nested items kept under their parents while top-level ones sink below every section, reads as neither.
 
 - **Last in list** (`last`, the default): open items in document order, then done ones in document order, over the whole note. A nested item can end up apart from its parent, so its subtitle shows both: "Shopping › Hardware". An item just added goes after the open items.
 - **Last within their section** (`section`): within each heading's section, open items then done ones, and within each item, its open children then its done ones, so every item stays under its parent and in its section. A done item with open items under it counts as open, as Clear done keeps it. Items before the first heading are a section of their own. A section is a run of items under headings with the same text, so two sections in a row with one name count as one. An item just added goes after the open items of the last section, as Add puts it there.

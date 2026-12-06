@@ -271,7 +271,7 @@
 				<key>skipuniversalaction</key>
 				<true/>
 				<key>subtext</key>
-				<string>The tasks in your latest checklist</string>
+				<string>The tasks in your most recently edited checklist</string>
 				<key>title</key>
 				<string>Tasks</string>
 				<key>type</key>
@@ -614,9 +614,9 @@
 				</array>
 			</dict>
 			<key>description</key>
-			<string>Where ticked items show in a list's tasks. They stay where they are while the list is showing, and move when it's next opened.</string>
+			<string>Where ticked tasks show in a list. They stay where they are while the list is showing, and move when it's next opened.</string>
 			<key>label</key>
-			<string>Where do 'Done' items go?</string>
+			<string>Where do 'Completed' tasks go?</string>
 			<key>type</key>
 			<string>popupbutton</string>
 			<key>variable</key>
@@ -635,7 +635,7 @@
 				<false/>
 			</dict>
 			<key>description</key>
-			<string>Where your notes are, one Markdown file each. Leave empty to use Scratch'n'Stick's notes, or the workflow's own folder if Scratch'n'Stick isn't installed.</string>
+			<string>Where your notes live. Leave empty to use Scratch'n'Stick's notes, or the workflow's own folder if Scratch'n'Stick isn't installed.</string>
 			<key>label</key>
 			<string>Notes folder</string>
 			<key>type</key>

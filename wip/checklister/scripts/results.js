@@ -25,14 +25,14 @@ function listResult(list, cantStick) {
   return {
     uid: list.id,
     title: list.title,
-    subtitle: list.total ? `${list.done} of ${list.total} done` : "No items",
+    subtitle: list.total ? `${list.done} of ${list.total} completed` : "No tasks",
     arg: "",
     variables: { list: list.id },
     mods: {
       cmd: cantStick ? { subtitle: cantStick, valid: false } : { subtitle: "Stick to the desktop", arg: list.id },
       alt: cantStick
-        ? { subtitle: "Not a checklist: only in Scratch'n'Stick's notes folder, where it can be undone", valid: false }
-        : { subtitle: "Not a checklist: stop listing this note", arg: `off ${list.id}` },
+        ? { subtitle: "Can only exclude a list when it's in Scratch'n'Stick's notes folder", valid: false }
+        : { subtitle: "Not a checklist — exclude this note", arg: `off ${list.id}` },
     },
     icon: { path: list.icon || "icons/list.png" },
   };
@@ -46,7 +46,7 @@ function listResult(list, cantStick) {
 function snsUpdateResult(update) {
   return {
     title: "Scratch'n'Stick needs updating",
-    subtitle: `Version ${update.version}'s sticky notes can save over changes made here. ↩ Get the latest`,
+    subtitle: `Version ${update.version} is not compatible with Checklister. ↩ Get the latest`,
     arg: "",
     variables: { open: "sns-update" },
     mods: { cmd: { valid: false }, alt: { valid: false } },
@@ -57,7 +57,7 @@ function snsUpdateResult(update) {
 function noChecklistsResult() {
   return {
     title: "No checklists yet",
-    subtitle: "A note with a task box (- [ ] …) is a checklist",
+    subtitle: "Any note with a task box (- [ ] …) is a checklist",
     valid: false,
     icon: { path: "icons/no-lists.png" },
   };
@@ -128,7 +128,7 @@ function doneItemsResults(list) {
   if (done > 1) {
     rows.push({
       title: "Untick all",
-      subtitle: `${done} done items`,
+      subtitle: `${done} completed tasks`,
       arg: JSON.stringify({ list: list.id, untick: true }),
       mods: { alt: { valid: false } },
       icon: { path: "icons/untick.png" },
@@ -137,8 +137,8 @@ function doneItemsResults(list) {
   if (cleared > 1) {
     const kept = done - cleared;
     rows.push({
-      title: `Clear ${cleared} done items`,
-      subtitle: kept ? `Keeps ${kept} with open items under ${kept === 1 ? "it" : "them"}` : `Deletes them from ${list.title}`,
+      title: `Clear ${cleared} completed tasks`,
+      subtitle: kept ? `Keeps ${kept} with open tasks under ${kept === 1 ? "it" : "them"}` : `Deletes them from ${list.title}`,
       arg: JSON.stringify({ list: list.id, clear: true }),
       mods: { alt: { valid: false } },
       icon: { path: "icons/clear.png" },
@@ -158,7 +158,7 @@ function checklistAddText(items, query) {
 
 function deleteSubtitle(item) {
   if (!item.nested) return "Delete";
-  return `Delete, with ${item.nested} nested item${item.nested === 1 ? "" : "s"}`;
+  return `Delete, with ${item.nested} nested task${item.nested === 1 ? "" : "s"}`;
 }
 
 // The Add row: no `uid`, so the selection doesn't follow it, and nothing to
@@ -175,8 +175,8 @@ function addItemResult(list, text) {
 
 function emptyChecklistResult(list) {
   return {
-    title: `${list.title} has no items`,
-    subtitle: "Type an item to add it",
+    title: `${list.title} has no tasks`,
+    subtitle: "Type something to add a task",
     valid: false,
     icon: { path: "icons/add.png" },
   };

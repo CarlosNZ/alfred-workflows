@@ -51,7 +51,7 @@ function snsNotesFolder(variable = workflowVariable) {
 // if it can: it must be installed, and the folder must be its notes folder.
 function cantStickReason(folder, variable = workflowVariable) {
   const sns = snsNotesFolder(variable);
-  if (!sns) return "Needs Scratch'n'Stick";
+  if (!sns) return "Needs Scratch'n'Stick workflow";
   return sns.folder === folder ? "" : "Only for notes in Scratch'n'Stick's notes folder";
 }
 
