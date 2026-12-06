@@ -14,14 +14,15 @@
 // (cantStickReason). ⌥↩ marks it as not a checklist, with mark.js's `arg`,
 // only where Scratch'n'Stick can stick it: only Scratch'n'Stick's menu marks
 // a note as a checklist again, and it shows only the notes in its folder.
-// With `snsUpdate` (snsUpdateNeeded), the update row comes first.
-function listResults(lists, cantStick, snsUpdate = null) {
-  const rows = lists.length ? lists.map((list) => listResult(list, cantStick)) : [noChecklistsResult()];
+// With `snsUpdate` (snsUpdateNeeded), the update row comes first. `dark`
+// says whether Alfred's theme is dark (alfredThemeIsDark), for greyIcon.
+function listResults(lists, cantStick, snsUpdate = null, dark = false) {
+  const rows = lists.length ? lists.map((list) => listResult(list, cantStick, dark)) : [noChecklistsResult(dark)];
   if (snsUpdate) rows.unshift(snsUpdateResult(snsUpdate));
   return rows;
 }
 
-function listResult(list, cantStick) {
+function listResult(list, cantStick, dark) {
   return {
     uid: list.id,
     title: list.title,
@@ -34,7 +35,7 @@ function listResult(list, cantStick) {
         ? { subtitle: "Can only exclude a list when it's in Scratch'n'Stick's notes folder", valid: false }
         : { subtitle: "Not a checklist — exclude this note", arg: `off ${list.id}` },
     },
-    icon: { path: list.icon || "icons/list.png" },
+    icon: { path: list.icon || greyIcon("list", dark) },
   };
 }
 
@@ -54,12 +55,12 @@ function snsUpdateResult(update) {
   };
 }
 
-function noChecklistsResult() {
+function noChecklistsResult(dark = false) {
   return {
     title: "No checklists yet",
     subtitle: "Any note with a task box (- [ ] …) is a checklist",
     valid: false,
-    icon: { path: "icons/no-lists.png" },
+    icon: { path: greyIcon("no-lists", dark) },
   };
 }
 
@@ -67,7 +68,7 @@ function noChecklistsResult() {
 // filtered by `query`, and the order to keep in the variable `order` for the
 // next run: { items, order }. `order` is that variable from the run before,
 // or "" when `tasks` opens, and `doneOrder` the `done_order` setting (see
-// checklistOrder).
+// checklistOrder). `dark` is as for listResults.
 //
 // Items whose own text has every word of the query come first, then those
 // that need their heading's words too. A query that matches no item's own
@@ -81,7 +82,7 @@ function noChecklistsResult() {
 // the tree: each title indented once for each task row it's under, and the
 // subtitle leaving out a parent that's one of those rows (see "Where done
 // items go" in DESIGN.md).
-function itemResults(list, query, order = "", doneOrder = "last") {
+function itemResults(list, query, order = "", doneOrder = "last", dark = false) {
   const parents = checklistTaskParents(list.items);
   const ordered = checklistOrder(list.items, order, doneOrder, parents);
   const words = checklistWords(query);
@@ -101,7 +102,7 @@ function itemResults(list, query, order = "", doneOrder = "last") {
       subtitle: [heading, item.parent === null || parentRow ? "" : cleanInlineMarkdown(item.parent)].filter(Boolean).join(" › "),
       arg,
       mods: { alt: { subtitle: deleteSubtitle(item), arg } },
-      icon: { path: item.done ? "icons/done.png" : "icons/open.png" },
+      icon: { path: item.done ? "icons/done.png" : greyIcon("open", dark) },
     };
     if (checklistMatches(text, words)) own.push(row);
     else if (checklistMatches(`${text}\n${heading}`, words)) byHeading.push(row);
@@ -114,6 +115,13 @@ function itemResults(list, query, order = "", doneOrder = "last") {
     rows.push(...doneItemsResults(list));
   }
   return { items: rows, order: ordered.order };
+}
+
+// The path of a grey icon, in the version for a dark theme or a light one:
+// one opaque grey vanishes against a translucent theme's backdrop of the same
+// brightness (see "Icons of its own" in DESIGN.md).
+function greyIcon(name, dark) {
+  return `icons/${name}-${dark ? "dark" : "light"}.png`;
 }
 
 // Untick all and Clear done, last in `tasks` with no query, so ↑ from the

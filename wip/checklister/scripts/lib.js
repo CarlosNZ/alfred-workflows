@@ -167,22 +167,22 @@ function checklistCacheFolder(variable = workflowVariable) {
 const SNS_META_FOLDER = ".scratchnstick";
 const SNS_PALETTE_SLOTS = 6;
 
-// Lucide's list-checks (see icons/LICENSE-lucide), as icons/list.png draws it.
+// Lucide's list-checks (see icons/LICENSE-lucide), as the grey list icons draw it.
 const LIST_ICON_ELEMENTS =
   '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>';
 
 // A function giving, for a note ID, the path of its list's icon: the note's
 // badge in Scratch'n'Stick's cache, else the list icon in its colour (the tint
 // on a dark theme, the control colour on a light one, where the tint is too
-// pale to see), or null for the plain list icon. Always null unless `folder`
-// is Scratch'n'Stick's notes folder.
-function snsListIcons(folder, variable = workflowVariable) {
+// pale to see), or null for the grey list icon. `dark` says whether Alfred's
+// theme is dark (alfredThemeIsDark). Always null unless `folder` is
+// Scratch'n'Stick's notes folder.
+function snsListIcons(folder, dark, variable = workflowVariable) {
   const sns = snsWorkflowFolder(variable);
   if (!sns || snsNotesFolder(variable).folder !== folder) return () => null;
   const settings = snsSettings(sns);
   const iconsFolder = snsResultIconsFolder(variable);
   const names = folderNames(iconsFolder);
-  const dark = alfredThemeIsDark(variable);
   const listIcons = new Map();
   return (id) => {
     const meta = readJson(`${folder}/${SNS_META_FOLDER}/${id}.json`) || {};

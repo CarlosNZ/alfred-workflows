@@ -8,7 +8,7 @@
 {"version":"1.10.0","older":false},
 {"version":"2.0","older":false},
 {"title":"Scratch'n'Stick needs updating","subtitle":"Version 1.0.1 is not compatible with Checklister. ↩ Get the latest","arg":"","variables":{"open":"sns-update"},"mods":{"cmd":{"valid":false},"alt":{"valid":false}},"icon":{"path":"/sns/icon.png"}},
-{"uid":"blank-lines","title":"loose one","subtitle":"0 of 6 completed","arg":"","variables":{"list":"blank-lines"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"blank-lines"},"alt":{"subtitle":"Not a checklist — exclude this note","arg":"off blank-lines"}},"icon":{"path":"icons/list.png"}},
+{"uid":"blank-lines","title":"loose one","subtitle":"0 of 6 completed","arg":"","variables":{"list":"blank-lines"},"mods":{"cmd":{"subtitle":"Stick to the desktop","arg":"blank-lines"},"alt":{"subtitle":"Not a checklist — exclude this note","arg":"off blank-lines"}},"icon":{"path":"icons/list-light.png"}},
 {"title":"Scratch'n'Stick needs updating","subtitle":"Version 1.0.1 is not compatible with Checklister. ↩ Get the latest","arg":"","variables":{"open":"sns-update"},"mods":{"cmd":{"valid":false},"alt":{"valid":false}},"icon":{"path":"/sns/icon.png"}},
-{"title":"No checklists yet","subtitle":"Any note with a task box (- [ ] …) is a checklist","valid":false,"icon":{"path":"icons/no-lists.png"}}
+{"title":"No checklists yet","subtitle":"Any note with a task box (- [ ] …) is a checklist","valid":false,"icon":{"path":"icons/no-lists-light.png"}}
 ]

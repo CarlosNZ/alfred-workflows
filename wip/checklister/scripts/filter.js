@@ -39,7 +39,8 @@ function run(argv) {
 }
 
 function listsOutput(folder) {
-  const iconFor = snsListIcons(folder);
+  const dark = alfredThemeIsDark();
+  const iconFor = snsListIcons(folder, dark);
   const lists = checklistsIn(folder).map((list) => ({
     id: list.id,
     title: list.title,
@@ -47,7 +48,7 @@ function listsOutput(folder) {
     done: list.items.filter((item) => item.done).length,
     icon: iconFor(list.id),
   }));
-  return { skipknowledge: true, items: listResults(lists, cantStickReason(folder), snsUpdateNeeded()) };
+  return { skipknowledge: true, items: listResults(lists, cantStickReason(folder), snsUpdateNeeded(), dark) };
 }
 
 function tasksOutput(folder, query) {
@@ -60,9 +61,9 @@ function tasksOutput(folder, query) {
       valid: false,
       icon: ERROR_ICON,
     };
-    return { variables: { list: id }, items: [id ? gone : noChecklistsResult()] };
+    return { variables: { list: id }, items: [id ? gone : noChecklistsResult(alfredThemeIsDark())] };
   }
-  const { items, order } = itemResults(list, query, workflowVariable("order"), workflowVariable("done_order") || "last");
+  const { items, order } = itemResults(list, query, workflowVariable("order"), workflowVariable("done_order") || "last", alfredThemeIsDark());
   return { rerun: 0.2, skipknowledge: true, variables: { list: list.id, order }, items };
 }
 
