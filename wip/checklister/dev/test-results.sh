@@ -23,6 +23,8 @@
 #   sns-update.results.json  which Scratch'n'Stick versions are older than
 #                         1.1.0 (isOlderVersion), and the `checklists` results
 #                         with the update row, for the first list and for none
+#   lists-not-sns.results.json  the first list's `checklists` result when the
+#                         notes folder isn't Scratch'n'Stick's
 #
 # With -u, writes the .model.json, .results.json and .edited.json files as they
 # are instead, so a change shows in git diff.
@@ -131,6 +133,10 @@ osascript -l JavaScript -e '
       done: list.items.filter((item) => item.done).length,
     }));
     write(`${out}/lists.results.json`, lines(listResults(summaries, "").map((row) => JSON.stringify(row))));
+    write(
+      `${out}/lists-not-sns.results.json`,
+      lines(listResults(summaries.slice(0, 1), "Only for notes in Scratch\x27n\x27Stick\x27s notes folder").map((row) => JSON.stringify(row))),
+    );
     const versions = ["1.0.1", "1.1", "1.1.0", "1.1.0-beta.1", "1.0.9-beta.1", "1.2.0", "1.10.0", "2.0"];
     const update = { version: "1.0.1", icon: "/sns/icon.png" };
     write(

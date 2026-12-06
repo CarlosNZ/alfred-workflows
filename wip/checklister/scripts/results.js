@@ -11,7 +11,9 @@
 // with an empty `arg`, so `tasks` opens with an empty query (see "Choosing a
 // list" in DESIGN.md). ⌘↩ passes its ID as the `arg`
 // for Scratch'n'Stick's `stick` trigger, unless `cantStick` says why it can't
-// (cantStickReason). ⌥↩ marks it as not a checklist, with mark.js's `arg`.
+// (cantStickReason). ⌥↩ marks it as not a checklist, with mark.js's `arg`,
+// only where Scratch'n'Stick can stick it: only Scratch'n'Stick's menu marks
+// a note as a checklist again, and it shows only the notes in its folder.
 // With `snsUpdate` (snsUpdateNeeded), the update row comes first.
 function listResults(lists, cantStick, snsUpdate = null) {
   const rows = lists.length ? lists.map((list) => listResult(list, cantStick)) : [noChecklistsResult()];
@@ -28,7 +30,9 @@ function listResult(list, cantStick) {
     variables: { list: list.id },
     mods: {
       cmd: cantStick ? { subtitle: cantStick, valid: false } : { subtitle: "Stick to the desktop", arg: list.id },
-      alt: { subtitle: "Not a checklist: stop listing this note", arg: `off ${list.id}` },
+      alt: cantStick
+        ? { subtitle: "Not a checklist: only in Scratch'n'Stick's notes folder, where it can be undone", valid: false }
+        : { subtitle: "Not a checklist: stop listing this note", arg: `off ${list.id}` },
     },
     icon: { path: list.icon || "icons/list.png" },
   };
