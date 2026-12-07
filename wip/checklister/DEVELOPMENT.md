@@ -10,6 +10,7 @@ The aim is as few steps as possible to tick, add or delete an item: ideally a ke
 
 - **`checklists`** lists the checklists, most recently edited first, with "3 of 7 completed" in the subtitle, filtered by Alfred as the query is typed. ↩ opens a list's tasks in `tasks`; ⌘↩ sticks it to the desktop through SnS; ⌥↩ marks it as not a checklist.
 - **`tasks`** shows the tasks of the list chosen in `checklists`, or typed on its own, of the most recently edited checklist: one row per task box, nested ones included, filtered by the query. ↩ ticks or unticks an item and ⌥↩ deletes it, with Alfred staying open so the next item can be ticked straight away. A query that matches no item puts **Add "\<text>"** first, so `tasks buy milk ↩` adds an item in one step. With no query, **Untick all** and **Clear completed tasks** are the last rows.
+- **`alltasks`** shows the tasks of every checklist, open ones first and completed ones last, filtered by the query. ↩ and ⌥↩ work as in `tasks`, and with no query, **Clear completed tasks** is the last row, clearing every list.
 - **A checklist** is any note with a task box, once Checklister has seen one in it; it stays one with every task removed. A note can be marked as a checklist or not by hand, here and in SnS's actions menu.
 - **Where completed tasks go** is a setting: last in the list, last within their section, or where they are.
 - **Open sticky notes** of a changed note show the change, through SnS.
@@ -18,7 +19,7 @@ Not a task manager: no due dates, priorities or reminders.
 
 ## Names
 
-The workflow is **Checklister**, bundle ID `net.smithnz.carl.checklister`. Keywords: `checklists` and `tasks`, both User Configuration (`keyword_lists`, `keyword_tasks`). The rows say **task** and **completed** ("Clear 3 completed tasks"); the code says item and done.
+The workflow is **Checklister**, bundle ID `net.smithnz.carl.checklister`. Keywords: `checklists`, `tasks` and `alltasks`, all User Configuration (`keyword_lists`, `keyword_tasks`, `keyword_alltasks`). The rows say **task** and **completed** ("Clear 3 completed tasks"); the code says item and done.
 
 ## How it fits together
 
@@ -28,6 +29,7 @@ The workflow is **Checklister**, bundle ID `net.smithnz.carl.checklister`. Keywo
 |---|---|---|
 | Script Filter `{var:keyword_lists}` | `filter.sh lists` | ↩: a Conditional on `open`, which sends the SnS update row to an Open URL and everything else on to `tasks`. ⌘↩: Call External Trigger, SnS's `stick`. ⌥↩ (`vitoclose`): `mark.js`, connected back to `checklists`. |
 | Script Filter `{var:keyword_tasks}` | `filter.sh tasks "$1"` | ↩ (`vitoclose`): `action.js enter`, then a Conditional on `added`, connected back to `tasks`. ⌥↩ (`vitoclose`): `action.js delete`. |
+| Script Filter `{var:keyword_alltasks}` | `filter.sh all "$1"` | The same Run Scripts as `tasks`: ↩ (`vitoclose`) `action.js enter`, ⌥↩ (`vitoclose`) `action.js delete`. |
 | External Trigger `mark` | `mark.js` | Nothing: SnS's actions menu calls it. |
 | Hotkeys, one for each keyword | the keyword's Script Filter | Left unassigned, for people to set. |
 
@@ -42,11 +44,11 @@ Turning a note into results is kept apart from everything else, as plain functio
 | Script | Does |
 |---|---|
 | `scripts/model.js` | `parseChecklist`: a note's items as data, from markdown-it's tokens (text, done, line range, depth, parent, heading, `uid`; its comment says what each holds). |
-| `scripts/results.js` | Alfred's rows for both keywords: order, indent, matching, subtitles, and the Add, Untick all, Clear done and SnS update rows. |
+| `scripts/results.js` | Alfred's rows for the keywords: order, indent, matching, subtitles, and the Add, Untick all, Clear done and SnS update rows. |
 | `scripts/edits.js` | Tick, delete, add, untick all and clear done, each from a note's text and model to its new text. |
-| `scripts/lib.js` | Everything with file access: the notes folder, reading the notes, the lists' badges from SnS, whether SnS needs updating, `state.json`, and saving under the save lock. |
-| `scripts/filter.sh` | zsh. Both Script Filters: prints the last output again while nothing it depends on has changed, else runs `filter.js` (see [The rerun cache](dev/docs/rerun.md#the-rerun-cache)). |
-| `scripts/filter.js` | The results for `lists` or `tasks`, marking any new checklists first. |
+| `scripts/lib.js` | Everything with file access: the notes folder, reading the notes, the lists' badges from SnS, whether SnS needs updating, `state.json`, the checklists cache for `alltasks`, and saving under the save lock. |
+| `scripts/filter.sh` | zsh. The Script Filters: prints the last output again while nothing it depends on has changed, else runs `filter.js` (see [The rerun cache](dev/docs/rerun.md#the-rerun-cache)). |
+| `scripts/filter.js` | The results for `lists`, `tasks` or `all`, marking any new checklists first. |
 | `scripts/action.js` | `enter` (↩) and `delete` (⌥↩) on a `tasks` row, from its `arg` (see [Editing notes](dev/docs/editing.md)). |
 | `scripts/mark.js` | `on <id>` or `off <id>`: sets a note's mark in `state.json`, for ⌥↩ in `checklists` and the `mark` trigger. |
 | `scripts/note-files.js`, `note-saving.js`, `note-tasks.js`, `text-rules.js` | Copies of the repo's shared scripts, used by SnS too: edit them in `shared/scripts/` (see [Shared code](dev/docs/scratch-n-stick.md#shared-code)). |
@@ -59,7 +61,8 @@ Turning a note into results is kept apart from everything else, as plain functio
 |---|---|
 | Notes folder | Checklister's setting, else SnS's notes folder, else `$alfred_workflow_data/notes/` (see [Finding the notes folder](dev/docs/scratch-n-stick.md#finding-the-notes-folder)) |
 | `$alfred_workflow_data/state.json` | `checklists`: each note's mark, by note ID (see [Which notes are checklists](dev/docs/results.md#which-notes-are-checklists)) |
-| `$alfred_workflow_cache/filter-lists`, `filter-tasks` | Each keyword's last output, for the rerun cache |
+| `$alfred_workflow_cache/filter-lists`, `filter-tasks`, `filter-all` | Each keyword's last output, for the rerun cache |
+| `$alfred_workflow_cache/checklists.json` | The checklists `alltasks` last read (see [The checklists cache](dev/docs/rerun.md#the-checklists-cache)) |
 | `$alfred_workflow_cache/sns-workflow.json` | The folder SnS was last found in, so each run needn't search every workflow |
 | `$alfred_workflow_cache/icons/list-<colour>.svg` | The list icon in a note's colour (see [Badges from Scratch'n'Stick](dev/docs/icons.md#badges-from-scratchnstick)) |
 | `$alfred_workflow_cache/locks/save` | The save lock, used only while SnS isn't installed; otherwise SnS's |
@@ -82,14 +85,15 @@ User Configuration (saved in the gitignored `prefs.plist`):
 |---|---|---|---|
 | `keyword_lists` | text | `checklists` | |
 | `keyword_tasks` | text | `tasks` | |
+| `keyword_alltasks` | text | `alltasks` | |
 | `done_order` | popup | `last` | "Where do 'Completed' tasks go?": `last`, `section` or `document` (see [Where done items go](dev/docs/results.md#where-done-items-go)) |
 | `notes_folder` | folder picker | blank: SnS's notes folder, else the workflow's own | See [Finding the notes folder](dev/docs/scratch-n-stick.md#finding-the-notes-folder) |
 
 ## Detailed notes
 
-- [Results](dev/docs/results.md): choosing a list, filtering the lists, which notes are checklists, nested items and headings, where done items go, and the other rows.
+- [Results](dev/docs/results.md): choosing a list, filtering the lists, which notes are checklists, nested items and headings, where done items go, the other rows, and all tasks.
 - [Editing notes](dev/docs/editing.md): ticking, deleting, adding, Untick all and Clear done, and saving.
-- [Keeping Alfred open](dev/docs/rerun.md): staying open after ↩, keeping the list and the order, the rerun cache, and the cost of parsing.
+- [Keeping Alfred open](dev/docs/rerun.md): staying open after ↩, keeping the list and the order, the rerun cache, the checklists cache, and the cost of parsing.
 - [Icons](dev/docs/icons.md): the result icons, badges from SnS, and the workflow's icon.
 - [Working with Scratch'n'Stick](dev/docs/scratch-n-stick.md): shared code, finding the notes folder, SnS versions, and sticky notes showing changes.
 - [Alfred behaviour](dev/docs/alfred-ui.md): undocumented behaviour of Alfred that the workflow relies on.
@@ -107,7 +111,7 @@ Run it after any change to the scripts, and SnS's `dev/test-storage.sh`, `dev/te
 
 ### Testing in Alfred
 
-- After editing the scripts, delete `filter-lists` and `filter-tasks` in `~/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/net.smithnz.carl.checklister/`: the rerun cache's key doesn't include the code, so Alfred can show the old code's output until a note changes.
+- After editing the scripts, delete `filter-lists`, `filter-tasks`, `filter-all` and `checklists.json` in `~/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/net.smithnz.carl.checklister/`: the rerun cache's key doesn't include the code, so Alfred can show the old code's output until a note changes.
 - To see what Alfred does, add temporary objects to `info.plist`: back it up to the scratchpad, add Script Filters and Run Scripts with inline zsh that log to `$alfred_workflow_cache`, with `plutil -replace objects -json …` (and `connections`, `uidata`), reload the workflow, then restore the backup, reload again and check `git diff`.
 - To drive Alfred, a JXA script opens it with `Application("com.runningwithcrayons.Alfred").search("<keyword> ")` and posts keys with `CGEventCreateKeyboardEvent`, `CGEventSetFlags(e, 0)` and `CGEventPost(kCGHIDEventTap, e)` (↩ 36, ↓ 125, ↑ 126, Esc 53, ⌫ 51). Wait about a second after opening and after each action; a run whose first keys landed before Alfred was ready logs nothing and is simply run again.
 - Check ⌥↩ and ⌘↩ by hand, as a posted modifier reaches Alfred as a plain ↩, and ↑ from the first result, as `search()` opens Alfred with the query selected, where ↑ goes through the query history (see [Alfred behaviour](dev/docs/alfred-ui.md)).
@@ -133,6 +137,6 @@ Before the first release:
 - Write the user guide in `README.md`, then `bin/wf sync-readme checklister`.
 - Release SnS 1.1.0 first, the first version whose windows handle changes made here, and change `SNS_MIN_VERSION` in `lib.js` if that release gets another number (see [Scratch'n'Stick versions](dev/docs/scratch-n-stick.md#scratchnstick-versions)).
 - Check in use whether, in "Last within their section", a section's completed tasks just above the next section's open ones read badly without heading rows (see [Where done items go](dev/docs/results.md#where-done-items-go)).
-- Check on an older Mac (in a UTM VM) how long `checklists` takes to open with a large notes folder; if it's slow, add a cache of parsed notes (see [Parsing cost](dev/docs/rerun.md#parsing-cost)). Check the grey list icons on macOS 12, which can't show SVG badges.
+- Check on an older Mac (in a UTM VM) how long `checklists` and `alltasks` take to open with a large notes folder, and how long a tick takes to show in `alltasks`; if it's slow, add a cache of parsed notes (see [Parsing cost](dev/docs/rerun.md#parsing-cost)). Check the grey list icons on macOS 12, which can't show SVG badges.
 
 Later: see [Planned](dev/docs/planned.md) (undo, new checklists, going back to the lists, and more).

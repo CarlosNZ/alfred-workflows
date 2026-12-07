@@ -323,6 +323,34 @@ function readChecklist(folder, id, md) {
   return { id, title: noteSummary(note.text).title, modified: note.modified, items: parseChecklist(note.text, md) };
 }
 
+// The checklists from `read`, for `alltasks`, kept in the cache folder and
+// reused while filter.sh's stamp of `paths`, the paths filter.js reports,
+// shows nothing they depend on has changed (see "The checklists cache" in
+// dev/docs/rerun.md). The stamp, in the variables `filter_stamp`,
+// `filter_paths`, `filter_latest` and `filter_now`, is used only when it's of
+// these same paths.
+function cachedChecklists(paths, read, variable = workflowVariable) {
+  const stamp = variable("filter_stamp");
+  const joined = paths.join("\t");
+  const stamped = stamp !== "" && variable("filter_paths") === joined;
+  const path = `${checklistCacheFolder(variable)}/checklists.json`;
+  const version = variable("alfred_workflow_version");
+  if (stamped) {
+    const saved = readJson(path);
+    // As in filter.sh, a time in the second the cache was made could change
+    // again within that second, unseen.
+    if (saved && saved.version === version && saved.paths === joined && saved.stamp === stamp && Number(variable("filter_latest")) < saved.made) {
+      return saved.lists;
+    }
+  }
+  const lists = read();
+  if (stamped) {
+    const saved = { version, paths: joined, stamp, made: Number(variable("filter_now")), lists };
+    $(JSON.stringify(saved)).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null);
+  }
+  return lists;
+}
+
 // A regular file's { text, modified }, or null if it's missing or unreadable.
 function readNoteFile(path) {
   const attributes = $.NSFileManager.defaultManager.attributesOfItemAtPathError(path, null);

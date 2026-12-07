@@ -1,11 +1,13 @@
 #!/bin/zsh -f
-# Script Filter for both keywords:
+# Script Filter for every keyword:
 #
 #   filter.sh lists
 #   filter.sh tasks <query>
+#   filter.sh all <query>
 #
 # Prints filter.js's last output again while nothing it depends on has
-# changed, so the 0.2 s rerun of `tasks` doesn't start osascript each time.
+# changed, so the 0.2 s reruns of `tasks` and `alltasks` don't start osascript
+# each time.
 # See "The rerun cache" in dev/docs/rerun.md.
 #
 # The cache, filter-<mode> in the workflow's cache folder, is five lines:
@@ -59,6 +61,9 @@ if [[ -r $cache ]]; then
   fi
 fi
 
+# For `alltasks`, filter.js reuses the checklists it last read while this
+# stamp is unchanged. See "The checklists cache" in dev/docs/rerun.md.
+export filter_stamp=$stamp filter_paths=${(pj:\t:)paths} filter_latest=${latest-0} filter_now=$now
 output=$(${0:A:h}/filter.js $mode $query)
 print -r -- ${output#*$'\n'}
 

@@ -1,4 +1,4 @@
-// Alfred's results for Checklister's two Script Filters, from checklists as
+// Alfred's results for Checklister's three Script Filters, from checklists as
 // data: plain functions with no file access and no ObjC, so
 // dev/test-results.sh can check them against fixtures. Loaded with loadLib
 // beside note-files.js (cleanInlineMarkdown) and edits.js
@@ -74,10 +74,7 @@ function noChecklistsResult(dark = false) {
 // Items whose own text has every word of the query come first, then those
 // that need their heading's words too. A query that matches no item's own
 // text puts an Add row first, and with no query, Untick all and Clear done go
-// last (doneItemsResults). Each item's `arg` names the list and the item
-// for the actions, with `done` as shown, so ↩ pressed twice before the
-// results rerun doesn't untick what it ticked. ⌥↩ deletes, and its subtitle
-// says what goes with the item.
+// last (doneItemsResults).
 //
 // In the orders that keep items under their parents, an empty query shows
 // the tree: each title indented once for each task row it's under, and the
@@ -93,18 +90,16 @@ function itemResults(list, query, order = "", doneOrder = "last", dark = false) 
   for (const item of ordered.items) {
     const text = cleanInlineMarkdown(item.text);
     const heading = item.heading === null ? "" : cleanInlineMarkdown(item.heading);
-    const arg = JSON.stringify({ list: list.id, uid: item.uid, text: item.text, done: item.done });
     let depth = 0;
     for (let above = parents.get(item); above; above = parents.get(above)) depth++;
     const parentRow = tree && depth > 0 && parents.get(item).depth === item.depth - 1;
-    const row = {
-      uid: item.uid,
-      title: tree ? "› ".repeat(depth) + text : text,
-      subtitle: [heading, item.parent === null || parentRow ? "" : cleanInlineMarkdown(item.parent)].filter(Boolean).join(" › "),
-      arg,
-      mods: { alt: { subtitle: deleteSubtitle(item), arg } },
-      icon: { path: item.done ? "icons/done.png" : greyIcon("open", dark) },
-    };
+    const row = taskResult(
+      list,
+      item,
+      tree ? "› ".repeat(depth) + text : text,
+      [heading, item.parent === null || parentRow ? "" : cleanInlineMarkdown(item.parent)].filter(Boolean).join(" › "),
+      dark,
+    );
     if (checklistMatches(text, words)) own.push(row);
     else if (checklistMatches(`${text}\n${heading}`, words)) byHeading.push(row);
   }
@@ -116,6 +111,75 @@ function itemResults(list, query, order = "", doneOrder = "last", dark = false) 
     rows.push(...doneItemsResults(list));
   }
   return { items: rows, order: ordered.order };
+}
+
+// The `alltasks` results for every checklist in `lists` (most recently edited
+// first, as for listResults), filtered by `query`, and the order to keep in
+// the variable `order` for the next run: { items, order }. Open items come
+// first, then done ones, each list's in document order, whatever the
+// `done_order` setting, and as in itemResults, items whose own text matches
+// the query come before those that need their heading or list's title too.
+// With no query, Clear done goes last, as in `tasks`, clearing every list
+// with done items to clear; there's no Add or Untick all row (see "All tasks"
+// in dev/docs/results.md).
+//
+// The lists, and which items are done, are as they were when `alltasks`
+// opened, so a tick, which makes its list the most recently edited, moves
+// nothing. A list that wasn't there then goes first. `order` is "all:" and
+// JSON: `lists`, the list IDs in order, and `done`, the done items' row
+// `uid`s, as for checklistOrder.
+function allTaskResults(lists, query = "", order = "", dark = false) {
+  const key = (list, item) => `${list.id}:${item.uid}`;
+  const kept = order.startsWith("all:") ? JSON.parse(order.slice("all:".length)) : null;
+  const wasDone = new Set(kept ? kept.done : lists.flatMap((list) => list.items.filter((item) => item.done).map((item) => key(list, item))));
+  const rank = new Map(kept ? kept.lists.map((id, i) => [id, i]) : []);
+  const ordered = lists.filter((list) => !rank.has(list.id)).concat(lists.filter((list) => rank.has(list.id)).sort((a, b) => rank.get(a.id) - rank.get(b.id)));
+  const words = checklistWords(query);
+  const open = [];
+  const done = [];
+  for (const list of ordered) {
+    for (const item of list.items) {
+      const text = cleanInlineMarkdown(item.text);
+      const heading = item.heading === null ? "" : cleanInlineMarkdown(item.heading);
+      const own = checklistMatches(text, words);
+      if (!own && !checklistMatches(`${text}\n${heading}\n${list.title}`, words)) continue;
+      const parent = item.parent === null ? "" : cleanInlineMarkdown(item.parent);
+      const row = taskResult(list, item, text, [list.title, heading, parent].filter(Boolean).join(" › "), dark);
+      row.uid = key(list, item);
+      (wasDone.has(row.uid) ? done : open).push({ row, own });
+    }
+  }
+  const matches = open.concat(done);
+  const rows = matches.filter((match) => match.own).concat(matches.filter((match) => !match.own)).map((match) => match.row);
+  const icon = { path: greyIcon("no-lists", dark) };
+  if (!lists.length) rows.push(noChecklistsResult(dark));
+  else if (!rows.length && words.length) rows.push({ title: `No tasks match "${query.trim()}"`, subtitle: "Each word is looked for in a task, its heading and its list's name", valid: false, icon });
+  else if (!rows.length) rows.push({ title: "No tasks", subtitle: "Your checklists have no tasks", valid: false, icon });
+  const clearing = ordered.filter((list) => checklistItemsToClear(list.items).length);
+  const cleared = clearing.reduce((sum, list) => sum + checklistItemsToClear(list.items).length, 0);
+  if (!words.length && cleared > 1) {
+    const kept = lists.reduce((sum, list) => sum + list.items.filter((item) => item.done).length, 0) - cleared;
+    const from = clearing.length === 1 ? clearing[0].title : `${clearing.length} checklists`;
+    const subtitle = kept ? `From ${from}, keeping ${kept} with open tasks under ${kept === 1 ? "it" : "them"}` : `Deletes them from ${from}`;
+    rows.push(clearDoneResult(cleared, subtitle, { lists: clearing.map((list) => list.id), clear: true }));
+  }
+  return { items: rows, order: `all:${JSON.stringify({ lists: ordered.map((list) => list.id), done: [...wasDone] })}` };
+}
+
+// A task's row: ↩ ticks or unticks it, and ⌥↩ deletes it, with a subtitle
+// saying what goes with it. Its `arg` names the list and the item for the
+// actions, with `done` as shown, so ↩ pressed twice before the results rerun
+// doesn't untick what it ticked.
+function taskResult(list, item, title, subtitle, dark) {
+  const arg = JSON.stringify({ list: list.id, uid: item.uid, text: item.text, done: item.done });
+  return {
+    uid: item.uid,
+    title,
+    subtitle,
+    arg,
+    mods: { alt: { subtitle: deleteSubtitle(item), arg } },
+    icon: { path: item.done ? "icons/done.png" : greyIcon("open", dark) },
+  };
 }
 
 // The path of a grey icon, in the version for a dark theme or a light one:
@@ -145,15 +209,21 @@ function doneItemsResults(list) {
   }
   if (cleared > 1) {
     const kept = done - cleared;
-    rows.push({
-      title: `Clear ${cleared} completed tasks`,
-      subtitle: kept ? `Keeps ${kept} with open tasks under ${kept === 1 ? "it" : "them"}` : `Deletes them from ${list.title}`,
-      arg: JSON.stringify({ list: list.id, clear: true }),
-      mods: { alt: { valid: false } },
-      icon: { path: "icons/clear.png" },
-    });
+    const subtitle = kept ? `Keeps ${kept} with open tasks under ${kept === 1 ? "it" : "them"}` : `Deletes them from ${list.title}`;
+    rows.push(clearDoneResult(cleared, subtitle, { list: list.id, clear: true }));
   }
   return rows;
+}
+
+// The Clear done row, for `cleared` items, with `arg` for action.js.
+function clearDoneResult(cleared, subtitle, arg) {
+  return {
+    title: `Clear ${cleared} completed tasks`,
+    subtitle,
+    arg: JSON.stringify(arg),
+    mods: { alt: { valid: false } },
+    icon: { path: "icons/clear.png" },
+  };
 }
 
 // The text the Add row adds for `query`, or "" when there's no Add row: the

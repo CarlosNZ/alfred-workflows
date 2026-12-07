@@ -4,7 +4,7 @@ What ↩ and ⌥↩ on a `tasks` row do to the note, and how it's saved. Part of
 
 ## The actions
 
-`action.js enter` (↩) ticks or unticks an item, adds one from the Add row, or unticks all or clears done items from those rows; `action.js delete` (⌥↩) deletes an item. A row's `arg` is JSON naming the list and what to do: `{ list, uid, text, done }` for an item, with `done` as the row showed it, `{ list, add }` for the Add row, and `{ list, untick: true }` or `{ list, clear: true }`.
+`action.js enter` (↩) ticks or unticks an item, adds one from the Add row, or unticks all or clears done items from those rows; `action.js delete` (⌥↩) deletes an item. A row's `arg` is JSON naming the list and what to do: `{ list, uid, text, done }` for an item, with `done` as the row showed it, `{ list, add }` for the Add row, and `{ list, untick: true }` or `{ list, clear: true }`, or `{ lists, clear: true }` for the Clear done row of `alltasks`, which clears each note in `lists` in turn, each saved as below.
 
 Each is safe to press twice before the results rerun:
 

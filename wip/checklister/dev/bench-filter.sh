@@ -10,6 +10,12 @@
 #   tasks rerun            filter.js tasks, a rerun with `list` and `order` set
 #   tasks rerun, cached    filter.sh tasks, the same with nothing changed
 #   tasks after a change   filter.sh tasks, after the note's time changes
+#   alltasks               filter.js all, as when `alltasks` opens
+#   alltasks, cached       filter.sh all, a rerun with `order` set and nothing
+#                          changed
+#   alltasks keystroke     filter.sh all, with a new query each time, which
+#                          reuses the checklists it read
+#   alltasks after a change  filter.sh all, after a note's time changes
 #
 # The cached runs are what Alfred gets; the filter.js ones are what it would
 # get with no cache. See "The rerun cache" in dev/docs/rerun.md.
@@ -42,7 +48,7 @@ timed() {
     times+=$(( int((EPOCHREALTIME - start) * 1e6) ))
   done
   times=(${(on)times})
-  printf "  %-22s %7.1f ms  (slowest %.1f)\n" $label $(( times[(runs + 1) / 2] / 1e3 )) $(( times[-1] / 1e3 ))
+  printf "  %-24s %7.1f ms  (slowest %.1f)\n" $label $(( times[(runs + 1) / 2] / 1e3 )) $(( times[-1] / 1e3 ))
 }
 
 for size in $sizes; do
@@ -65,4 +71,14 @@ for size in $sizes; do
   timed "tasks rerun, cached" $scripts/filter.sh tasks ""
   before="touch $notes_folder/note-1.md" timed "tasks after a change" $scripts/filter.sh tasks ""
   unset list order
+  timed "alltasks" $scripts/filter.js all
+  export order=$($scripts/filter.js all | sed -n 2p | plutil -extract variables.order raw -o - -)
+  touch -t 202001010000 $notes_folder/*.md $notes_folder $alfred_workflow_data/state.json
+  $scripts/filter.sh all >/dev/null; $scripts/filter.sh all >/dev/null
+  timed "alltasks, cached" $scripts/filter.sh all
+  n=0
+  keystroke() { $scripts/filter.sh all "x$(( ++n ))" }
+  timed "alltasks keystroke" keystroke
+  before="touch $notes_folder/note-1.md" timed "alltasks after a change" $scripts/filter.sh all
+  unset order
 done

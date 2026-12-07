@@ -1,6 +1,6 @@
 #!/usr/bin/osascript -l JavaScript
 
-// Results for both keywords, run by filter.sh when its cached output can't be
+// Results for the keywords, run by filter.sh when its cached output can't be
 // used:
 //
 //   filter.js lists           the checklists, most recently edited first,
@@ -8,14 +8,16 @@
 //   filter.js tasks <query>   the tasks of the list in the variable `list`
 //                             (from `checklists`), or of the most recently
 //                             edited checklist
+//   filter.js all <query>     the tasks of every checklist
 //
 // Prints two lines: the paths the results depend on, tab-separated, the notes
 // folder first (none when there's an error), for filter.sh's cache (see "The
 // rerun cache" in dev/docs/rerun.md); then the Script Filter JSON.
 //
-// `tasks` returns `list` and `order` as its own variables, which Alfred gives
-// back on each run while its results are showing (see "Keeping the list and
-// the order" in dev/docs/rerun.md), and reruns, so a change from action.js shows.
+// `tasks` returns `list` and `order` as its own variables, and `all` returns
+// `order`, which Alfred gives back on each run while its results are showing
+// (see "Keeping the list and the order" in dev/docs/rerun.md). Both rerun, so
+// a change from action.js shows.
 
 ObjC.import("Foundation");
 
@@ -30,7 +32,7 @@ function run(argv) {
   try {
     const folder = checklistNotesFolder();
     paths = [folder, ...checklistInputPaths(folder)];
-    output = mode === "tasks" ? tasksOutput(folder, query) : listsOutput(folder);
+    output = mode === "tasks" ? tasksOutput(folder, query) : mode === "all" ? allTasksOutput(folder, query, paths) : listsOutput(folder);
   } catch (error) {
     paths = [];
     output = { items: [errorResult(error)] };
@@ -65,6 +67,12 @@ function tasksOutput(folder, query) {
   }
   const { items, order } = itemResults(list, query, workflowVariable("order"), workflowVariable("done_order") || "last", alfredThemeIsDark());
   return { rerun: 0.2, skipknowledge: true, variables: { list: list.id, order }, items };
+}
+
+function allTasksOutput(folder, query, paths) {
+  const lists = cachedChecklists(paths, () => checklistsIn(folder));
+  const { items, order } = allTaskResults(lists, query, workflowVariable("order"), alfredThemeIsDark());
+  return { rerun: 0.2, skipknowledge: true, variables: { order }, items };
 }
 
 // The checklists in the notes folder, most recently edited first, marking any

@@ -25,6 +25,11 @@
 #                         with the update row, for the first list and for none
 #   lists-not-sns.results.json  the first list's `checklists` result when the
 #                         notes folder isn't Scratch'n'Stick's
+#   all.results.json      the `alltasks` results expected, the fixture notes
+#                         being the lists, in order by name: when it opens,
+#                         after ticking "Book flights" in travel.md, which
+#                         makes travel the most recently edited, with the
+#                         order kept, and for two queries
 #
 # With -u, writes the .model.json, .results.json and .edited.json files as they
 # are instead, so a change shows in git diff.
@@ -136,6 +141,22 @@ osascript -l JavaScript -e '
     write(
       `${out}/lists-not-sns.results.json`,
       lines(listResults(summaries.slice(0, 1), "Only for notes in Scratch\x27n\x27Stick\x27s notes folder").map((row) => JSON.stringify(row))),
+    );
+    const opened = allTaskResults(lists);
+    const travel = lists.find((list) => list.id === "travel");
+    const ticked = tickChecklistItem(read(`${fixtures}/travel.md`), travel.items.find((item) => item.text === "Book flights"), true);
+    const again = allTaskResults(
+      [{ ...travel, items: parseChecklist(ticked, md) }, ...lists.filter((list) => list !== travel)],
+      "",
+      opened.order,
+    );
+    write(
+      `${out}/all.results.json`,
+      lines([
+        caseJson("", opened.items, opened.order),
+        caseJson({ tick: "Book flights" }, again.items, again.order),
+        ...["pack", "no such task"].map((query) => caseJson(query, allTaskResults(lists, query).items)),
+      ]),
     );
     const versions = ["1.0.1", "1.1", "1.1.0", "1.1.0-beta.1", "1.0.9-beta.1", "1.2.0", "1.10.0", "2.0"];
     const update = { version: "1.0.1", icon: "/sns/icon.png" };

@@ -1,6 +1,6 @@
 # Results
 
-The two Script Filters' rows: which notes are lists, how a list is chosen, and how its tasks are shown. Part of Checklister's [developer notes](../../DEVELOPMENT.md). What ↩ and ⌥↩ do to a note is in [Editing notes](editing.md).
+The Script Filters' rows: which notes are lists, how a list is chosen, how its tasks are shown, and the tasks of all lists in `alltasks`. Part of Checklister's [developer notes](../../DEVELOPMENT.md). What ↩ and ⌥↩ do to a note is in [Editing notes](editing.md).
 
 ## Choosing a list
 
@@ -79,4 +79,17 @@ Headings aren't rows, so in the second order a section's done items sit just abo
 - **No checklists yet**, **This checklist has gone** (the note chosen in `checklists` was deleted), **Missing notes folder** and **Checklister can't read your notes** are rows that do nothing.
 - ⌘↩ on a list sticks it to the desktop through SnS's `stick` External Trigger, whose argument is the note ID. It's offered only when the notes folder is SnS's, as SnS finds the note there; otherwise the ⌘ subtitle says why not.
 
-Rows that act on a note have a `uid`: a list's is its note ID, an item's a hash of its heading, parent and text (see [Keeping the list and the order](rerun.md#keeping-the-list-and-the-order)). The Add, Untick all, Clear and SnS update rows have none, so the selection doesn't follow them. Both outputs set `skipknowledge`, as SnS's do, so Alfred's learning doesn't reorder items.
+Rows that act on a note have a `uid`: a list's is its note ID, an item's a hash of its heading, parent and text (see [Keeping the list and the order](rerun.md#keeping-the-list-and-the-order)), with its note ID in front in `alltasks`. The Add, Untick all, Clear and SnS update rows have none, so the selection doesn't follow them. Both outputs set `skipknowledge`, as SnS's do, so Alfred's learning doesn't reorder items.
+
+## All tasks
+
+`alltasks` shows the tasks of every checklist, the lists in the order of `checklists`, most recently edited first: every list's open items, then every list's done ones, each list's in document order. The `done_order` setting doesn't apply, as its other two orders keep each list together, which puts one list's done items above the next one's open items. The lists are in their order when `alltasks` opened, and items by whether each was done then, as in `tasks`, so a ticked item stays in place until it's next opened (see [Keeping the list and the order](rerun.md#keeping-the-list-and-the-order)); without the lists' order, a tick would make its list the most recently edited and move its tasks to the top. A list that wasn't there when it opened goes first.
+
+- An item's subtitle shows its list's title, then its heading and the item it's inside: "Groceries › Hardware › Garden". Titles aren't indented.
+- An item's `uid` is its note ID and its own `uid`, as its own is unique only within its note: "milk" in two lists would otherwise share one and the selection would jump between them. The `order` variable is `all:` and JSON: the list IDs in order, and these `uid`s of the done items.
+- ↩ and ⌥↩ go to the same Run Scripts as in `tasks`, as each row's `arg` names its list.
+- **Clear \<n> completed tasks** is the last row with no query, shown as in `tasks` (see [The other rows](#the-other-rows)), and clears every checklist with done items to clear; its subtitle says how many ("From 3 checklists, keeping 1 with open tasks under it"), as one ↩ changes them all.
+- No Add row, as there's no list for it (`tasks <text>` adds to the most recently edited one), and no Untick all.
+- **No checklists yet** shows when there are none, **No tasks** when no checklist has a task, and **No tasks match "\<query>"** when the query matches none, so ↩ never runs a fallback search.
+
+`alltasks` filters its own rows, as `tasks` does, with its list's title matched as well as an item's heading, so `alltasks groceries` shows Groceries' tasks; items whose own text matches still come first. It can't let Alfred filter them, as `checklists` does, because Alfred stops rerunning a Script Filter it filters once a query is typed, so a tick wouldn't show (see [Alfred behaviour](alfred-ui.md#filtering-results)). So it runs on every keystroke, and reuses the checklists it read while no note has changed (see [The checklists cache](rerun.md#the-checklists-cache)).

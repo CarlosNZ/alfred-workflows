@@ -5,7 +5,8 @@
 //
 //   action.js enter <arg>    ↩: ticks or unticks the item, adds one from
 //                            the Add row, or unticks all or clears done
-//                            items from those rows
+//                            items from those rows, in each of `lists`
+//                            for the Clear done row of `alltasks`
 //   action.js delete <arg>   ⌥↩: deletes the item
 //
 // It finds the item again by its uid in the note as it is now, and does
@@ -31,7 +32,9 @@ function run(argv) {
   try {
     const arg = JSON.parse(json);
     const md = noteTaskParser(markdownit);
-    const saved = changeChecklistNote(checklistNotesFolder(), arg.list, (text) => changedText(verb, arg, text, md));
+    const folder = checklistNotesFolder();
+    let saved = false;
+    for (const id of arg.lists || [arg.list]) saved = changeChecklistNote(folder, id, (text) => changedText(verb, arg, text, md)) || saved;
     added = saved && verb === "enter" && arg.add !== undefined;
   } catch (error) {
     console.log(`Checklister: ${verb} ${json}: ${error.message}`);

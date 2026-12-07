@@ -23,11 +23,12 @@ What Alfred does that the workflow depends on, found by testing (Alfred 6) and m
 
 ## Filtering results
 
-With "Alfred filters results" on, the script runs once, with an empty query, and Alfred keeps its order.
+With "Alfred filters results" on, the script runs with an empty query, once when it opens and on any `rerun` (see below), and Alfred keeps its order.
 
 - **Mode 2**, "word matching, any order": every word of the query, in any order, each from the start of a word in the title, ignoring case and accents. `cafe` and `shopping café` both find "Café Shopping", but `opping` doesn't.
 - Mode 0 needs the words in order (`store hard` doesn't find "Hardware store"), and mode 1 matches the query from the start of the title only.
 - A query that matches no result shows Alfred's fallback searches, and ↩ there runs the first fallback.
+- **`rerun` stops once a query is typed**: the Script Filter reruns while the query is empty, and not again after the first keystroke, so a change made with a query never shows.
 
 ## Keys
 
