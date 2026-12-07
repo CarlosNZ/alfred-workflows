@@ -143,4 +143,4 @@ Before the first release:
 - Check in use whether, in "Last within their section", a section's completed tasks just above the next section's open ones read badly without heading rows (see [Where done items go](dev/docs/results.md#where-done-items-go)).
 - Check on an older Mac (in a UTM VM) how long `checklists` and `alltasks` take to open with a large notes folder, and how long a tick takes to show in `alltasks`; if it's slow, add a cache of parsed notes (see [Parsing cost](dev/docs/rerun.md#parsing-cost)). Check the grey list icons on macOS 12, which can't show SVG badges.
 
-Later: see [Planned](dev/docs/planned.md) (undo, new checklists, going back to the lists, and more).
+Later: see [Planned](dev/docs/planned.md) (undo, new checklists, and more).

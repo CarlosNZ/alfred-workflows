@@ -10,10 +10,6 @@ After ⌥↩, Clear done and Untick all, each a keypress that loses more than on
 
 `checklists Packing` with no matching list offering "New checklist: Packing", named as SnS names notes. The script doesn't see the query while Alfred filters the lists (see [Filtering the lists](results.md#filtering-the-lists)), so this needs the script to filter them again, or another way in. `tasks milk` with no checklists yet could start one the same way. In Checklister's own notes folder, the first one creates the folder, which `checklistNotesFolder` doesn't. Lists made there stay there when SnS's folder, or one set in Checklister, takes over, so this also brings a row saying where they are, as SnS has for its default folder, with Checklister recording the folder it last used, as SnS does.
 
-## Going back from `tasks` to the lists
-
-Esc can't, as Alfred closes the window on Esc without telling the workflow, and it keeps no history of chained Script Filters. Untested ways: one Script Filter for both, where a list's `autocomplete` puts `<title> › ` in the query and ⌫ past the `›` shows the lists again (the list is then named by text in the query, so its ID would have to be kept in the variables); or a row in `tasks` that goes back to `checklists`, by a connection or through an External Trigger if the editor won't loop (does the window stay open, and what happens to the query?). Not a modifier: ⌘ opens the list, ⌥ deletes, and ⌃ means Reveal in Finder, on a list here and on a note in SnS (see [Keys](results.md#keys)).
-
 ## Smaller ideas
 
 - **The rerun interval**: 0.2 s; 0.1 s would halve the wait for a tick to show, at twice the runs.
