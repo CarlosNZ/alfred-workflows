@@ -1,4 +1,4 @@
-// Alfred's results for Checklister's three Script Filters, from checklists as
+// Alfred's results for Checklister's Script Filters, from checklists as
 // data: plain functions with no file access and no ObjC, so
 // dev/test-results.sh can check them against fixtures. Loaded with loadLib
 // beside note-files.js (cleanInlineMarkdown) and edits.js
@@ -85,6 +85,29 @@ function noChecklistsResult(setup, dark = false) {
     valid: false,
     icon: { path: greyIcon("no-lists", dark) },
   };
+}
+
+// The rows of the "Add to Checklist" Universal Action for `text`, one for
+// each of `lists` ({ id, title, path, items, icon }, in `checklists`' order
+// and with its icons), which Alfred filters by title, as in `checklists`. The
+// title is the list's, as Alfred cuts a title at a line break, and the text is
+// added as one line, as an item is one line. ↩ passes action.js the list and
+// the text; a list that already has the text as an item (checklistAddText)
+// says so and does nothing. `setup` and `dark` are as for listResults.
+function addToListResults(lists, text, setup, dark = false) {
+  if (!lists.length) return [noChecklistsResult(setup, dark)];
+  const line = text.trim().replace(/\s+/g, " ");
+  return lists.map((list) => {
+    const add = checklistAddText(list.items, line);
+    const row = { uid: list.id, title: list.title, quicklookurl: list.path, icon: { path: list.icon || greyIcon("list", dark) } };
+    if (!add) return { ...row, subtitle: `"${line}" is already on this list`, valid: false };
+    return {
+      ...row,
+      subtitle: `Add "${add}"`,
+      arg: JSON.stringify({ list: list.id, add }),
+      mods: { cmd: { valid: false }, alt: { valid: false }, ctrl: { valid: false } },
+    };
+  });
 }
 
 // The `tasks` results for the checklist `list` ({ id, title, items }),

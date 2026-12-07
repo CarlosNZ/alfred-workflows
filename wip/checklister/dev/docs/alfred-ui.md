@@ -14,6 +14,8 @@ What Alfred does that the workflow depends on, found by testing (Alfred 6) and m
 - **A result's `variables`** reach a Script Filter chained after it, and stay through its reruns, but are gone after an action from it on a `vitoclose` connection.
 - **A result's `arg`** becomes the query of a Script Filter chained after it, shown in Alfred's query field.
 - **A Conditional between two chained Script Filters** changes neither: the result's `variables` and empty `arg` reach the second as they would directly.
+- **An Arg and Vars after a trigger** (a Universal Action or External Trigger) that sets a variable to `{query}` and passes on an empty argument opens the Script Filter after it with an empty query, the query field showing only what's typed. The variable keeps line breaks and quotes, and reaches the Script Filter and the action after it.
+- **A Script Filter with no keyword** opens from a trigger connected to it, and can't be opened by typing.
 - **A Script Filter that its own action connects back to** (through a Run Script on a `vitoclose` connection) runs again at once, with the Run Script's `arg` as its query. The query field shows only that, without the keyword, with the workflow's icon at the right, and the selection goes to the first result.
 
 ## Staying open
@@ -29,6 +31,10 @@ With "Alfred filters results" on, the script runs with an empty query, once when
 - Mode 0 needs the words in order (`store hard` doesn't find "Hardware store"), and mode 1 matches the query from the start of the title only.
 - A query that matches no result shows Alfred's fallback searches, and ↩ there runs the first fallback.
 - **`rerun` stops once a query is typed**: the Script Filter reruns while the query is empty, and not again after the first keystroke, so a change made with a query never shows.
+
+## Result rows
+
+- **A title is cut at its first line break**: the rest of the title isn't shown.
 
 ## Keys
 

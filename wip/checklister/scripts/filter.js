@@ -9,6 +9,9 @@
 //                             (from `checklists`), or of the most recently
 //                             edited checklist
 //   filter.js all <query>     the tasks of every checklist
+//   filter.js add             the checklists to add the "Add to Checklist"
+//                             Universal Action's text to, in the variable
+//                             `add_text`, which Alfred filters by the query
 //
 // Prints two lines: the paths the results depend on, tab-separated, the notes
 // folder first (none when there's an error), for filter.sh's cache (see "The
@@ -32,7 +35,10 @@ function run(argv) {
   try {
     const folder = checklistNotesFolder();
     paths = [folder, ...checklistInputPaths(folder)];
-    output = mode === "tasks" ? tasksOutput(folder, query) : mode === "all" ? allTasksOutput(folder, query, paths) : listsOutput(folder);
+    if (mode === "tasks") output = tasksOutput(folder, query);
+    else if (mode === "all") output = allTasksOutput(folder, query, paths);
+    else if (mode === "add") output = addOutput(folder, paths);
+    else output = listsOutput(folder);
   } catch (error) {
     paths = [];
     output = { items: [errorResult(error)] };
@@ -72,11 +78,23 @@ function tasksOutput(folder, query) {
   return { rerun: 0.2, skipknowledge: true, variables: { list: list.id, order }, items };
 }
 
-// The cache leaves out the notes' text, which `alltasks` doesn't show.
 function allTasksOutput(folder, query, paths) {
-  const lists = cachedChecklists(paths, () => checklistsIn(folder).map(({ text, ...list }) => list));
+  const lists = checklistsWithoutText(folder, paths);
   const { items, order } = allTaskResults(lists, resultsSetup(folder, lists), query, workflowVariable("order"), alfredThemeIsDark());
   return { rerun: 0.2, skipknowledge: true, variables: { order }, items };
+}
+
+function addOutput(folder, paths) {
+  const dark = alfredThemeIsDark();
+  const iconFor = snsListIcons(folder, dark);
+  const lists = checklistsWithoutText(folder, paths).map((list) => ({ ...list, icon: iconFor(list.id) }));
+  return { skipknowledge: true, items: addToListResults(lists, workflowVariable("add_text"), resultsSetup(folder, lists), dark) };
+}
+
+// checklistsIn, through the checklists cache, which leaves out the notes'
+// text, as neither `alltasks` nor the Universal Action's rows show it.
+function checklistsWithoutText(folder, paths) {
+  return cachedChecklists(paths, () => checklistsIn(folder).map(({ text, ...list }) => list));
 }
 
 // What the results need to know about the notes folder and Scratch'n'Stick

@@ -31,6 +31,11 @@
 #
 # Except in no-sns, Scratch'n'Stick can stick the lists. Each list's path is
 # /notes/<name>.md, so the results don't depend on where the fixtures are.
+#   add.results.json      the "Add to Checklist" results expected, the
+#                         fixture notes being the lists, in order by name,
+#                         the first with an icon from Scratch'n'Stick: for a
+#                         text over two lines, for "passport", an item in
+#                         some lists, and for no lists
 #   all.results.json      the `alltasks` results expected, the fixture notes
 #                         being the lists, in order by name: when it opens,
 #                         after ticking "Book flights" in travel.md, which
@@ -158,6 +163,15 @@ osascript -l JavaScript -e '
         ...listResults([], { cantStick: "no-sns", openWith: null, defaultFolder: true }),
         ...allTaskResults(lists, noSns, "pack").items,
       ].map((row) => JSON.stringify(row))),
+    );
+    const withIcons = lists.map((list, i) => ({ ...list, icon: i ? null : "/sns/badge.svg" }));
+    write(
+      `${out}/add.results.json`,
+      lines([
+        caseJson("  Call the plumber\nabout the tap ", addToListResults(withIcons, "  Call the plumber\nabout the tap ", SNS)),
+        caseJson("passport", addToListResults(withIcons, "passport", SNS)),
+        caseJson("no lists", addToListResults([], "milk", SNS)),
+      ]),
     );
     const opened = allTaskResults(lists, SNS);
     const travel = lists.find((list) => list.id === "travel");

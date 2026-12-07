@@ -65,6 +65,45 @@
 				<false/>
 			</dict>
 		</array>
+		<key>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A01</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A02</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A02</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A03</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A03</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A04</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>8047578D-2086-4B2F-90D2-7F47AACEB7C8</key>
 		<array>
 			<dict>
@@ -782,6 +821,121 @@
 			<key>version</key>
 			<integer>2</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>acceptsfiles</key>
+				<false/>
+				<key>acceptsmulti</key>
+				<integer>0</integer>
+				<key>acceptstext</key>
+				<true/>
+				<key>acceptsurls</key>
+				<true/>
+				<key>name</key>
+				<string>Add to Checklist</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.universalaction</string>
+			<key>uid</key>
+			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A01</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string></string>
+				<key>passthroughargument</key>
+				<false/>
+				<key>variables</key>
+				<dict>
+					<key>add_text</key>
+					<string>{query}</string>
+				</dict>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.argument</string>
+			<key>uid</key>
+			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A02</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>alfredfiltersresults</key>
+				<true/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>2</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string></string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Loading checklists...</string>
+				<key>script</key>
+				<string>exec ./scripts/filter.sh add</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>skipuniversalaction</key>
+				<true/>
+				<key>subtext</key>
+				<string>Choose the checklist to add to</string>
+				<key>title</key>
+				<string>Add to Checklist</string>
+				<key>type</key>
+				<integer>5</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A03</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./scripts/action.js enter "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>5</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A04</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
 	</array>
 	<key>readme</key>
 	<string></string>
@@ -825,6 +979,34 @@
 			<real>35</real>
 			<key>ypos</key>
 			<real>205</real>
+		</dict>
+		<key>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A01</key>
+		<dict>
+			<key>xpos</key>
+			<integer>35</integer>
+			<key>ypos</key>
+			<integer>805</integer>
+		</dict>
+		<key>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A02</key>
+		<dict>
+			<key>xpos</key>
+			<integer>225</integer>
+			<key>ypos</key>
+			<integer>835</integer>
+		</dict>
+		<key>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A03</key>
+		<dict>
+			<key>xpos</key>
+			<integer>330</integer>
+			<key>ypos</key>
+			<integer>805</integer>
+		</dict>
+		<key>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A04</key>
+		<dict>
+			<key>xpos</key>
+			<integer>530</integer>
+			<key>ypos</key>
+			<integer>805</integer>
 		</dict>
 		<key>8047578D-2086-4B2F-90D2-7F47AACEB7C8</key>
 		<dict>

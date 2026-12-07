@@ -4,6 +4,7 @@
 #   filter.sh lists
 #   filter.sh tasks <query>
 #   filter.sh all <query>
+#   filter.sh add
 #
 # Prints filter.js's last output again while nothing it depends on has
 # changed, so the 0.2 s reruns of `tasks` and `alltasks` don't start osascript
@@ -11,7 +12,8 @@
 # See "The rerun cache" in dev/docs/rerun.md.
 #
 # The cache, filter-<mode> in the workflow's cache folder, is five lines:
-#   the key: the mode, query and variables the output was made for, and
+#   the key: the mode, query and variables the output was made for (the
+#   Universal Action's text quoted, as it can have line breaks), and
 #   Checklister's version
 #   the time, in whole seconds, the stamp was taken
 #   the stamp (see stamp_paths)
@@ -27,7 +29,7 @@ zmodload zsh/datetime zsh/mapfile
 
 mode=$1 query=${2-}
 cache=${alfred_workflow_cache:?}/filter-$mode
-key=$mode$'\t'$query$'\t'${list-}$'\t'${order-}$'\t'${done_order-}$'\t'${notes_folder-}$'\t'${alfred_theme-}$'\t'${alfred_workflow_version-}
+key=$mode$'\t'$query$'\t'${(qqqq)add_text-}$'\t'${list-}$'\t'${order-}$'\t'${done_order-}$'\t'${notes_folder-}$'\t'${alfred_theme-}$'\t'${alfred_workflow_version-}
 
 # Sets REPLY to the name and modification time of the newest note in the
 # folder given first, then the modification times of the paths given, "-"

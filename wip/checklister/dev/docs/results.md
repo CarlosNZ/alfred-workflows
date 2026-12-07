@@ -109,3 +109,14 @@ The keys follow SnS's on a note: ⌘ sticks, ⌥ removes, ⌃ reveals.
 - **No checklists yet** shows when there are none, **No tasks** when no checklist has a task, and **No tasks match "\<query>"** when the query matches none, so ↩ never runs a fallback search.
 
 `alltasks` filters its own rows, as `tasks` does, with its list's title matched as well as an item's heading, so `alltasks groceries` shows Groceries' tasks; items whose own text matches still come first. It can't let Alfred filter them, as `checklists` does, because Alfred stops rerunning a Script Filter it filters once a query is typed, so a tick wouldn't show (see [Alfred behaviour](alfred-ui.md#filtering-results)). So it runs on every keystroke, and reuses the checklists it read while no note has changed (see [The checklists cache](rerun.md#the-checklists-cache)).
+
+## Add to Checklist
+
+The Universal Action adds text from another app. The list it should go on has nothing to do with the list last edited, so unlike `tasks` it doesn't guess: its rows are the checklists, in the order of `checklists` and with their icons, and Alfred filters them by the query as in `checklists` (see [Filtering the lists](#filtering-the-lists)), so `↩` adds to the most recently edited list and `gro ↩` to Groceries.
+
+- The text is in the variable `add_text`, not the query, which is left free for choosing the list. So it can't be edited before it's added.
+- A row's title is the list's title and its subtitle `Add "<text>"`, as Alfred cuts a title at its first line break (see [Alfred behaviour](alfred-ui.md#result-rows)). The text is added as one line, its line breaks and runs of spaces made single spaces.
+- A list that already has the text as an item, by the rule for the Add row in `tasks` (see [The other rows](#the-other-rows)), says so in its subtitle, and ↩ on it does nothing.
+- ↩ runs `action.js enter` with the same `arg` as the Add row in `tasks`, and closes Alfred, as the text came from another app.
+- No modifiers, and no SnS update row, as adding doesn't need SnS.
+- It reads the checklists through the checklists cache, as `alltasks` does (see [The checklists cache](rerun.md#the-checklists-cache)), so opening it costs little while no note has changed.

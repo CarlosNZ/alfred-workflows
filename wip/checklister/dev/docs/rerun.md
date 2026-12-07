@@ -30,7 +30,7 @@ An item's `uid` must also stay the same when other lines move, or after a delete
 
 `filter.sh` keeps each keyword's last output in `filter-<mode>` in the cache folder, and prints it again, without starting `osascript` (about 25 ms to start on an M4 Pro, more on older Macs), while both of these are unchanged:
 
-- **What it was made for**: the mode, the query, the variables `list` and `order`, the `done_order` and `notes_folder` settings, Alfred's theme (`alfred_theme`), which decides the badges' shade and which grey icons are used, and Checklister's version (`alfred_workflow_version`), so an update shows at once. Editing the scripts doesn't change the key (see [Testing in Alfred](../../DEVELOPMENT.md#testing-in-alfred)).
+- **What it was made for**: the mode, the query, the variables `add_text` (quoted, as it can have line breaks), `list` and `order`, the `done_order` and `notes_folder` settings, Alfred's theme (`alfred_theme`), which decides the badges' shade and which grey icons are used, and Checklister's version (`alfred_workflow_version`), so an update shows at once. Editing the scripts doesn't change the key (see [Testing in Alfred](../../DEVELOPMENT.md#testing-in-alfred)).
 - **A stamp of the modification times** of the paths `filter.js` reported depending on, with the name and time of the newest note in the notes folder. The paths (`checklistInputPaths`) are the notes folder, `state.json`, Alfred's workflows folder, SnS's `prefs.plist`, its sidecars' folder, its result icons' folder and its `info.plist`, so a change of notes folder, of whether SnS can stick the lists, of marks, of a list's badge, or of SnS's version shows too. The folder's time changes when a note is added, removed or renamed, and on every save by SnS or Checklister, which save by renaming a temporary file into place; the newest note's catches an editor saving in place.
 
 zsh's `zstat` gives whole seconds, so ↩ ↓ ↩ within a second can leave every time the same. A cache is only used once all the times in its stamp are older than the second it was made, as Git does for its index, so the reruns in the second after a change run `filter.js`. The stamp is taken before `filter.js` reads anything, so a change during a run shows at the next. An edit that leaves a note older than the newest note isn't seen: only a tool setting times back would do that, and sync tools replace files by renaming them.
@@ -56,6 +56,7 @@ So `tasks` showing takes about 2–4% of a core rather than 30%, and a run after
 - It's reused only once all the stamp's times are older than the second it was saved, as for the rerun cache, so the run after a change in that second reads the checklists again.
 - It holds the checklists, not finished rows, as the rows also depend on `order` and the theme.
 - A tick changes a note, so the run after it reads every checklist again. A cache of each note keyed by its modification time would read only that note, but checking every note's time on each keystroke costs more than the one stamp.
+- Add to Checklist uses it too, as its rows need each list's items, to say which already have the text, but not the notes' text. Its Script Filter runs only when it opens, but the cache saves parsing every note each time it does.
 - `tasks` doesn't use it: it parses only its one note, which costs less than reading the cache.
 
 ## Parsing cost
