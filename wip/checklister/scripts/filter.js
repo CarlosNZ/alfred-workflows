@@ -46,11 +46,13 @@ function listsOutput(folder) {
   const lists = checklistsIn(folder).map((list) => ({
     id: list.id,
     title: list.title,
+    path: list.path,
+    text: list.text,
     total: list.items.length,
     done: list.items.filter((item) => item.done).length,
     icon: iconFor(list.id),
   }));
-  return { skipknowledge: true, items: listResults(lists, cantStickReason(folder), snsUpdateNeeded(), dark) };
+  return { skipknowledge: true, items: listResults(lists, resultsSetup(folder, lists), snsUpdateNeeded(), dark) };
 }
 
 function tasksOutput(folder, query) {
@@ -63,16 +65,30 @@ function tasksOutput(folder, query) {
       valid: false,
       icon: ERROR_ICON,
     };
-    return { variables: { list: id }, items: [id ? gone : noChecklistsResult(alfredThemeIsDark())] };
+    return { variables: { list: id }, items: [id ? gone : noChecklistsResult(resultsSetup(folder, []), alfredThemeIsDark())] };
   }
-  const { items, order } = itemResults(list, query, workflowVariable("order"), workflowVariable("done_order") || "last", alfredThemeIsDark());
+  const setup = resultsSetup(folder, [list]);
+  const { items, order } = itemResults(list, setup, query, workflowVariable("order"), workflowVariable("done_order") || "last", alfredThemeIsDark());
   return { rerun: 0.2, skipknowledge: true, variables: { list: list.id, order }, items };
 }
 
+// The cache leaves out the notes' text, which `alltasks` doesn't show.
 function allTasksOutput(folder, query, paths) {
-  const lists = cachedChecklists(paths, () => checklistsIn(folder));
-  const { items, order } = allTaskResults(lists, query, workflowVariable("order"), alfredThemeIsDark());
+  const lists = cachedChecklists(paths, () => checklistsIn(folder).map(({ text, ...list }) => list));
+  const { items, order } = allTaskResults(lists, resultsSetup(folder, lists), query, workflowVariable("order"), alfredThemeIsDark());
   return { rerun: 0.2, skipknowledge: true, variables: { order }, items };
+}
+
+// What the results need to know about the notes folder and Scratch'n'Stick
+// (see listResults in results.js). The default app is looked up for the
+// first of `lists` alone, as every note is a .md file.
+function resultsSetup(folder, lists) {
+  const cantStick = cantStickReason(folder);
+  return {
+    cantStick,
+    openWith: cantStick && lists.length ? defaultAppName(lists[0].path) : null,
+    defaultFolder: isDefaultNotesFolder(folder),
+  };
 }
 
 // The checklists in the notes folder, most recently edited first, marking any

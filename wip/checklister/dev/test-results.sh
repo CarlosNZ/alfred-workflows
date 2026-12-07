@@ -23,8 +23,14 @@
 #   sns-update.results.json  which Scratch'n'Stick versions are older than
 #                         1.1.0 (isOlderVersion), and the `checklists` results
 #                         with the update row, for the first list and for none
-#   lists-not-sns.results.json  the first list's `checklists` result when the
-#                         notes folder isn't Scratch'n'Stick's
+#   no-sns.results.json   without Scratch'n'Stick sticking the lists: the
+#                         first list's `checklists` result with it missing or
+#                         disabled and with another notes folder, the
+#                         `checklists` result with no lists in Checklister's
+#                         own folder, and the `alltasks` results for "pack"
+#
+# Except in no-sns, Scratch'n'Stick can stick the lists. Each list's path is
+# /notes/<name>.md, so the results don't depend on where the fixtures are.
 #   all.results.json      the `alltasks` results expected, the fixture notes
 #                         being the lists, in order by name: when it opens,
 #                         after ticking "Book flights" in travel.md, which
@@ -53,6 +59,8 @@ osascript -l JavaScript -e '
     `{"case": ${JSON.stringify(label)},${order === undefined ? "" : ` "order": ${JSON.stringify(order)},`} "items": [\n` +
     rows.map((row) => JSON.stringify(row)).join(",\n") + "\n]}";
 
+  const SNS = { cantStick: "", openWith: null, defaultFolder: false };
+
   function run(argv) {
     const [workflow, out, fixtures, ...notes] = argv;
     for (const file of [
@@ -78,16 +86,17 @@ osascript -l JavaScript -e '
         return item;
       };
       write(`${out}/${name}.model.json`, lines(items.map((item) => JSON.stringify(item))));
-      const list = { id: name, title: noteSummary(text).title, items };
+      const path = `/notes/${name}.md`;
+      const list = { id: name, title: noteSummary(text).title, path, text, items };
       lists.push(list);
       const queries = `${fixtures}/${name}.queries.json`;
       if (exists(queries)) {
         const cases = JSON.parse(read(queries)).map((c) => {
           if (typeof c === "string") {
-            const { items: rows, order } = itemResults(list, c, "");
+            const { items: rows, order } = itemResults(list, SNS, c, "");
             return caseJson(c, rows, order);
           }
-          const first = itemResults(list, "", "", c.done_order);
+          const first = itemResults(list, SNS, "", "", c.done_order);
           let changed = text;
           if (c.tick !== undefined) {
             const item = itemNamed(c.tick);
@@ -96,8 +105,8 @@ osascript -l JavaScript -e '
           if (c.add !== undefined) changed = addChecklistItem(changed, parseChecklist(changed, md), c.add);
           if (c.clear) changed = clearDoneChecklistItems(changed, parseChecklist(changed, md));
           if (c.untick) changed = untickAllChecklistItems(changed, parseChecklist(changed, md));
-          const again = { id: name, title: noteSummary(changed).title, items: parseChecklist(changed, md) };
-          const { items: rows, order } = itemResults(again, c.query || "", first.order, c.done_order);
+          const again = { id: name, title: noteSummary(changed).title, path, text: changed, items: parseChecklist(changed, md) };
+          const { items: rows, order } = itemResults(again, SNS, c.query || "", first.order, c.done_order);
           return caseJson(c, rows, order);
         });
         write(`${out}/${name}.results.json`, lines(cases));
@@ -134,19 +143,28 @@ osascript -l JavaScript -e '
     const summaries = lists.map((list) => ({
       id: list.id,
       title: list.title,
+      path: list.path,
+      text: list.text,
       total: list.items.length,
       done: list.items.filter((item) => item.done).length,
     }));
-    write(`${out}/lists.results.json`, lines(listResults(summaries, "").map((row) => JSON.stringify(row))));
+    write(`${out}/lists.results.json`, lines(listResults(summaries, SNS).map((row) => JSON.stringify(row))));
+    const noSns = { cantStick: "no-sns", openWith: "TextEdit", defaultFolder: false };
     write(
-      `${out}/lists-not-sns.results.json`,
-      lines(listResults(summaries.slice(0, 1), "Only for notes in Scratch\x27n\x27Stick\x27s notes folder").map((row) => JSON.stringify(row))),
+      `${out}/no-sns.results.json`,
+      lines([
+        ...listResults(summaries.slice(0, 1), noSns),
+        ...listResults(summaries.slice(0, 1), { cantStick: "other-folder", openWith: null, defaultFolder: false }),
+        ...listResults([], { cantStick: "no-sns", openWith: null, defaultFolder: true }),
+        ...allTaskResults(lists, noSns, "pack").items,
+      ].map((row) => JSON.stringify(row))),
     );
-    const opened = allTaskResults(lists);
+    const opened = allTaskResults(lists, SNS);
     const travel = lists.find((list) => list.id === "travel");
     const ticked = tickChecklistItem(read(`${fixtures}/travel.md`), travel.items.find((item) => item.text === "Book flights"), true);
     const again = allTaskResults(
-      [{ ...travel, items: parseChecklist(ticked, md) }, ...lists.filter((list) => list !== travel)],
+      [{ ...travel, text: ticked, items: parseChecklist(ticked, md) }, ...lists.filter((list) => list !== travel)],
+      SNS,
       "",
       opened.order,
     );
@@ -155,7 +173,7 @@ osascript -l JavaScript -e '
       lines([
         caseJson("", opened.items, opened.order),
         caseJson({ tick: "Book flights" }, again.items, again.order),
-        ...["pack", "no such task"].map((query) => caseJson(query, allTaskResults(lists, query).items)),
+        ...["pack", "no such task"].map((query) => caseJson(query, allTaskResults(lists, SNS, query).items)),
       ]),
     );
     const versions = ["1.0.1", "1.1", "1.1.0", "1.1.0-beta.1", "1.0.9-beta.1", "1.2.0", "1.10.0", "2.0"];
@@ -164,8 +182,8 @@ osascript -l JavaScript -e '
       `${out}/sns-update.results.json`,
       lines([
         ...versions.map((v) => JSON.stringify({ version: v, older: isOlderVersion(v, "1.1.0") })),
-        ...listResults(summaries.slice(0, 1), "", update).map((row) => JSON.stringify(row)),
-        ...listResults([], "", update).map((row) => JSON.stringify(row)),
+        ...listResults(summaries.slice(0, 1), SNS, update).map((row) => JSON.stringify(row)),
+        ...listResults([], SNS, update).map((row) => JSON.stringify(row)),
       ]),
     );
   }' $workflow $out $fixtures $fixtures/*.md || exit 1

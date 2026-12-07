@@ -4,7 +4,7 @@ How Alfred stays open after ↩ with the results catching up, how `tasks` and `a
 
 ## Keeping Alfred open after ↩
 
-Ticking an item mustn't close Alfred. Every action connection from `tasks` and `alltasks`, and the ⌥ one from `checklists`, has **Window Behaviour: "Don't close the Alfred Window on actioning result"** (`vitoclose: true` on the connection in `info.plist`), going to a Run Script. Alfred doesn't run the Script Filter again after the action, so the change shows at its next `rerun`, which `tasks` and `alltasks` set to 0.2 s. The selection stays on the item and the query is kept.
+Ticking an item mustn't close Alfred. Every ↩ and ⌥ connection from `tasks` and `alltasks`, and the ⌥ one from `checklists`, has **Window Behaviour: "Don't close the Alfred Window on actioning result"** (`vitoclose: true` on the connection in `info.plist`), going to a Run Script. Alfred doesn't run the Script Filter again after the action, so the change shows at its next `rerun`, which `tasks` and `alltasks` set to 0.2 s. The selection stays on the item and the query is kept. ⌘, which brings a window or an app to the front, closes Alfred.
 
 The other way, the Run Script connected on to a second Script Filter showing the list, shows the change at once, but moves the selection to the first result and empties the query, so ticking several items in a row doesn't work. It's used only where that's wanted:
 

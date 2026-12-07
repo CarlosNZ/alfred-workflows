@@ -4,39 +4,59 @@
 // beside note-files.js (cleanInlineMarkdown) and edits.js
 // (checklistItemsToClear), so only function declarations at the top level.
 
-// The `checklists` results for `lists` ({ id, title, total, done, icon }, in
-// the order to show them; `icon` is a path, or null for the list icon), all of
-// them: Alfred filters them by the query (see "Filtering the lists" in
-// dev/docs/results.md). ↩ on a list passes its ID to `tasks` as the variable `list`,
-// with an empty `arg`, so `tasks` opens with an empty query (see "Choosing a
-// list" in dev/docs/results.md). ⌘↩ passes its ID as the `arg`
-// for Scratch'n'Stick's `stick` trigger, unless `cantStick` says why it can't
-// (cantStickReason). ⌥↩ marks it as not a checklist, with mark.js's `arg`,
-// only where Scratch'n'Stick can stick it: only Scratch'n'Stick's menu marks
-// a note as a checklist again, and it shows only the notes in its folder.
-// With `snsUpdate` (snsUpdateNeeded), the update row comes first. `dark`
-// says whether Alfred's theme is dark (alfredThemeIsDark), for greyIcon.
-function listResults(lists, cantStick, snsUpdate = null, dark = false) {
-  const rows = lists.length ? lists.map((list) => listResult(list, cantStick, dark)) : [noChecklistsResult(dark)];
+// The `checklists` results for `lists` ({ id, title, path, text, total,
+// done, icon }, in the order to show them; `icon` is a path, or null for the
+// list icon), all of them: Alfred filters them by the query (see "Filtering
+// the lists" in dev/docs/results.md). ↩ on a list passes its ID to `tasks` as
+// the variable `list`, with an empty `arg`, so `tasks` opens with an empty
+// query (see "Choosing a list" in dev/docs/results.md). ⌘↩ sticks it or
+// opens it (listOpenMod). ⌥↩ marks it as not a checklist, with mark.js's
+// `arg`, only where Scratch'n'Stick can stick it: only Scratch'n'Stick's menu
+// marks a note as a checklist again, and it shows only the notes in its
+// folder. ⌃↩ passes its file to Reveal in Finder. With `snsUpdate`
+// (snsUpdateNeeded), the update row comes first.
+//
+// `setup` is what filter.js found about the notes folder and
+// Scratch'n'Stick, for these keys and the row saying there are no lists:
+// { cantStick: cantStickReason's answer, openWith: the name of the default
+// app for notes, or null, defaultFolder: isDefaultNotesFolder's answer }.
+// `dark` says whether Alfred's theme is dark (alfredThemeIsDark), for
+// greyIcon.
+function listResults(lists, setup, snsUpdate = null, dark = false) {
+  const rows = lists.length ? lists.map((list) => listResult(list, setup, dark)) : [noChecklistsResult(setup, dark)];
   if (snsUpdate) rows.unshift(snsUpdateResult(snsUpdate));
   return rows;
 }
 
-function listResult(list, cantStick, dark) {
+function listResult(list, setup, dark) {
+  const cantExclude = {
+    "no-sns": "Excluding a list needs the Scratch'n'Stick workflow",
+    "other-folder": "Can only exclude a list when it's in Scratch'n'Stick's notes folder",
+  }[setup.cantStick];
   return {
     uid: list.id,
     title: list.title,
     subtitle: list.total ? `${list.done} of ${list.total} completed` : "No tasks",
     arg: "",
     variables: { list: list.id },
+    quicklookurl: list.path,
+    text: { copy: list.text, largetype: list.text },
     mods: {
-      cmd: cantStick ? { subtitle: cantStick, valid: false } : { subtitle: "Stick to the desktop", arg: list.id },
-      alt: cantStick
-        ? { subtitle: "Can only exclude a list when it's in Scratch'n'Stick's notes folder", valid: false }
-        : { subtitle: "Not a checklist — exclude this note", arg: `off ${list.id}` },
+      cmd: listOpenMod(list, setup),
+      alt: cantExclude ? { subtitle: cantExclude, valid: false } : { subtitle: "Not a checklist — exclude this note", arg: `off ${list.id}` },
+      ctrl: { subtitle: "Reveal in Finder", arg: list.path },
     },
     icon: { path: list.icon || greyIcon("list", dark) },
   };
+}
+
+// ⌘ on a list's row or on one of its tasks: sticks the list to the desktop
+// through Scratch'n'Stick's `stick` trigger, with its ID, or where that can't
+// be done (setup.cantStick), opens its file in the default app. The variable
+// `cmd` tells the Conditional after the Script Filters which.
+function listOpenMod(list, setup) {
+  if (!setup.cantStick) return { subtitle: "Stick to the desktop", arg: list.id, variables: { cmd: "stick" } };
+  return { subtitle: setup.openWith ? `Open in ${setup.openWith}` : "Open the note", arg: list.path, variables: { cmd: "open" } };
 }
 
 // The row saying the installed Scratch'n'Stick ({ version, icon }) needs
@@ -51,15 +71,17 @@ function snsUpdateResult(update) {
     subtitle: `Version ${update.version} is not compatible with Checklister. ↩ Get the latest`,
     arg: "",
     variables: { open: "sns-update" },
-    mods: { cmd: { valid: false }, alt: { valid: false } },
+    mods: { cmd: { valid: false }, alt: { valid: false }, ctrl: { valid: false } },
     icon: { path: update.icon },
   };
 }
 
-function noChecklistsResult(dark = false) {
+// With `setup.defaultFolder`, there's no notes folder to look in but
+// Checklister's own, so the subtitle says where to choose one.
+function noChecklistsResult(setup, dark = false) {
   return {
     title: "No checklists yet",
-    subtitle: "Any note with a task box (- [ ] …) is a checklist",
+    subtitle: setup.defaultFolder ? "Choose your notes folder in the workflow's Configuration" : "Any note with a task box (- [ ] …) is a checklist",
     valid: false,
     icon: { path: greyIcon("no-lists", dark) },
   };
@@ -69,7 +91,7 @@ function noChecklistsResult(dark = false) {
 // filtered by `query`, and the order to keep in the variable `order` for the
 // next run: { items, order }. `order` is that variable from the run before,
 // or "" when `tasks` opens, and `doneOrder` the `done_order` setting (see
-// checklistOrder). `dark` is as for listResults.
+// checklistOrder). `setup` and `dark` are as for listResults.
 //
 // Items whose own text has every word of the query come first, then those
 // that need their heading's words too. A query that matches no item's own
@@ -80,7 +102,7 @@ function noChecklistsResult(dark = false) {
 // the tree: each title indented once for each task row it's under, and the
 // subtitle leaving out a parent that's one of those rows (see "Where done
 // items go" in dev/docs/results.md).
-function itemResults(list, query, order = "", doneOrder = "last", dark = false) {
+function itemResults(list, setup, query, order = "", doneOrder = "last", dark = false) {
   const parents = checklistTaskParents(list.items);
   const ordered = checklistOrder(list.items, order, doneOrder, parents);
   const words = checklistWords(query);
@@ -98,6 +120,7 @@ function itemResults(list, query, order = "", doneOrder = "last", dark = false) 
       item,
       tree ? "› ".repeat(depth) + text : text,
       [heading, item.parent === null || parentRow ? "" : cleanInlineMarkdown(item.parent)].filter(Boolean).join(" › "),
+      setup,
       dark,
     );
     if (checklistMatches(text, words)) own.push(row);
@@ -127,8 +150,8 @@ function itemResults(list, query, order = "", doneOrder = "last", dark = false) 
 // opened, so a tick, which makes its list the most recently edited, moves
 // nothing. A list that wasn't there then goes first. `order` is "all:" and
 // JSON: `lists`, the list IDs in order, and `done`, the done items' row
-// `uid`s, as for checklistOrder.
-function allTaskResults(lists, query = "", order = "", dark = false) {
+// `uid`s, as for checklistOrder. `setup` and `dark` are as for listResults.
+function allTaskResults(lists, setup, query = "", order = "", dark = false) {
   const key = (list, item) => `${list.id}:${item.uid}`;
   const kept = order.startsWith("all:") ? JSON.parse(order.slice("all:".length)) : null;
   const wasDone = new Set(kept ? kept.done : lists.flatMap((list) => list.items.filter((item) => item.done).map((item) => key(list, item))));
@@ -144,7 +167,7 @@ function allTaskResults(lists, query = "", order = "", dark = false) {
       const own = checklistMatches(text, words);
       if (!own && !checklistMatches(`${text}\n${heading}\n${list.title}`, words)) continue;
       const parent = item.parent === null ? "" : cleanInlineMarkdown(item.parent);
-      const row = taskResult(list, item, text, [list.title, heading, parent].filter(Boolean).join(" › "), dark);
+      const row = taskResult(list, item, text, [list.title, heading, parent].filter(Boolean).join(" › "), setup, dark);
       row.uid = key(list, item);
       (wasDone.has(row.uid) ? done : open).push({ row, own });
     }
@@ -152,7 +175,7 @@ function allTaskResults(lists, query = "", order = "", dark = false) {
   const matches = open.concat(done);
   const rows = matches.filter((match) => match.own).concat(matches.filter((match) => !match.own)).map((match) => match.row);
   const icon = { path: greyIcon("no-lists", dark) };
-  if (!lists.length) rows.push(noChecklistsResult(dark));
+  if (!lists.length) rows.push(noChecklistsResult(setup, dark));
   else if (!rows.length && words.length) rows.push({ title: `No tasks match "${query.trim()}"`, subtitle: "Each word is looked for in a task, its heading and its list's name", valid: false, icon });
   else if (!rows.length) rows.push({ title: "No tasks", subtitle: "Your checklists have no tasks", valid: false, icon });
   const clearing = ordered.filter((list) => checklistItemsToClear(list.items).length);
@@ -166,18 +189,24 @@ function allTaskResults(lists, query = "", order = "", dark = false) {
   return { items: rows, order: `all:${JSON.stringify({ lists: ordered.map((list) => list.id), done: [...wasDone] })}` };
 }
 
-// A task's row: ↩ ticks or unticks it, and ⌥↩ deletes it, with a subtitle
-// saying what goes with it. Its `arg` names the list and the item for the
-// actions, with `done` as shown, so ↩ pressed twice before the results rerun
-// doesn't untick what it ticked.
-function taskResult(list, item, title, subtitle, dark) {
+// A task's row: ↩ ticks or unticks it, ⌥↩ deletes it, with a subtitle
+// saying what goes with it, and ⌘↩ sticks or opens its list, as on the
+// list's row; ⌃ is turned off, as Alfred acts on it itself otherwise. Its
+// `arg` names the list and the item for the actions, with `done` as shown,
+// so ↩ pressed twice before the results rerun doesn't untick what it ticked.
+// ⌘C and ⌘L take the task's text as the row shows it, and ⇧ previews its
+// note.
+function taskResult(list, item, title, subtitle, setup, dark) {
   const arg = JSON.stringify({ list: list.id, uid: item.uid, text: item.text, done: item.done });
+  const text = cleanInlineMarkdown(item.text);
   return {
     uid: item.uid,
     title,
     subtitle,
     arg,
-    mods: { alt: { subtitle: deleteSubtitle(item), arg } },
+    quicklookurl: list.path,
+    text: { copy: text, largetype: text },
+    mods: { cmd: listOpenMod(list, setup), alt: { subtitle: deleteSubtitle(item), arg }, ctrl: { valid: false } },
     icon: { path: item.done ? "icons/done.png" : greyIcon("open", dark) },
   };
 }
@@ -203,7 +232,7 @@ function doneItemsResults(list) {
       title: "Untick all",
       subtitle: `${done} completed tasks`,
       arg: JSON.stringify({ list: list.id, untick: true }),
-      mods: { alt: { valid: false } },
+      mods: { cmd: { valid: false }, alt: { valid: false }, ctrl: { valid: false } },
       icon: { path: "icons/untick.png" },
     });
   }
@@ -221,7 +250,7 @@ function clearDoneResult(cleared, subtitle, arg) {
     title: `Clear ${cleared} completed tasks`,
     subtitle,
     arg: JSON.stringify(arg),
-    mods: { alt: { valid: false } },
+    mods: { cmd: { valid: false }, alt: { valid: false }, ctrl: { valid: false } },
     icon: { path: "icons/clear.png" },
   };
 }
@@ -247,7 +276,7 @@ function addItemResult(list, text) {
     title: `Add "${text}"`,
     subtitle: `To ${list.title}`,
     arg: JSON.stringify({ list: list.id, add: text }),
-    mods: { alt: { valid: false } },
+    mods: { cmd: { valid: false }, alt: { valid: false }, ctrl: { valid: false } },
     icon: { path: "icons/add.png" },
   };
 }

@@ -28,6 +28,16 @@
 				<key>vitoclose</key>
 				<true/>
 			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>BD310BDA-52CF-4A6E-8596-27CE29E1B63D</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 		</array>
 		<key>4C1D7A2E-5B3F-4E8A-9C6D-1F2A3B4C5D01</key>
 		<array>
@@ -115,6 +125,16 @@
 				<key>vitoclose</key>
 				<true/>
 			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>BD310BDA-52CF-4A6E-8596-27CE29E1B63D</string>
+				<key>modifiers</key>
+				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
 		</array>
 		<key>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</key>
 		<array>
@@ -157,6 +177,31 @@
 				<false/>
 			</dict>
 		</array>
+		<key>BD310BDA-52CF-4A6E-8596-27CE29E1B63D</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>F5DA30B0-E9F4-4A1E-89C3-F86F6D37AD17</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>sourceoutputuid</key>
+				<string>BF744AE2-16C2-4963-9548-A7544989E154</string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>C871BFC0-DE2E-4C90-95D0-FEF29385D762</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
 		<key>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</key>
 		<array>
 			<dict>
@@ -171,9 +216,19 @@
 			</dict>
 			<dict>
 				<key>destinationuid</key>
-				<string>F5DA30B0-E9F4-4A1E-89C3-F86F6D37AD17</string>
+				<string>BD310BDA-52CF-4A6E-8596-27CE29E1B63D</string>
 				<key>modifiers</key>
 				<integer>1048576</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+			<dict>
+				<key>destinationuid</key>
+				<string>0506C9DC-8A1C-44BD-8A46-81D1C2CB7ADA</string>
+				<key>modifiers</key>
+				<integer>262144</integer>
 				<key>modifiersubtext</key>
 				<string></string>
 				<key>vitoclose</key>
@@ -410,29 +465,6 @@
 				<key>escaping</key>
 				<integer>0</integer>
 				<key>script</key>
-				<string>exec ./scripts/mark.js "$1"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string></string>
-				<key>type</key>
-				<integer>5</integer>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.action.script</string>
-			<key>uid</key>
-			<string>BB094F12-B408-49DF-BC0C-1B8FD8C10070</string>
-			<key>version</key>
-			<integer>2</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>concurrently</key>
-				<false/>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>script</key>
 				<string>exec ./scripts/action.js delete "$1"</string>
 				<key>scriptargtype</key>
 				<integer>1</integer>
@@ -480,6 +512,61 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:cmd}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>stick</string>
+						<key>outputlabel</key>
+						<string>Stick</string>
+						<key>uid</key>
+						<string>BF744AE2-16C2-4963-9548-A7544989E154</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>Open</string>
+				<key>hideelse</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>BD310BDA-52CF-4A6E-8596-27CE29E1B63D</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./scripts/mark.js "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>5</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>BB094F12-B408-49DF-BC0C-1B8FD8C10070</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>externaltriggerid</key>
 				<string>stick</string>
 				<key>passinputasargument</key>
@@ -493,6 +580,34 @@
 			<string>alfred.workflow.output.callexternaltrigger</string>
 			<key>uid</key>
 			<string>F5DA30B0-E9F4-4A1E-89C3-F86F6D37AD17</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>openwith</key>
+				<string></string>
+				<key>sourcefile</key>
+				<string></string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.openfile</string>
+			<key>uid</key>
+			<string>C871BFC0-DE2E-4C90-95D0-FEF29385D762</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>path</key>
+				<string>{query}</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.revealfile</string>
+			<key>uid</key>
+			<string>0506C9DC-8A1C-44BD-8A46-81D1C2CB7ADA</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -672,10 +787,17 @@
 	<string></string>
 	<key>uidata</key>
 	<dict>
+		<key>0506C9DC-8A1C-44BD-8A46-81D1C2CB7ADA</key>
+		<dict>
+			<key>xpos</key>
+			<real>640</real>
+			<key>ypos</key>
+			<real>415</real>
+		</dict>
 		<key>072C7551-57C4-4010-82AA-A4DCF3D6D529</key>
 		<dict>
 			<key>xpos</key>
-			<real>420</real>
+			<real>460</real>
 			<key>ypos</key>
 			<real>55</real>
 		</dict>
@@ -709,23 +831,23 @@
 			<key>note</key>
 			<string>Optional: set a hotkey to show the tasks of all your checklists</string>
 			<key>xpos</key>
-			<integer>35</integer>
+			<real>35</real>
 			<key>ypos</key>
-			<integer>655</integer>
+			<real>655</real>
 		</dict>
 		<key>811CD085-B20A-45A7-8A18-4A3F08A87CA2</key>
 		<dict>
 			<key>xpos</key>
-			<real>420</real>
+			<real>410</real>
 			<key>ypos</key>
-			<real>535</real>
+			<real>570</real>
 		</dict>
 		<key>8986C6ED-0EBE-42C9-B0DC-7049B37D5731</key>
 		<dict>
 			<key>xpos</key>
-			<integer>200</integer>
+			<real>200</real>
 			<key>ypos</key>
-			<integer>655</integer>
+			<real>655</real>
 		</dict>
 		<key>92F09572-8F54-47A4-A514-9826F74D3F9D</key>
 		<dict>
@@ -751,9 +873,25 @@
 		<key>BB094F12-B408-49DF-BC0C-1B8FD8C10070</key>
 		<dict>
 			<key>xpos</key>
-			<real>420</real>
+			<real>195</real>
 			<key>ypos</key>
-			<real>175</real>
+			<real>295</real>
+		</dict>
+		<key>BD310BDA-52CF-4A6E-8596-27CE29E1B63D</key>
+		<dict>
+			<key>note</key>
+			<string>⌘ from all three lists: stick the list through Scratch'n'Stick, or open its note in the default app</string>
+			<key>xpos</key>
+			<real>641</real>
+			<key>ypos</key>
+			<real>295</real>
+		</dict>
+		<key>C871BFC0-DE2E-4C90-95D0-FEF29385D762</key>
+		<dict>
+			<key>xpos</key>
+			<real>860</real>
+			<key>ypos</key>
+			<real>415</real>
 		</dict>
 		<key>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</key>
 		<dict>
@@ -772,14 +910,14 @@
 		<key>F5DA30B0-E9F4-4A1E-89C3-F86F6D37AD17</key>
 		<dict>
 			<key>xpos</key>
-			<real>420</real>
+			<real>860</real>
 			<key>ypos</key>
 			<real>295</real>
 		</dict>
 		<key>F6DF807E-983D-474A-833D-935C1837BE94</key>
 		<dict>
 			<key>xpos</key>
-			<real>420</real>
+			<real>430</real>
 			<key>ypos</key>
 			<real>415</real>
 		</dict>

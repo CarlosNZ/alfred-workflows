@@ -118,7 +118,7 @@ function loadLib(argv, relativePath) {
 
 [Checklister](../../wip/checklister/DEVELOPMENT.md) ticks, adds and deletes task items in SnS's notes from Alfred's results, so these parts of SnS are an interface to it. A change to any of them needs a matching change in Checklister, and the copies of Checklister people have installed still expect the old behaviour. Moving one into the repo's shared scripts keeps the two workflows' code the same, but not the installed copies, so it stays on this list.
 
-- The bundle ID, `net.smithnz.carl.scratchnstick`, by which Checklister finds SnS's workflow, data and cache folders.
+- The bundle ID, `net.smithnz.carl.scratchnstick`, by which Checklister finds SnS's workflow, data and cache folders, and the `disabled` key Alfred sets in SnS's `info.plist`, by which it knows the `stick` trigger won't run.
 - The `notes_folder` setting in `prefs.plist`, which may start with `~` for the home folder, and the default notes folder when it's blank (see [The notes folder](dev/docs/storage.md#the-notes-folder)).
 - Note IDs and filenames, including which file is a note's when two share an ID (see [Note IDs and filenames](dev/docs/storage.md#note-ids-and-filenames)).
 - Saves that replace the file whole, and the save lock, `locks/save` in the cache folder (see [Saving](dev/docs/storage.md#saving)).

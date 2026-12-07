@@ -1,6 +1,6 @@
 # Working with Scratch'n'Stick
 
-How Checklister shares code and notes with Scratch'n'Stick (SnS), copes with an old SnS or none, and how SnS's sticky notes show its changes. Part of Checklister's [developer notes](../../DEVELOPMENT.md), whose [Other workflows](../../DEVELOPMENT.md#other-workflows) says why they're separate workflows and what SnS relies on here. What Checklister relies on in SnS is listed in SnS's [Other workflows](../../../../release/scratch-n-stick/DEVELOPMENT.md#other-workflows).
+How Checklister shares code and notes with Scratch'n'Stick (SnS), works without SnS, copes with an old SnS, and how SnS's sticky notes show its changes. Part of Checklister's [developer notes](../../DEVELOPMENT.md), whose [Other workflows](../../DEVELOPMENT.md#other-workflows) says why they're separate workflows and what SnS relies on here. What Checklister relies on in SnS is listed in SnS's [Other workflows](../../../../release/scratch-n-stick/DEVELOPMENT.md#other-workflows).
 
 ## Shared code
 
@@ -24,6 +24,21 @@ In order (`checklistNotesFolder`):
 3. `notes/` in Checklister's own data folder.
 
 A folder set in either workflow's settings must exist, or `checklists` shows "Missing notes folder". A change of folder needs nothing of its own: notes are never moved, as in SnS (see SnS's [Changing the notes folder](../../../../release/scratch-n-stick/dev/docs/storage.md#changing-the-notes-folder)); marks are kept by note ID, so they follow notes the user moves; and the rerun cache stamps the folder, so the new one shows at once. Checklister's own folder holds lists only if they were put there by hand, as Checklister can't make a note yet (see [New checklists](planned.md#new-checklists)).
+
+## Without Scratch'n'Stick
+
+Checklister works on its own, and each key does the same with or without SnS wherever it can, so there's one behaviour to keep working rather than two. What SnS does for Checklister, and what happens without it:
+
+- **Sticking a list**, ⌘↩: needs SnS installed and enabled, as its `stick` trigger does nothing while it's disabled (`disabled` in its `info.plist`), and Checklister's notes folder to be SnS's, as the trigger finds the note by ID in SnS's folder and opens a blank sticky note for one it can't find. Otherwise (`cantStickReason`: `no-sns` or `other-folder`), ⌘↩ opens the note in the default app instead (see [Keys](results.md#keys)).
+- **Not a checklist**, ⌥↩ in `checklists`: off in the same cases, with the subtitle saying why, as only SnS's actions menu marks a note as a checklist again (see [Which notes are checklists](results.md#which-notes-are-checklists)).
+- **The notes folder**: Checklister's own (see [Finding the notes folder](#finding-the-notes-folder)), where No checklists yet says to choose one (see [The other rows](results.md#the-other-rows)).
+- **Badges**: the grey list icon (see [Badges from Scratch'n'Stick](icons.md#badges-from-scratchnstick)).
+- **The save lock**: Checklister's own (see [Saving](editing.md#saving)).
+- **The update row**: none (see [Scratch'n'Stick versions](#scratchnstick-versions)).
+
+A disabled SnS still provides its notes folder, the badges, the save lock and the update row, as its notes, and perhaps its sticky windows, are still there.
+
+Whether Checklister's notes folder is SnS's is decided by comparing the folders as files (`isSameFolder`: the same volume and file number, after resolving symlinks), not their paths, so one folder reached by different paths matches: through a symlink (`~/Dropbox` for `~/Library/CloudStorage/Dropbox`), or typed in another case.
 
 ## Scratch'n'Stick versions
 

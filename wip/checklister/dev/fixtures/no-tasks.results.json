@@ -3,6 +3,6 @@
 {"title":"Just a note has no tasks","subtitle":"Type something to add a task","valid":false,"icon":{"path":"icons/add.png"}}
 ]},
 {"case": "milk", "order": "done:", "items": [
-{"title":"Add \"milk\"","subtitle":"To Just a note","arg":"{\"list\":\"no-tasks\",\"add\":\"milk\"}","mods":{"alt":{"valid":false}},"icon":{"path":"icons/add.png"}}
+{"title":"Add \"milk\"","subtitle":"To Just a note","arg":"{\"list\":\"no-tasks\",\"add\":\"milk\"}","mods":{"cmd":{"valid":false},"alt":{"valid":false},"ctrl":{"valid":false}},"icon":{"path":"icons/add.png"}}
 ]}
 ]

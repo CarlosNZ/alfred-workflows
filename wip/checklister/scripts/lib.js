@@ -48,11 +48,42 @@ function snsNotesFolder(variable = workflowVariable) {
 }
 
 // Why Scratch'n'Stick can't stick a note from `folder` to the desktop, or ""
-// if it can: it must be installed, and the folder must be its notes folder.
+// if it can: "no-sns" unless it's installed and enabled, as its `stick`
+// trigger does nothing while it's disabled, and "other-folder" unless the
+// folder is its notes folder, as the trigger finds the note by ID there (see
+// "Without Scratch'n'Stick" in dev/docs/scratch-n-stick.md).
 function cantStickReason(folder, variable = workflowVariable) {
   const sns = snsNotesFolder(variable);
-  if (!sns) return "Needs Scratch'n'Stick workflow";
-  return sns.folder === folder ? "" : "Only for notes in Scratch'n'Stick's notes folder";
+  if (!sns || workflowPlistValue(snsWorkflowFolder(variable), "disabled") === true) return "no-sns";
+  return isSameFolder(sns.folder, folder) ? "" : "other-folder";
+}
+
+// Whether `folder` is the notes folder used while Checklister's setting is
+// blank and Scratch'n'Stick isn't installed, which holds notes only if they
+// were put there by hand.
+function isDefaultNotesFolder(folder, variable = workflowVariable) {
+  return folder === `${workflowDataFolder(null, variable)}/notes`;
+}
+
+// Whether two paths are one folder, compared as files rather than as text,
+// so a path through a symlink or in another case matches. A folder that
+// can't be read matches nothing.
+function isSameFolder(a, b) {
+  const identity = (path) => {
+    const attributes = $.NSFileManager.defaultManager.attributesOfItemAtPathError($(path).stringByResolvingSymlinksInPath, null);
+    if (attributes.isNil()) return null;
+    return `${ObjC.unwrap(attributes.objectForKey("NSFileSystemNumber"))}:${ObjC.unwrap(attributes.objectForKey("NSFileSystemFileNumber"))}`;
+  };
+  const first = identity(a);
+  return first !== null && first === identity(b);
+}
+
+// The name of the Mac's default app for the file at `path`, or null if it
+// has none.
+function defaultAppName(path) {
+  ObjC.import("AppKit");
+  const app = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenURL($.NSURL.fileURLWithPath(path));
+  return app.isNil() ? null : $.NSFileManager.defaultManager.displayNameAtPath(app.path).js.replace(/\.app$/, "");
 }
 
 // The paths besides the notes folder `folder` whose modification times show a
@@ -179,7 +210,7 @@ const LIST_ICON_ELEMENTS =
 // Scratch'n'Stick's notes folder.
 function snsListIcons(folder, dark, variable = workflowVariable) {
   const sns = snsWorkflowFolder(variable);
-  if (!sns || snsNotesFolder(variable).folder !== folder) return () => null;
+  if (!sns || !isSameFolder(snsNotesFolder(variable).folder, folder)) return () => null;
   const settings = snsSettings(sns);
   const iconsFolder = snsResultIconsFolder(variable);
   const names = folderNames(iconsFolder);
@@ -286,8 +317,9 @@ function colouredListIconFile(colour, variable = workflowVariable) {
 // ---------------------------------------------------------------------------
 // Checklists
 //
-// A checklist is { id, title, modified, items }, with `items` from
-// parseChecklist and `modified` the file's modification time as a Date.
+// A checklist is { id, title, path, text, modified, items }, with `path` its
+// file, `text` the note's text, `items` from parseChecklist and `modified`
+// the file's modification time as a Date.
 
 // The checklists in `folder`, most recently edited first: the notes marked as
 // checklists in `state`, and any other note with a task box, which is one
@@ -301,14 +333,15 @@ function readChecklists(folder, state, md) {
   for (const { id, name } of noteFilesIn(folder)) {
     const mark = state.checklists[id];
     if (mark === false) continue;
-    const note = readNoteFile(`${folder}/${name}`);
+    const path = `${folder}/${name}`;
+    const note = readNoteFile(path);
     if (!note || (mark !== true && !taskLine.test(note.text))) continue;
     const items = parseChecklist(note.text, md);
     if (mark !== true) {
       if (!items.length) continue;
       unmarked.push(id);
     }
-    lists.push({ id, title: noteSummary(note.text).title, modified: note.modified, items });
+    lists.push({ id, title: noteSummary(note.text).title, path, text: note.text, modified: note.modified, items });
   }
   lists.sort((a, b) => b.modified - a.modified || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
   return { lists, unmarked };
@@ -318,9 +351,10 @@ function readChecklists(folder, state, md) {
 // or null if the note has gone.
 function readChecklist(folder, id, md) {
   if (!isNoteId(id)) return null;
-  const note = readNoteFile(`${folder}/${noteFileNameFor(folder, id)}`);
+  const path = `${folder}/${noteFileNameFor(folder, id)}`;
+  const note = readNoteFile(path);
   if (!note) return null;
-  return { id, title: noteSummary(note.text).title, modified: note.modified, items: parseChecklist(note.text, md) };
+  return { id, title: noteSummary(note.text).title, path, text: note.text, modified: note.modified, items: parseChecklist(note.text, md) };
 }
 
 // The checklists from `read`, for `alltasks`, kept in the cache folder and

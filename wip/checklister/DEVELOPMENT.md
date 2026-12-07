@@ -8,9 +8,9 @@ This file is the overview: what the workflow does, how its parts fit together, a
 
 The aim is as few steps as possible to tick, add or delete an item: ideally a keyword, an optional few letters, and ↩, without having to choose a list first.
 
-- **`checklists`** lists the checklists, most recently edited first, with "3 of 7 completed" in the subtitle, filtered by Alfred as the query is typed. ↩ opens a list's tasks in `tasks`; ⌘↩ sticks it to the desktop through SnS; ⌥↩ marks it as not a checklist.
-- **`tasks`** shows the tasks of the list chosen in `checklists`, or typed on its own, of the most recently edited checklist: one row per task box, nested ones included, filtered by the query. ↩ ticks or unticks an item and ⌥↩ deletes it, with Alfred staying open so the next item can be ticked straight away. A query that matches no item puts **Add "\<text>"** first, so `tasks buy milk ↩` adds an item in one step. With no query, **Untick all** and **Clear completed tasks** are the last rows.
-- **`alltasks`** shows the tasks of every checklist, open ones first and completed ones last, filtered by the query. ↩ and ⌥↩ work as in `tasks`, and with no query, **Clear completed tasks** is the last row, clearing every list.
+- **`checklists`** lists the checklists, most recently edited first, with "3 of 7 completed" in the subtitle, filtered by Alfred as the query is typed. ↩ opens a list's tasks in `tasks`; ⌘↩ sticks it to the desktop through SnS, or without SnS opens it in the default app; ⌥↩ marks it as not a checklist; ⌃↩ reveals it in Finder.
+- **`tasks`** shows the tasks of the list chosen in `checklists`, or typed on its own, of the most recently edited checklist: one row per task box, nested ones included, filtered by the query. ↩ ticks or unticks an item and ⌥↩ deletes it, with Alfred staying open so the next item can be ticked straight away, and ⌘↩ sticks or opens its list, as in `checklists`. A query that matches no item puts **Add "\<text>"** first, so `tasks buy milk ↩` adds an item in one step. With no query, **Untick all** and **Clear completed tasks** are the last rows.
+- **`alltasks`** shows the tasks of every checklist, open ones first and completed ones last, filtered by the query. ↩, ⌘↩ and ⌥↩ work as in `tasks`, and with no query, **Clear completed tasks** is the last row, clearing every list.
 - **A checklist** is any note with a task box, once Checklister has seen one in it; it stays one with every task removed. A note can be marked as a checklist or not by hand, here and in SnS's actions menu.
 - **Where completed tasks go** is a setting: last in the list, last within their section, or where they are.
 - **Open sticky notes** of a changed note show the change, through SnS.
@@ -27,11 +27,13 @@ The workflow is **Checklister**, bundle ID `net.smithnz.carl.checklister`. Keywo
 
 | Input | Runs | Leads to |
 |---|---|---|
-| Script Filter `{var:keyword_lists}` | `filter.sh lists` | ↩: a Conditional on `open`, which sends the SnS update row to an Open URL and everything else on to `tasks`. ⌘↩: Call External Trigger, SnS's `stick`. ⌥↩ (`vitoclose`): `mark.js`, connected back to `checklists`. |
-| Script Filter `{var:keyword_tasks}` | `filter.sh tasks "$1"` | ↩ (`vitoclose`): `action.js enter`, then a Conditional on `added`, connected back to `tasks`. ⌥↩ (`vitoclose`): `action.js delete`. |
-| Script Filter `{var:keyword_alltasks}` | `filter.sh all "$1"` | The same Run Scripts as `tasks`: ↩ (`vitoclose`) `action.js enter`, ⌥↩ (`vitoclose`) `action.js delete`. |
+| Script Filter `{var:keyword_lists}` | `filter.sh lists` | ↩: a Conditional on `open`, which sends the SnS update row to an Open URL and everything else on to `tasks`. ⌘↩: the ⌘ Conditional. ⌥↩ (`vitoclose`): `mark.js`, connected back to `checklists`. ⌃↩: Reveal in Finder. |
+| Script Filter `{var:keyword_tasks}` | `filter.sh tasks "$1"` | ↩ (`vitoclose`): `action.js enter`, then a Conditional on `added`, connected back to `tasks`. ⌥↩ (`vitoclose`): `action.js delete`. ⌘↩: the ⌘ Conditional. |
+| Script Filter `{var:keyword_alltasks}` | `filter.sh all "$1"` | The same objects as `tasks`: ↩ (`vitoclose`) `action.js enter`, ⌥↩ (`vitoclose`) `action.js delete`, ⌘↩ the ⌘ Conditional. |
 | External Trigger `mark` | `mark.js` | Nothing: SnS's actions menu calls it. |
 | Hotkeys, one for each keyword | the keyword's Script Filter | Left unassigned, for people to set. |
+
+The ⌘ Conditional, on the variable `cmd`, sends `stick` to a Call External Trigger of SnS's `stick`, and anything else to Open File, which opens the note in the default app (see [Keys](dev/docs/results.md#keys)).
 
 The Script Filters are inline zsh (`type` 5), as an external script file can't be given the mode. Why the connections are set not to close, and how `tasks` keeps its list and its order, is in [Keeping Alfred open](dev/docs/rerun.md).
 
@@ -91,11 +93,11 @@ User Configuration (saved in the gitignored `prefs.plist`):
 
 ## Detailed notes
 
-- [Results](dev/docs/results.md): choosing a list, filtering the lists, which notes are checklists, nested items and headings, where done items go, the other rows, and all tasks.
+- [Results](dev/docs/results.md): choosing a list, filtering the lists, which notes are checklists, nested items and headings, where done items go, the other rows, the keys, and all tasks.
 - [Editing notes](dev/docs/editing.md): ticking, deleting, adding, Untick all and Clear done, and saving.
 - [Keeping Alfred open](dev/docs/rerun.md): staying open after ↩, keeping the list and the order, the rerun cache, the checklists cache, and the cost of parsing.
 - [Icons](dev/docs/icons.md): the result icons, badges from SnS, and the workflow's icon.
-- [Working with Scratch'n'Stick](dev/docs/scratch-n-stick.md): shared code, finding the notes folder, SnS versions, and sticky notes showing changes.
+- [Working with Scratch'n'Stick](dev/docs/scratch-n-stick.md): shared code, finding the notes folder, working without SnS, SnS versions, and sticky notes showing changes.
 - [Alfred behaviour](dev/docs/alfred-ui.md): undocumented behaviour of Alfred that the workflow relies on.
 - [Planned](dev/docs/planned.md): features for after the first release, with what's known about each.
 
@@ -114,7 +116,7 @@ Run it after any change to the scripts, and SnS's `dev/test-storage.sh`, `dev/te
 - After editing the scripts, delete `filter-lists`, `filter-tasks`, `filter-all` and `checklists.json` in `~/Library/Caches/com.runningwithcrayons.Alfred/Workflow Data/net.smithnz.carl.checklister/`: the rerun cache's key doesn't include the code, so Alfred can show the old code's output until a note changes.
 - To see what Alfred does, add temporary objects to `info.plist`: back it up to the scratchpad, add Script Filters and Run Scripts with inline zsh that log to `$alfred_workflow_cache`, with `plutil -replace objects -json …` (and `connections`, `uidata`), reload the workflow, then restore the backup, reload again and check `git diff`.
 - To drive Alfred, a JXA script opens it with `Application("com.runningwithcrayons.Alfred").search("<keyword> ")` and posts keys with `CGEventCreateKeyboardEvent`, `CGEventSetFlags(e, 0)` and `CGEventPost(kCGHIDEventTap, e)` (↩ 36, ↓ 125, ↑ 126, Esc 53, ⌫ 51). Wait about a second after opening and after each action; a run whose first keys landed before Alfred was ready logs nothing and is simply run again.
-- Check ⌥↩ and ⌘↩ by hand, as a posted modifier reaches Alfred as a plain ↩, and ↑ from the first result, as `search()` opens Alfred with the query selected, where ↑ goes through the query history (see [Alfred behaviour](dev/docs/alfred-ui.md)).
+- Check ⌥↩, ⌘↩ and ⌃↩ by hand, as a posted modifier reaches Alfred as a plain ↩, and ↑ from the first result, as `search()` opens Alfred with the query selected, where ↑ goes through the query history (see [Alfred behaviour](dev/docs/alfred-ui.md)).
 - Use throwaway notes, and ask before touching the user's own.
 
 ### Development files

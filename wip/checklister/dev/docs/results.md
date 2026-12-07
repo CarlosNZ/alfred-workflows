@@ -1,6 +1,6 @@
 # Results
 
-The Script Filters' rows: which notes are lists, how a list is chosen, how its tasks are shown, and the tasks of all lists in `alltasks`. Part of Checklister's [developer notes](../../DEVELOPMENT.md). What ↩ and ⌥↩ do to a note is in [Editing notes](editing.md).
+The Script Filters' rows: which notes are lists, how a list is chosen, how its tasks are shown, the keys on each row, and the tasks of all lists in `alltasks`. Part of Checklister's [developer notes](../../DEVELOPMENT.md). What ↩ and ⌥↩ do to a note is in [Editing notes](editing.md).
 
 ## Choosing a list
 
@@ -22,7 +22,7 @@ A note becomes a checklist the first time Checklister finds a task box in it, an
 
 **Marking by hand**, so a note that's often edited and happens to have a task box needn't keep coming up in `tasks`, or a list can be started in a note with no tasks yet:
 
-- ⌥↩ on a list in `checklists` marks it as not a checklist. Alfred stays open and `checklists` runs again without it: the ⌥ connection, set not to close, goes to a Run Script of `mark.js` connected back to `checklists`, which then opens with an empty query (`mark.js` prints nothing) and the first result selected. It's offered only for notes in SnS's notes folder, as only SnS's actions menu marks a note as a checklist again, and its ⌥ subtitle says so elsewhere.
+- ⌥↩ on a list in `checklists` marks it as not a checklist. Alfred stays open and `checklists` runs again without it: the ⌥ connection, set not to close, goes to a Run Script of `mark.js` connected back to `checklists`, which then opens with an empty query (`mark.js` prints nothing) and the first result selected. It's offered only where SnS can stick the note, as only SnS's actions menu marks a note as a checklist again, and the menu is only in SnS's windows; elsewhere the ⌥ subtitle says why not (see [Without Scratch'n'Stick](scratch-n-stick.md#without-scratchnstick)).
 - SnS's actions menu has "Mark as Checklist" and "Not a Checklist", through Checklister's `mark` External Trigger, which has its own Run Script of `mark.js`, as going on to `checklists` would open Alfred. SnS reads the mark from `state.json` to offer the right one, and offers either only while Checklister is installed and enabled. See SnS's [The actions menu](../../../../release/scratch-n-stick/dev/docs/window-ui.md#the-actions-menu).
 
 "Not a checklist" is remembered, or the automatic marking would bring the note back. A mark set by hand is stored as an automatic one is; the difference is that nothing makes it again if it's lost.
@@ -76,10 +76,26 @@ Headings aren't rows, so in the second order a section's done items sit just abo
 - **Add "\<text>"** comes first in `tasks` when the query matches no item's own text, as SnS's "New note: \<query>" does. A separate text input for adding isn't needed. With no query, a list with no tasks shows "\<title> has no tasks" instead.
 - **Untick all**, for lists that are reused (packing, a weekly shop), and **Clear \<n> completed tasks** are the last two rows of `tasks`, Clear last, so ↑ from the first result reaches them. They show only with an empty query, and each only when it acts on two items or more, as for one, ↩ or ⌥↩ on that item does the same. As modifiers on a list in `checklists` they'd act on items out of sight, the list's count wouldn't update as Alfred doesn't rerun it, and its modifiers are wanted for sticking and marking.
 - **Scratch'n'Stick needs updating** comes first in `checklists` while the installed SnS is too old (see [Scratch'n'Stick versions](scratch-n-stick.md#scratchnstick-versions)).
-- **No checklists yet**, **This checklist has gone** (the note chosen in `checklists` was deleted), **Missing notes folder** and **Checklister can't read your notes** are rows that do nothing.
-- ⌘↩ on a list sticks it to the desktop through SnS's `stick` External Trigger, whose argument is the note ID. It's offered only when the notes folder is SnS's, as SnS finds the note there; otherwise the ⌘ subtitle says why not.
+- **No checklists yet**, **This checklist has gone** (the note chosen in `checklists` was deleted), **Missing notes folder** and **Checklister can't read your notes** are rows that do nothing. In Checklister's own default folder (`isDefaultNotesFolder`), where nothing puts notes, No checklists yet says to choose a notes folder in the workflow's Configuration rather than what a checklist is (see [Finding the notes folder](scratch-n-stick.md#finding-the-notes-folder)).
 
 Rows that act on a note have a `uid`: a list's is its note ID, an item's a hash of its heading, parent and text (see [Keeping the list and the order](rerun.md#keeping-the-list-and-the-order)), with its note ID in front in `alltasks`. The Add, Untick all, Clear and SnS update rows have none, so the selection doesn't follow them. Both outputs set `skipknowledge`, as SnS's do, so Alfred's learning doesn't reorder items.
+
+## Keys
+
+| Key | On a list in `checklists` | On a task in `tasks` and `alltasks` |
+|---|---|---|
+| ↩ | Opens its tasks (see [Choosing a list](#choosing-a-list)) | Ticks or unticks it (see [Editing notes](editing.md)) |
+| ⌘↩ | Sticks it to the desktop, or opens its note in the default app | The same, for its list |
+| ⌥↩ | Marks it as not a checklist (see [Which notes are checklists](#which-notes-are-checklists)) | Deletes it, with its nested items |
+| ⌃↩ | Reveals its note in Finder | Turned off |
+| ⇧, ⌘Y | Quick Look its note | Quick Look its note |
+| ⌘C, ⌘L | Copy or show the note's text | Copy or show the task's text, as the row shows it |
+
+The keys follow SnS's on a note: ⌘ sticks, ⌥ removes, ⌃ reveals.
+
+- ⌘↩ sticks the list through SnS's `stick` External Trigger, whose argument is the note ID, where SnS can stick it (`cantStickReason`). Elsewhere it opens the note's file in the Mac's default app for it, named in the subtitle ("Open in TextEdit"), so ⌘ always shows the whole note (see [Without Scratch'n'Stick](scratch-n-stick.md#without-scratchnstick)). The row sets the variable `cmd` to `stick` or `open`, and a Conditional on it after the three Script Filters goes on to the trigger or to an Open File object. From `tasks` and `alltasks`, it's the one connection that closes Alfred, as a window or an app comes to the front.
+- ⌃ is turned off on a task (`valid: false`), as revealing its note from there is rarely wanted. Left unset, with no connection, Alfred runs its own default fallback on it.
+- Rows that aren't a list or a task (Add, Untick all, Clear and the SnS update row) have ⌘, ⌥ and ⌃ set `valid: false`; the rows that do nothing are `valid: false` whole.
 
 ## All tasks
 
@@ -87,7 +103,7 @@ Rows that act on a note have a `uid`: a list's is its note ID, an item's a hash 
 
 - An item's subtitle shows its list's title, then its heading and the item it's inside: "Groceries › Hardware › Garden". Titles aren't indented.
 - An item's `uid` is its note ID and its own `uid`, as its own is unique only within its note: "milk" in two lists would otherwise share one and the selection would jump between them. The `order` variable is `all:` and JSON: the list IDs in order, and these `uid`s of the done items.
-- ↩ and ⌥↩ go to the same Run Scripts as in `tasks`, as each row's `arg` names its list.
+- Its keys go to the same objects as in `tasks`, as each row's `arg` names its list.
 - **Clear \<n> completed tasks** is the last row with no query, shown as in `tasks` (see [The other rows](#the-other-rows)), and clears every checklist with done items to clear; its subtitle says how many ("From 3 checklists, keeping 1 with open tasks under it"), as one ↩ changes them all.
 - No Add row, as there's no list for it (`tasks <text>` adds to the most recently edited one), and no Untick all.
 - **No checklists yet** shows when there are none, **No tasks** when no checklist has a task, and **No tasks match "\<query>"** when the query matches none, so ↩ never runs a fallback search.
