@@ -94,9 +94,10 @@ function noChecklistsResult(setup, dark = false) {
 // checklistOrder). `setup` and `dark` are as for listResults.
 //
 // Items whose own text has every word of the query come first, then those
-// that need their heading's words too. A query that matches no item's own
-// text puts an Add row first, and with no query, Untick all and Clear done go
-// last (doneItemsResults).
+// that need their heading's words too. A query that isn't an item's whole
+// text gets an Add row, last, so ↩ ticks the first match and ↑ ↩ adds, and
+// with no match it's the only row, so ↩ adds. With no query, Untick all and
+// Clear done go last (doneItemsResults).
 //
 // In the orders that keep items under their parents, an empty query shows
 // the tree: each title indented once for each task row it's under, and the
@@ -128,7 +129,7 @@ function itemResults(list, setup, query, order = "", doneOrder = "last", dark = 
   }
   const rows = own.concat(byHeading);
   const add = checklistAddText(list.items, query);
-  if (add) rows.unshift(addItemResult(list, add));
+  if (add) rows.push(addItemResult(list, add));
   if (!query.trim()) {
     if (!list.items.length) rows.push(emptyChecklistResult(list));
     rows.push(...doneItemsResults(list));
@@ -256,11 +257,15 @@ function clearDoneResult(cleared, subtitle, arg) {
 }
 
 // The text the Add row adds for `query`, or "" when there's no Add row: the
-// query is blank, or some item's own text matches it. The action checks this
-// again, so ↩ pressed twice before the results rerun adds the item once.
+// query is blank, or it's some item's whole text, ignoring case, accents and
+// spacing, so "milk" can be added beside "Oat milk" but not twice. The action
+// checks this again, so ↩ pressed twice before the results rerun adds the
+// item once.
 function checklistAddText(items, query) {
   const words = checklistWords(query);
-  if (items.some((item) => checklistMatches(cleanInlineMarkdown(item.text), words))) return "";
+  if (!words.length) return "";
+  const wanted = words.join(" ");
+  if (items.some((item) => checklistWords(cleanInlineMarkdown(item.text)).join(" ") === wanted)) return "";
   return query.trim();
 }
 

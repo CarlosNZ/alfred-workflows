@@ -17,7 +17,6 @@ Esc can't, as Alfred closes the window on Esc without telling the workflow, and 
 ## Smaller ideas
 
 - **The rerun interval**: 0.2 s; 0.1 s would halve the wait for a tick to show, at twice the runs.
-- **The Add row** when the query matches items: where it would sit, or whether it shows at all.
 - **Adding to a section or under an item**: Add puts items at the top level after the last task, which in a note with sections is the last section. Perhaps `tasks Hardware › nails`.
 - **Editing an item's text**: a stacked Alfred UI text input filled with the text, or `autocomplete` putting the text in the query, with an Update row.
 - **Reordering**: Alfred results can't be dragged; at most a "Move to top".
