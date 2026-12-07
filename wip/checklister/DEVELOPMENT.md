@@ -130,6 +130,7 @@ Everything in `dev/` is development only (excluded from builds by `.wfignore`):
 | `dev/docs/` | These notes' topic files |
 | `dev/test-results.sh`, `dev/fixtures/` | The tests |
 | `dev/bench-filter.sh` | Times the Script Filters |
+| `dev/docs-examples/` | Notes for the user guide's screenshots, installed with SnS's `dev/docs-examples.js`; its `_usage.md` says how, and which shot uses which note |
 | `dev/make-icons.sh` | Draws the result icons in `icons/` (see [Icons](dev/docs/icons.md#the-result-icons)) |
 | `dev/lucide/` | Lucide's source SVGs (`lucide-static` 1.80.0, as SnS's) |
 | `dev/icon.svg` | The source of `icon.png` (see [The workflow's icon](dev/docs/icons.md#the-workflows-icon)) |

@@ -1,10 +1,11 @@
 #!/usr/bin/osascript -l JavaScript
 
 // Swaps the notes in the notes folder for the screenshot notes in
-// dev/docs-examples/, and back again:
+// dev/docs-examples/, or in another folder laid out as it is (Checklister's
+// screenshot notes), and back again:
 //
-//   dev/docs-examples.js install     put the notes aside and install the samples
-//   dev/docs-examples.js uninstall   delete the samples and put the notes back
+//   dev/docs-examples.js install [folder]   put the notes aside and install the samples
+//   dev/docs-examples.js uninstall          delete the samples and put the notes back
 //
 // install moves everything Finder shows in the notes folder (notes, and any
 // images or folders beside them) into PUT_ASIDE, a subfolder, which the
@@ -15,7 +16,7 @@
 // uninstall within 30 days; the date is cleared when a note is next read.
 //
 // The samples get IDs and names as the workflow gives its own notes, dated
-// AGES ago. The files in docs-examples/files/ (images the samples show) are
+// AGES ago. The files in the folder's files/ (images the samples show) are
 // copied beside them. The notes' IDs and the files' names are recorded in
 // MANIFEST inside PUT_ASIDE, and only those notes are deleted by uninstall,
 // with their sidecars, window bundles, states and saved frames, and only
@@ -33,7 +34,7 @@ const PUT_ASIDE = "Put aside for screenshots";
 const MANIFEST = ".docs-examples.json";
 const SIDECARS = ".scratchnstick"; // META_FOLDER in lib.js, which is private to it
 
-// How long ago each sample was edited, by its number in docs-examples/, so the
+// How long ago each sample was edited, by its number in its folder, so the
 // list shows them in that order with each kind of edit time.
 const AGES = ["30s", "20m", "2h", "5h", "1d", "2d", "4d", "6d", "14d", "35d", "60d"];
 const SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };
@@ -44,8 +45,12 @@ function run(argv) {
   loadLib(argv, "../scripts/note-files.js");
   loadLib(argv, "../scripts/note-saving.js");
   const command = argv[0];
-  if (command !== "install" && command !== "uninstall") return "Usage: dev/docs-examples.js install | uninstall";
+  if (command !== "install" && command !== "uninstall") return "Usage: dev/docs-examples.js install [folder] | uninstall";
   const workflow = $(scriptFolder(argv)).stringByDeletingLastPathComponent.js;
+  const source = argv[1] ? absolutePath(argv[1]) : `${workflow}/dev/docs-examples`;
+  if (command === "install" && !$.NSFileManager.defaultManager.fileExistsAtPath(source)) {
+    throw new Error(`No such folder: ${source}`);
+  }
   const variable = variableOutsideAlfred(workflow);
   const store = noteStore(notesFolder(variable));
   const aside = `${store.folder}/${PUT_ASIDE}`;
@@ -86,12 +91,12 @@ function run(argv) {
       ids.push(id);
       writeManifest();
     };
-    installSamples(store, `${workflow}/dev/docs-examples`, added, lines);
+    installSamples(store, source, added, lines);
     const copied = (name) => {
       files.push(name);
       writeManifest();
     };
-    installSampleFiles(store.folder, `${workflow}/dev/docs-examples/files`, copied, lines);
+    installSampleFiles(store.folder, `${source}/files`, copied, lines);
   } else {
     if (!manifest) return lines.concat("No samples installed: nothing to do").join("\n");
     removeSamples(store, manifest.ids, variable, lines);
@@ -222,6 +227,11 @@ function variableOutsideAlfred(workflow) {
     const saved = prefs.isNil() ? $() : prefs.objectForKey(name);
     return !saved.isNil() && saved.js ? saved.js : fallback[name] || "";
   };
+}
+
+function absolutePath(path) {
+  if (!path.startsWith("/")) path = `${$.NSFileManager.defaultManager.currentDirectoryPath.js}/${path}`;
+  return $(path).stringByStandardizingPath.js;
 }
 
 function scriptFolder(argv) {
