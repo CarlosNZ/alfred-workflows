@@ -2,7 +2,7 @@
 
 Developer notes. Ticks, adds and deletes the items of checklists (`- [ ]` task lists) in Markdown notes from Alfred's results, with the keyboard alone. It's a companion to [Scratch'n'Stick](../../release/scratch-n-stick/DEVELOPMENT.md) (SnS): its checklists are SnS's notes, and SnS's sticky notes show changes made here.
 
-This file is the overview: what the workflow does, how its parts fit together, and how to test it. The details are in topic files in [`dev/docs/`](dev/docs/), listed under [Detailed notes](#detailed-notes). The user guide, `README.md`, is still to write.
+This file is the overview: what the workflow does, how its parts fit together, and how to test it. The details are in topic files in [`dev/docs/`](dev/docs/), listed under [Detailed notes](#detailed-notes). The user guide is [`README.md`](README.md).
 
 ## What it does
 
@@ -139,7 +139,7 @@ Everything in `dev/` is development only (excluded from builds by `.wfignore`):
 
 Before the first release:
 
-- Write the user guide in `README.md`, then `bin/wf sync-readme checklister`.
+- Finish the user guide in `README.md`, then `bin/wf sync-readme checklister`.
 - Release SnS 1.1.0 first, the first version whose windows handle changes made here, and change `SNS_MIN_VERSION` in `lib.js` if that release gets another number (see [Scratch'n'Stick versions](dev/docs/scratch-n-stick.md#scratchnstick-versions)).
 - Check in use whether, in "Last within their section", a section's completed tasks just above the next section's open ones read badly without heading rows (see [Where done items go](dev/docs/results.md#where-done-items-go)).
 - Check on an older Mac (in a UTM VM) how long `checklists` and `alltasks` take to open with a large notes folder, and how long a tick takes to show in `alltasks`; if it's slow, add a cache of parsed notes (see [Parsing cost](dev/docs/rerun.md#parsing-cost)). Check the grey list icons on macOS 12, which can't show SVG badges.
