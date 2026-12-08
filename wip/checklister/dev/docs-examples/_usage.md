@@ -11,14 +11,14 @@ It works as for SnS's own set (see its comment): only `docs-<n>-<name>.md` files
 
 ## The notes
 
-| #   | Title                     | Look               | Tasks       | For                                                                  |
-| --- | ------------------------- | ------------------ | ----------- | -------------------------------------------------------------------- |
-| 01  | Groceries                 | Yellow, shopping   | 2 of 7      | `tasks`: sections, a nested task, Add, Untick all and Clear          |
-| 02  | Lisbon trip 🧳             | Blue, plane        | 3 of 8      | The sticky note beside Alfred; `alltasks plants`                     |
-| 03  | Sunday reset              | Grey, sun          | 3 of 5      | A list that's reused; `alltasks plants`                              |
-| 04  | Planning call — Thu 2pm   | Purple, user-group | 1 of 2      | A work list in `checklists`                                          |
-| 05  | Garden jobs               | Green, sprout      | 1 of 4      | `alltasks plants`                                                    |
-| 06  | Gift ideas for Mum's 70th | Pink, gift         | 0 of 1      | Add to Checklist                                                     |
+| #   | Title                     | Look               | Tasks  | For                                                         |
+| --- | ------------------------- | ------------------ | ------ | ----------------------------------------------------------- |
+| 01  | Groceries                 | Yellow, shopping   | 2 of 7 | `tasks`: sections, a nested task, Add, Untick all and Clear |
+| 02  | Lisbon trip 🧳             | Blue, plane        | 3 of 8 | The sticky note beside Alfred; `alltasks plants`            |
+| 03  | Sunday reset              | Grey, sun          | 3 of 5 | A list that's reused; `alltasks plants`                     |
+| 04  | Planning call — Thu 2pm   | Purple, user-group | 1 of 2 | A work list in `checklists`                                 |
+| 05  | Garden jobs               | Green, sprout      | 1 of 4 | `alltasks plants`                                           |
+| 06  | Gift ideas for Mum's 70th | Pink, gift         | 0 of 1 | Add to Checklist                                            |
 
 ## Shots
 
