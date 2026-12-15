@@ -311,6 +311,38 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>conditions</key>
+				<array>
+					<dict>
+						<key>inputstring</key>
+						<string>{var:added}</string>
+						<key>matchcasesensitive</key>
+						<false/>
+						<key>matchmode</key>
+						<integer>0</integer>
+						<key>matchstring</key>
+						<string>1</string>
+						<key>outputlabel</key>
+						<string>Added</string>
+						<key>uid</key>
+						<string>B6DC7D92-33B9-445B-80FC-3EC32F3F31D6</string>
+					</dict>
+				</array>
+				<key>elselabel</key>
+				<string>else</string>
+				<key>hideelse</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.utility.conditional</string>
+			<key>uid</key>
+			<string>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>alfredfiltersresults</key>
 				<false/>
 				<key>alfredfiltersresultsmatchmode</key>
@@ -358,89 +390,6 @@
 			<string>072C7551-57C4-4010-82AA-A4DCF3D6D529</string>
 			<key>version</key>
 			<integer>3</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>alfredfiltersresults</key>
-				<true/>
-				<key>alfredfiltersresultsmatchmode</key>
-				<integer>2</integer>
-				<key>argumenttreatemptyqueryasnil</key>
-				<false/>
-				<key>argumenttrimmode</key>
-				<integer>0</integer>
-				<key>argumenttype</key>
-				<integer>1</integer>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>keyword</key>
-				<string>{var:keyword_lists}</string>
-				<key>queuedelaycustom</key>
-				<integer>3</integer>
-				<key>queuedelayimmediatelyinitially</key>
-				<true/>
-				<key>queuedelaymode</key>
-				<integer>0</integer>
-				<key>queuemode</key>
-				<integer>2</integer>
-				<key>runningsubtext</key>
-				<string>Loading checklists...</string>
-				<key>script</key>
-				<string>exec ./scripts/filter.sh lists</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string></string>
-				<key>skipuniversalaction</key>
-				<true/>
-				<key>subtext</key>
-				<string>Your checklists, last edited first</string>
-				<key>title</key>
-				<string>Checklists</string>
-				<key>type</key>
-				<integer>5</integer>
-				<key>withspace</key>
-				<true/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.input.scriptfilter</string>
-			<key>uid</key>
-			<string>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</string>
-			<key>version</key>
-			<integer>3</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>conditions</key>
-				<array>
-					<dict>
-						<key>inputstring</key>
-						<string>{var:added}</string>
-						<key>matchcasesensitive</key>
-						<false/>
-						<key>matchmode</key>
-						<integer>0</integer>
-						<key>matchstring</key>
-						<string>1</string>
-						<key>outputlabel</key>
-						<string>Added</string>
-						<key>uid</key>
-						<string>B6DC7D92-33B9-445B-80FC-3EC32F3F31D6</string>
-					</dict>
-				</array>
-				<key>elselabel</key>
-				<string>else</string>
-				<key>hideelse</key>
-				<true/>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.utility.conditional</string>
-			<key>uid</key>
-			<string>971DDBBB-4633-419F-BAC8-9EC0A6A61A9E</string>
-			<key>version</key>
-			<integer>1</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -499,6 +448,57 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>alfredfiltersresults</key>
+				<true/>
+				<key>alfredfiltersresultsmatchmode</key>
+				<integer>2</integer>
+				<key>argumenttreatemptyqueryasnil</key>
+				<false/>
+				<key>argumenttrimmode</key>
+				<integer>0</integer>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>keyword</key>
+				<string>{var:keyword_lists}</string>
+				<key>queuedelaycustom</key>
+				<integer>3</integer>
+				<key>queuedelayimmediatelyinitially</key>
+				<true/>
+				<key>queuedelaymode</key>
+				<integer>0</integer>
+				<key>queuemode</key>
+				<integer>2</integer>
+				<key>runningsubtext</key>
+				<string>Loading checklists...</string>
+				<key>script</key>
+				<string>exec ./scripts/filter.sh lists</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>skipuniversalaction</key>
+				<true/>
+				<key>subtext</key>
+				<string>Your checklists, last edited first</string>
+				<key>title</key>
+				<string>Checklists</string>
+				<key>type</key>
+				<integer>5</integer>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.scriptfilter</string>
+			<key>uid</key>
+			<string>C90C90FB-2D29-4EAC-AC70-C4B7CA3428E2</string>
+			<key>version</key>
+			<integer>3</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>concurrently</key>
 				<false/>
 				<key>escaping</key>
@@ -551,6 +551,29 @@
 		<dict>
 			<key>config</key>
 			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./scripts/mark.js "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>5</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>BB094F12-B408-49DF-BC0C-1B8FD8C10070</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
 				<key>conditions</key>
 				<array>
 					<dict>
@@ -583,29 +606,6 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>concurrently</key>
-				<false/>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>script</key>
-				<string>exec ./scripts/mark.js "$1"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
-				<string></string>
-				<key>type</key>
-				<integer>5</integer>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.action.script</string>
-			<key>uid</key>
-			<string>BB094F12-B408-49DF-BC0C-1B8FD8C10070</string>
-			<key>version</key>
-			<integer>2</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
 				<key>externaltriggerid</key>
 				<string>stick</string>
 				<key>passinputasargument</key>
@@ -625,17 +625,17 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>openwith</key>
-				<string></string>
-				<key>sourcefile</key>
-				<string></string>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>mark</string>
 			</dict>
 			<key>type</key>
-			<string>alfred.workflow.action.openfile</string>
+			<string>alfred.workflow.trigger.external</string>
 			<key>uid</key>
-			<string>C871BFC0-DE2E-4C90-95D0-FEF29385D762</string>
+			<string>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</string>
 			<key>version</key>
-			<integer>3</integer>
+			<integer>1</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -647,21 +647,6 @@
 			<string>alfred.workflow.action.revealfile</string>
 			<key>uid</key>
 			<string>0506C9DC-8A1C-44BD-8A46-81D1C2CB7ADA</string>
-			<key>version</key>
-			<integer>1</integer>
-		</dict>
-		<dict>
-			<key>config</key>
-			<dict>
-				<key>availableviaurlhandler</key>
-				<false/>
-				<key>triggerid</key>
-				<string>mark</string>
-			</dict>
-			<key>type</key>
-			<string>alfred.workflow.trigger.external</string>
-			<key>uid</key>
-			<string>A9667872-84AB-424D-A0DF-A8CA1FFBDEB6</string>
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
@@ -687,6 +672,21 @@
 			<string>F6DF807E-983D-474A-833D-935C1837BE94</string>
 			<key>version</key>
 			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>openwith</key>
+				<string></string>
+				<key>sourcefile</key>
+				<string></string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.openfile</string>
+			<key>uid</key>
+			<string>C871BFC0-DE2E-4C90-95D0-FEF29385D762</string>
+			<key>version</key>
+			<integer>3</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -845,22 +845,25 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>argument</key>
-				<string></string>
-				<key>passthroughargument</key>
+				<key>concurrently</key>
 				<false/>
-				<key>variables</key>
-				<dict>
-					<key>add_text</key>
-					<string>{query}</string>
-				</dict>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./scripts/action.js enter "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>5</integer>
 			</dict>
 			<key>type</key>
-			<string>alfred.workflow.utility.argument</string>
+			<string>alfred.workflow.action.script</string>
 			<key>uid</key>
-			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A02</string>
+			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A04</string>
 			<key>version</key>
-			<integer>1</integer>
+			<integer>2</integer>
 		</dict>
 		<dict>
 			<key>config</key>
@@ -916,39 +919,38 @@
 		<dict>
 			<key>config</key>
 			<dict>
-				<key>concurrently</key>
-				<false/>
-				<key>escaping</key>
-				<integer>0</integer>
-				<key>script</key>
-				<string>exec ./scripts/action.js enter "$1"</string>
-				<key>scriptargtype</key>
-				<integer>1</integer>
-				<key>scriptfile</key>
+				<key>argument</key>
 				<string></string>
-				<key>type</key>
-				<integer>5</integer>
+				<key>passthroughargument</key>
+				<false/>
+				<key>variables</key>
+				<dict>
+					<key>add_text</key>
+					<string>{query}</string>
+				</dict>
 			</dict>
 			<key>type</key>
-			<string>alfred.workflow.action.script</string>
+			<string>alfred.workflow.utility.argument</string>
 			<key>uid</key>
-			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A04</string>
+			<string>5B1E0A10-6C2D-4F3E-8A41-2D9C7E6F1A02</string>
 			<key>version</key>
-			<integer>2</integer>
+			<integer>1</integer>
 		</dict>
 	</array>
 	<key>readme</key>
 	<string>## Usage
 
-Tick, add and delete checklist items right from Alfred's results, with the keyboard alone. Use the `tasks` keyword to see the items in the checklist you're using, or `checklists` to choose another, or configure the Hotkeys to open them faster.
+Manage your Markdown checklists right from Alfred — tick, add, and delete. Use the `tasks` keyword to see the items in your most recent checklist, or `checklists` to choose another, or configure the Hotkeys to open them faster.
+
+&gt; [!TIP]
+&gt; Using Scratch'n'Stick? Your notes with task boxes are already checklists, with their colours and icons, and any that are on the desktop as sticky notes show your changes as you make them.
 
 - A **checklist** is any Markdown note with a task box (`- [ ] Milk`) in it
 - **Tick** an item with &lt;kbd&gt;↩&lt;/kbd&gt;, and Alfred stays open for the next one
 - **Add** an item by typing it after the keyword
 - Works with your [Scratch'n'Stick](https://github.com/CarlosNZ/alfred-workflows/tree/main/release/scratch-n-stick#readme) notes, or any folder of Markdown files
 
-&gt; [!TIP]
-&gt; Using Scratch'n'Stick? Your notes with task boxes are already checklists, with their colours and icons, and any that are on the desktop as sticky notes show your changes as you make them.
+
 
 ![Checklists](docs/checklists.png)
 
@@ -1311,6 +1313,6 @@ Workflow created with the assistance of [Claude Code](https://claude.com/product
 	<key>version</key>
 	<string>1.0.0-dev</string>
 	<key>webaddress</key>
-	<string></string>
+	<string>https://github.com/CarlosNZ/alfred-workflows/tree/main/release/checklister#readme</string>
 </dict>
 </plist>

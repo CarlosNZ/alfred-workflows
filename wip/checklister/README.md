@@ -1,20 +1,22 @@
 # Checklister
 
-_Tick off your checklists from Alfred_
+_Manage Markdown checklists — integrated with Scratch'n'Stick_
 
 <!-- start of Alfred readme -->
 
 ## Usage
 
-Tick, add and delete checklist items right from Alfred's results, with the keyboard alone. Use the `tasks` keyword to see the items in the checklist you're using, or `checklists` to choose another, or configure the Hotkeys to open them faster.
+Manage your Markdown checklists right from Alfred — tick, add, and delete. Use the `tasks` keyword to see the items in your most recent checklist, or `checklists` to choose another, or configure the Hotkeys to open them faster.
+
+> [!TIP]
+> Using Scratch'n'Stick? Your notes with task boxes are already checklists, with their colours and icons, and any that are on the desktop as sticky notes show your changes as you make them.
 
 - A **checklist** is any Markdown note with a task box (`- [ ] Milk`) in it
 - **Tick** an item with <kbd>↩</kbd>, and Alfred stays open for the next one
 - **Add** an item by typing it after the keyword
 - Works with your [Scratch'n'Stick](https://github.com/CarlosNZ/alfred-workflows/tree/main/release/scratch-n-stick#readme) notes, or any folder of Markdown files
 
-> [!TIP]
-> Using Scratch'n'Stick? Your notes with task boxes are already checklists, with their colours and icons, and any that are on the desktop as sticky notes show your changes as you make them.
+
 
 ![Checklists](docs/checklists.png)
 
